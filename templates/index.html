@@ -395,14 +395,18 @@
       }
     }
 
-    /* Arc UI & Liquid Glass + Light/Dark Theme Tokens */
+    /* Arc UI & Liquid Glass + Light/Dark Theme Tokens & Space Accents */
     :root {
-      --arc-bg: #09090D;
-      --arc-surface: rgba(20, 20, 25, 0.86);
+      --arc-bg: #0A0A0D;
+      --arc-surface: rgba(20, 20, 25, 0.84);
       --arc-panel: #191A20;
       --arc-border: rgba(255, 255, 255, 0.085);
       --arc-ink: #FAFAFA;
       --arc-muted: #9CA3AF;
+      --arc-accent: #1FCAAD;
+      --arc-accent-soft: rgba(31, 202, 173, 0.14);
+      --arc-ambient-a: rgba(31, 202, 173, 0.10);
+      --arc-ambient-b: rgba(56, 189, 248, 0.06);
       --dc-rail: #1E1F22;
       --dc-sidebar: #2B2D31;
       --dc-chat: #313338;
@@ -412,11 +416,37 @@
       --dc-border: rgba(255, 255, 255, 0.07);
     }
 
+    html[data-accent="indigo"] {
+      --arc-accent: #818CF8;
+      --arc-accent-soft: rgba(129, 140, 248, 0.16);
+      --arc-ambient-a: rgba(99, 102, 241, 0.13);
+      --arc-ambient-b: rgba(168, 85, 247, 0.07);
+    }
+    html[data-accent="rose"] {
+      --arc-accent: #FB7185;
+      --arc-accent-soft: rgba(251, 113, 133, 0.16);
+      --arc-ambient-a: rgba(244, 63, 94, 0.12);
+      --arc-ambient-b: rgba(251, 146, 60, 0.07);
+    }
+    html[data-accent="amber"] {
+      --arc-accent: #FBBF24;
+      --arc-accent-soft: rgba(251, 191, 36, 0.16);
+      --arc-ambient-a: rgba(245, 158, 11, 0.12);
+      --arc-ambient-b: rgba(31, 202, 173, 0.06);
+    }
+
+    body {
+      background-color: var(--arc-bg);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 20% -6%, var(--arc-ambient-a), transparent 65%),
+        radial-gradient(ellipse 65% 38% at 85% 0%, var(--arc-ambient-b), transparent 60%);
+    }
+
     html[data-theme="light"] {
-      --arc-bg: #EEF2F7;
-      --arc-surface: rgba(255, 255, 255, 0.86);
+      --arc-bg: #F2F4F8;
+      --arc-surface: rgba(255, 255, 255, 0.88);
       --arc-panel: #FFFFFF;
-      --arc-border: rgba(15, 23, 42, 0.1);
+      --arc-border: rgba(15, 23, 42, 0.09);
       --arc-ink: #0F172A;
       --arc-muted: #64748B;
       --dc-rail: #E3E5E8;
@@ -431,17 +461,20 @@
     html[data-theme="light"] body {
       background-color: var(--arc-bg) !important;
       color: var(--arc-ink) !important;
-      background-image: radial-gradient(circle at 12% 10%, rgba(31, 202, 173, 0.12), transparent 36%), radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.12), transparent 38%);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 15% -5%, var(--arc-ambient-a), transparent 60%),
+        radial-gradient(ellipse 65% 38% at 88% 4%, var(--arc-ambient-b), transparent 58%);
     }
-    html[data-theme="light"] header {
-      background-color: rgba(255, 255, 255, 0.78) !important;
+    html[data-theme="light"] header,
+    html[data-theme="light"] footer {
+      background-color: rgba(255, 255, 255, 0.82) !important;
       border-color: var(--arc-border) !important;
     }
     html[data-theme="light"] .surface-carbon {
       background: var(--arc-surface) !important;
       border-color: var(--arc-border) !important;
       backdrop-filter: blur(18px);
-      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 28px rgba(15, 23, 42, 0.06);
     }
     html[data-theme="light"] .bg-obsidian,
     html[data-theme="light"] .bg-carbon,
@@ -466,7 +499,7 @@
       border-color: rgba(15, 23, 42, 0.14) !important;
     }
     html[data-theme="light"] .btn-secondary {
-      background-color: rgba(255, 255, 255, 0.9) !important;
+      background-color: rgba(255, 255, 255, 0.92) !important;
       color: #0F172A !important;
       border-color: rgba(15, 23, 42, 0.12) !important;
     }
@@ -475,7 +508,7 @@
       color: #FFFFFF !important;
     }
     html[data-theme="light"] .liquid-glass-nav {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(241, 245, 249, 0.65) 100%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(241, 245, 249, 0.7) 100%);
       border: 1px solid rgba(15, 23, 42, 0.1);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px rgba(15, 23, 42, 0.08);
     }
@@ -484,11 +517,50 @@
       color: #FFFFFF !important;
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
     }
+    html[data-theme="light"] #inbox-detail .dc-msg-body,
+    html[data-theme="light"] #inbox-reply-input,
+    html[data-theme="light"] #inbox-msg-search,
+    html[data-theme="light"] #inbox-dock-username,
+    html[data-theme="light"] #inbox-chat-topbar {
+      color: #0F172A !important;
+    }
+    html[data-theme="light"] #inbox-user-dock {
+      background: rgba(15, 23, 42, 0.04) !important;
+      border-color: rgba(15, 23, 42, 0.08) !important;
+    }
 
     /* Arc UI Surface Polish */
     .surface-carbon {
       border-radius: 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* Discord / Arc Left Pill Indicator */
+    .dc-rail-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .dc-rail-pill {
+      position: absolute;
+      left: 0;
+      width: 3px;
+      height: 0;
+      border-radius: 0 4px 4px 0;
+      background: var(--arc-accent);
+      transition: height 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+      opacity: 0;
+    }
+    .dc-rail-item:hover .dc-rail-pill {
+      height: 16px;
+      opacity: 0.75;
+    }
+    .dc-rail-item.is-active .dc-rail-pill {
+      height: 30px;
+      opacity: 1;
     }
 
     /* Liquid Glass Navigation Bar */
@@ -506,10 +578,10 @@
       box-shadow: 0 2px 14px rgba(255, 255, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 1);
     }
 
-    /* DIPRE Discord Lite Full-Size & Discord Theme Surfaces */
+    /* DIPRE Discord Lite Full-Viewport & Discord Theme Surfaces */
     #inbox-shell {
-      height: calc(100vh - 148px);
-      min-height: 660px;
+      height: calc(100vh - 72px);
+      min-height: 520px;
       background: var(--dc-chat);
       border-color: var(--dc-border);
     }
@@ -522,12 +594,12 @@
 
     #inbox-shell.inbox-expanded {
       position: fixed;
-      inset: 10px;
+      inset: 8px;
       z-index: 45;
-      height: calc(100vh - 20px);
+      height: calc(100vh - 16px);
       max-height: none;
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.88);
-      border-color: rgba(31, 202, 173, 0.45);
+      border-color: var(--arc-accent);
     }
     #inbox-shell.inbox-expanded #inbox-list-wrap,
     #inbox-shell.inbox-expanded #inbox-rail,
@@ -542,7 +614,7 @@
   </style>
 </head>
 
-<body class="bg-obsidian text-ink min-h-screen flex flex-col pb-10 selection:bg-white/15 selection:text-white">
+<body id="studio-body" class="bg-obsidian text-ink min-h-screen flex flex-col pb-10 selection:bg-white/15 selection:text-white">
 
   <!-- ==================== 1. TOP STUDIO HEADER BAR (56px, ZERO LEFT SIDEBAR) ==================== -->
   <header
@@ -628,11 +700,16 @@
       </button>
     </nav>
 
-    <!-- Right: Theme Toggle + Command Palette Trigger + Account Switcher + Logout -->
+    <!-- Right: Theme Toggle + Arc Space Accent + Command Palette Trigger + Account Switcher + Logout -->
     <div class="flex items-center gap-2 shrink-0">
       <button id="theme-toggle-btn" onclick="toggleStudioTheme()" title="Chuyển chế độ Sáng / Tối (Arc Light / Dark)"
         class="h-8 w-8 rounded-full bg-carbon hover:bg-panel border border-hairline flex items-center justify-center text-muted hover:text-ink transition-all">
         <i id="theme-toggle-icon" data-lucide="sun" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button id="accent-cycle-btn" onclick="cycleStudioAccent()" title="Đổi màu Space kiểu Arc UI"
+        class="h-8 w-8 rounded-full bg-carbon hover:bg-panel border border-hairline flex items-center justify-center transition-all">
+        <span id="accent-dot" class="w-3 h-3 rounded-full ring-2 ring-white/20" style="background: var(--arc-accent);"></span>
       </button>
 
       <button onclick="openCmdPalette()" title="Tìm lệnh nhanh (Ctrl+K)"
@@ -1893,115 +1970,101 @@ beyond the veil, control returns</textarea>
     </section>
 
     <!-- ====================================================================== -->
-    <!-- VIEW 6: VAULT & DISCORD LITE (FULL-WIDTH 4-COLUMN DISCORD DESKTOP)     -->
+    <!-- VIEW 6: VAULT & DISCORD LITE (IMMEDIATE FULL-VIEWPORT 4-COL DISCORD)   -->
     <!-- ====================================================================== -->
-    <section id="ws-vault" class="hidden space-y-2.5">
-      <div class="px-1 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <h1 class="font-display text-lg font-semibold tracking-tight text-ink">DIPRE Discord Lite</h1>
-          <span id="inbox-guilds-badge"
-            class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-panel border border-hairline text-muted">0 Servers</span>
-          <span class="inline-flex items-center gap-1 font-mono text-[10px] px-2 py-0.5 rounded-full bg-teal/10 text-teal border border-teal/25">
-            <span class="w-1.5 h-1.5 rounded-full bg-teal pulse-live"></span>
-            <span>Live 5s • Guarded</span>
-          </span>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <div id="inbox-filter-group" class="flex items-center gap-0.5 p-0.5 rounded-full bg-obsidian border border-hairline text-[11px]">
-            <button data-ifilter="all" onclick="setInboxFilter('all')"
-              class="ifilter-btn px-2.5 py-1 rounded-full bg-panel text-ink">Tất cả</button>
-            <button data-ifilter="dm" onclick="setInboxFilter('dm')"
-              class="ifilter-btn px-2.5 py-1 rounded-full text-muted hover:text-ink">DM</button>
-            <button data-ifilter="group" onclick="setInboxFilter('group')"
-              class="ifilter-btn px-2.5 py-1 rounded-full text-muted hover:text-ink">Nhóm</button>
-          </div>
-          <button onclick="syncRealInbox()" title="Tải lại DM &amp; Servers"
-            class="btn-secondary h-8 px-2.5 rounded-full text-[11.5px] font-medium flex items-center gap-1">
-            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-            <span class="hidden sm:inline">Đồng bộ</span>
-          </button>
-          <button onclick="readAllDiscord('dm_group')"
-            class="btn-secondary h-8 px-2.5 rounded-full text-[11.5px] font-medium text-teal border-teal/30 hover:bg-teal/10">Đọc DM</button>
-          <button onclick="readAllDiscord('guilds')"
-            class="btn-secondary h-8 px-2.5 rounded-full text-[11.5px] font-medium text-amber border-amber/30 hover:bg-amber/10">Đọc Server</button>
-          <button onclick="document.getElementById('vault-manager-panel').classList.toggle('hidden')"
-            class="btn-secondary h-8 px-3 rounded-full text-[11.5px] font-medium flex items-center gap-1.5">
-            <i data-lucide="key-round" class="w-3.5 h-3.5 text-teal"></i>
-            <span>Vault Đa Token</span>
-          </button>
-          <button onclick="document.getElementById('vault-manager-panel').classList.remove('hidden'); toggleInlineAddToken(true)"
-            class="btn-primary h-8 px-3 rounded-full text-[11.5px] font-semibold">+ Thêm Token</button>
-          <button id="inbox-expand-btn" onclick="toggleInboxFullscreen()" title="Mở rộng toàn màn hình"
-            class="btn-secondary h-8 w-8 rounded-full flex items-center justify-center text-muted hover:text-ink">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Collapsible Multi-Token Vault Bar -->
-      <div id="vault-manager-panel" class="hidden surface-carbon rounded-2xl p-4 space-y-3 border border-hairline">
-        <div class="flex items-center justify-between border-b border-hairline pb-2.5">
-          <div>
-            <h2 class="font-display text-[14px] font-semibold">Quản Lý Đa Token (Multi-Token Switcher)</h2>
-            <p class="text-[11.5px] text-muted">Chuyển đổi tài khoản chính 1-click không cần đăng nhập lại.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="clearAllTokens()" class="btn-danger h-7 px-2.5 rounded-full text-[11px] font-medium">Xóa Tất Cả</button>
-            <button onclick="document.getElementById('vault-manager-panel').classList.add('hidden')"
-              class="btn-secondary h-7 px-2.5 rounded-full text-[11px]">Thu gọn</button>
-          </div>
-        </div>
-
-        <!-- Inline Add Token Form -->
-        <div id="vault-add-form" class="hidden p-3.5 rounded-xl bg-obsidian border border-hairline space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div class="relative">
-              <input id="vault-new-token" type="password" placeholder="Dán Discord User Token..."
-                class="studio-input w-full h-9 pl-3 pr-9 rounded-lg font-mono text-[12px]" />
-              <button onclick="toggleTokenMask('vault-new-token')"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
-                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+    <section id="ws-vault" class="hidden">
+      <!-- Arc Glass Modal: Multi-Token Vault Switcher -->
+      <div id="vault-manager-panel" onclick="if(event.target===this) closeVaultModal()"
+        class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+        <div class="surface-carbon rounded-2xl p-5 max-w-2xl w-full space-y-4 border border-hairline shadow-2xl max-h-[85vh] flex flex-col">
+          <div class="flex items-center justify-between border-b border-hairline pb-3 shrink-0">
+            <div>
+              <h2 class="font-display text-[15px] font-semibold text-ink">Quản Lý Đa Token (Multi-Token Switcher)</h2>
+              <p class="text-[11.5px] text-muted">Chuyển đổi tài khoản chính 1-click không cần đăng nhập lại.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleInlineAddToken()" class="btn-primary h-7 px-3 rounded-full text-[11px] font-semibold">+ Thêm Token</button>
+              <button onclick="clearAllTokens()" class="btn-danger h-7 px-2.5 rounded-full text-[11px] font-medium">Xóa Tất Cả</button>
+              <button onclick="closeVaultModal()" class="btn-secondary h-7 w-7 rounded-full flex items-center justify-center text-muted hover:text-ink">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
-            <input id="vault-new-label" type="text" placeholder="Tên hiển thị (vd: minh_alt02)"
-              class="studio-input w-full h-9 px-3 rounded-lg text-[12.5px]" />
           </div>
-          <div class="flex justify-end gap-2">
-            <button onclick="toggleInlineAddToken(false)"
-              class="btn-secondary h-8 px-3 rounded-full text-[12px]">Hủy</button>
-            <button onclick="addAccountFromVault()"
-              class="btn-primary h-8 px-3.5 rounded-full text-[12px] font-semibold">Lưu Vào Vault</button>
-          </div>
-        </div>
 
-        <!-- Saved Accounts List -->
-        <div id="vault-accounts-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-          <!-- Rendered by JS -->
+          <!-- Inline Add Token Form -->
+          <div id="vault-add-form" class="hidden p-3.5 rounded-xl bg-obsidian border border-hairline space-y-3 shrink-0">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="relative">
+                <input id="vault-new-token" type="password" placeholder="Dán Discord User Token..."
+                  class="studio-input w-full h-9 pl-3 pr-9 rounded-lg font-mono text-[12px]" />
+                <button onclick="toggleTokenMask('vault-new-token')"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <input id="vault-new-label" type="text" placeholder="Tên hiển thị (vd: minh_alt02)"
+                class="studio-input w-full h-9 px-3 rounded-lg text-[12.5px]" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="toggleInlineAddToken(false)"
+                class="btn-secondary h-8 px-3 rounded-full text-[12px]">Hủy</button>
+              <button onclick="addAccountFromVault()"
+                class="btn-primary h-8 px-3.5 rounded-full text-[12px] font-semibold">Lưu Vào Vault</button>
+            </div>
+          </div>
+
+          <!-- Saved Accounts List -->
+          <div id="vault-accounts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1">
+            <!-- Rendered by JS -->
+          </div>
         </div>
       </div>
 
-      <!-- FULL-WIDTH DISCORD LITE (4-Column Authentic Discord Desktop Layout) -->
+      <!-- FULL-VIEWPORT DISCORD LITE (Zero sub-header, immediately below Header) -->
       <div id="inbox-shell" class="w-full rounded-2xl overflow-hidden flex flex-col border shadow-2xl">
         <div class="flex flex-1 min-h-0 overflow-hidden">
-          <!-- Col 1: Server & DM Rail (72px Discord Rail) -->
-          <div id="inbox-rail" class="dc-rail-bg w-[72px] shrink-0 py-3 px-2 flex flex-col items-center gap-2 overflow-y-auto no-scrollbar border-r border-black/15">
-            <button onclick="selectInboxGuild(null)" id="inbox-rail-dm" title="Direct Messages &amp; Nhóm"
-              class="w-12 h-12 rounded-2xl bg-[#5865F2] text-white flex items-center justify-center font-bold text-[12px] transition-all shrink-0 shadow-md hover:rounded-xl">
-              <i data-lucide="message-circle" class="w-5 h-5"></i>
-            </button>
-            <div class="w-8 h-0.5 rounded-full bg-white/10 my-0.5 shrink-0"></div>
-            <div id="inbox-rail-guilds" class="flex flex-col items-center gap-2 w-full">
+          <!-- Col 1: Server & DM Rail (72px Discord Rail + Pinned Arc Bottom Tools) -->
+          <div id="inbox-rail" class="dc-rail-bg w-[72px] shrink-0 py-3 flex flex-col items-center border-r border-black/15">
+            <div class="dc-rail-item is-active" id="inbox-rail-dm-wrap">
+              <span class="dc-rail-pill"></span>
+              <button onclick="selectInboxGuild(null)" id="inbox-rail-dm" title="Direct Messages &amp; Nhóm"
+                class="w-12 h-12 rounded-2xl bg-[#5865F2] text-white flex items-center justify-center font-bold text-[12px] transition-all shrink-0 shadow-md hover:rounded-xl">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="w-8 h-0.5 rounded-full bg-white/10 my-2 shrink-0"></div>
+            <div id="inbox-rail-guilds" class="flex-1 min-h-0 w-full flex flex-col items-center gap-2 overflow-y-auto no-scrollbar">
               <!-- Server icons rendered by JS -->
+            </div>
+            <div class="w-8 h-0.5 rounded-full bg-white/10 my-2 shrink-0"></div>
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <button onclick="openVaultModal()" title="Vault Đa Token"
+                class="w-10 h-10 rounded-2xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-teal transition-all">
+                <i data-lucide="key-round" class="w-4 h-4"></i>
+              </button>
+              <button onclick="syncRealInbox()" title="Đồng bộ DM &amp; Servers"
+                class="w-10 h-10 rounded-2xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-muted hover:text-ink transition-all">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
             </div>
           </div>
 
-          <!-- Col 2: Channel Sidebar + Bottom User/Voice Dock (248px) -->
-          <div id="inbox-list-wrap" class="dc-sidebar-bg w-56 sm:w-[248px] shrink-0 flex flex-col overflow-hidden border-r border-black/15">
+          <!-- Col 2: Channel Sidebar + Filter + Persistent User/Voice Dock (252px) -->
+          <div id="inbox-list-wrap" class="dc-sidebar-bg w-56 sm:w-[252px] shrink-0 flex flex-col overflow-hidden border-r border-black/15">
             <div id="inbox-list-header" class="h-12 px-3.5 border-b border-black/15 text-[13.5px] font-semibold text-ink flex items-center justify-between gap-2 shrink-0">
-              <span class="truncate">Direct Messages</span>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+              <span id="inbox-list-title" class="truncate">Direct Messages</span>
+              <span id="inbox-guilds-badge"
+                class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-black/20 border border-white/10 text-muted shrink-0">0 Servers</span>
             </div>
-            <div id="inbox-list" class="flex-1 min-h-0 py-2 px-1.5 space-y-0.5 overflow-y-auto">
+            <div id="inbox-filter-group" class="px-2.5 pt-2 pb-1 flex items-center gap-1 text-[11px] shrink-0">
+              <button data-ifilter="all" onclick="setInboxFilter('all')"
+                class="ifilter-btn flex-1 py-1 rounded-full bg-panel text-ink font-medium">Tất cả</button>
+              <button data-ifilter="dm" onclick="setInboxFilter('dm')"
+                class="ifilter-btn flex-1 py-1 rounded-full text-muted hover:text-ink">DM</button>
+              <button data-ifilter="group" onclick="setInboxFilter('group')"
+                class="ifilter-btn flex-1 py-1 rounded-full text-muted hover:text-ink">Nhóm</button>
+            </div>
+            <div id="inbox-list" class="flex-1 min-h-0 py-1.5 px-1.5 space-y-0.5 overflow-y-auto">
               <!-- Rendered by JS -->
             </div>
 
@@ -2045,7 +2108,7 @@ beyond the veil, control returns</textarea>
                   class="w-7 h-7 rounded-md hover:bg-white/10 flex items-center justify-center text-muted hover:text-ink">
                   <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
                 </button>
-                <button onclick="openTokenDrawer()" title="Chuyển tài khoản Vault"
+                <button onclick="openVaultModal()" title="Quản lý Vault Đa Token"
                   class="w-7 h-7 rounded-md hover:bg-white/10 flex items-center justify-center text-muted hover:text-ink">
                   <i data-lucide="settings" class="w-3.5 h-3.5"></i>
                 </button>
@@ -2062,21 +2125,29 @@ beyond the veil, control returns</textarea>
                 <span>Chọn hội thoại hoặc kênh</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <div class="hidden md:flex items-center bg-black/20 border border-white/10 rounded-md px-2 h-7">
+                <div class="hidden md:flex items-center bg-black/20 border border-white/10 rounded-full px-2.5 h-7">
                   <input id="inbox-msg-search" type="text" oninput="filterInboxMessagesLocal(this.value)"
                     placeholder="Tìm trong kênh..." class="bg-transparent text-[11.5px] text-ink placeholder-zinc-500 focus:outline-none w-28 focus:w-40 transition-all" />
                   <i data-lucide="search" class="w-3 h-3 text-muted ml-1"></i>
                 </div>
+                <button onclick="readAllDiscord(state.activeGuildId ? 'guilds' : 'dm_group')" title="Đánh dấu đã đọc"
+                  class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-teal transition-colors">
+                  <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                </button>
                 <button onclick="loadOlderMessages()" title="Tải thêm tin nhắn cũ hơn"
-                  class="px-2.5 h-7 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-muted hover:text-ink transition-colors">
+                  class="px-2.5 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-muted hover:text-ink transition-colors">
                   Tin cũ hơn
                 </button>
                 <button id="inbox-members-toggle-btn" onclick="toggleInboxMembersPanel()" title="Ẩn/Hiện danh sách thành viên"
-                  class="hidden lg:flex w-7 h-7 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 items-center justify-center text-ink">
+                  class="hidden lg:flex w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 items-center justify-center text-ink">
                   <i data-lucide="users" class="w-3.5 h-3.5"></i>
                 </button>
+                <button id="inbox-expand-btn" onclick="toggleInboxFullscreen()" title="Mở rộng toàn màn hình"
+                  class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-muted hover:text-ink">
+                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                </button>
                 <button onclick="openAiDrawer()" title="Mở Ask DIPRE Copilot"
-                  class="h-7 px-2.5 rounded-md bg-teal/15 hover:bg-teal/25 border border-teal/35 text-teal text-[11px] font-semibold flex items-center gap-1">
+                  class="h-7 px-2.5 rounded-full bg-teal/15 hover:bg-teal/25 border border-teal/35 text-teal text-[11px] font-semibold flex items-center gap-1">
                   <i data-lucide="sparkles" class="w-3 h-3"></i>
                   <span class="hidden sm:inline">Ask DIPRE</span>
                 </button>
@@ -2283,7 +2354,7 @@ beyond the veil, control returns</textarea>
   </div>
 
   <!-- ==================== 4. PERSISTENT BOTTOM HARDWARE STATUS RAIL (32px) ==================== -->
-  <footer
+  <footer id="studio-footer"
     class="fixed bottom-0 inset-x-0 z-40 h-8 bg-carbon/95 backdrop-blur-md border-t border-hairline px-3 sm:px-5 flex items-center justify-between text-[11px] font-mono select-none">
     <!-- Left Telemetry -->
     <div class="flex items-center gap-3 overflow-x-auto no-scrollbar">
@@ -3030,13 +3101,21 @@ beyond the veil, control returns</textarea>
           : 'ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all text-zinc-400 hover:text-ink hover:bg-white/10';
       });
 
-      // Expand main canvas & hide floating AI pill on Vault/Discord Lite so it never covers Send button
+      // Full-viewport lock for Discord Lite (vault) so page never scrolls
+      const bodyEl = document.getElementById('studio-body');
       const mainEl = document.getElementById('studio-main');
+      const footerEl = document.getElementById('studio-footer');
+      if (bodyEl) {
+        bodyEl.classList.toggle('h-screen', ws === 'vault');
+        bodyEl.classList.toggle('overflow-hidden', ws === 'vault');
+        bodyEl.classList.toggle('pb-10', ws !== 'vault');
+      }
       if (mainEl) {
         mainEl.className = ws === 'vault'
-          ? 'flex-1 w-full max-w-none mx-auto px-2 sm:px-3.5 py-2.5 transition-all'
+          ? 'flex-1 w-full max-w-none mx-auto p-2 overflow-hidden transition-all'
           : 'flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 transition-all';
       }
+      if (footerEl) footerEl.classList.toggle('hidden', ws === 'vault');
       const fabBtn = document.getElementById('floating-ai-btn');
       if (fabBtn) fabBtn.classList.toggle('hidden', ws === 'vault');
 
@@ -4471,19 +4550,21 @@ beyond the veil, control returns</textarea>
     }
 
     function renderInboxRail() {
+      const dmWrap = document.getElementById('inbox-rail-dm-wrap');
       const dmBtn = document.getElementById('inbox-rail-dm');
       const gWrap = document.getElementById('inbox-rail-guilds');
       const filterGrp = document.getElementById('inbox-filter-group');
-      const listHead = document.getElementById('inbox-list-header');
+      const listTitle = document.getElementById('inbox-list-title');
+      if (dmWrap) dmWrap.classList.toggle('is-active', !state.activeGuildId);
       if (dmBtn) {
         dmBtn.className = !state.activeGuildId
-          ? 'w-9 h-9 rounded-xl bg-teal text-[#09090B] flex items-center justify-center font-bold text-[11px] transition-all shrink-0 shadow-[0_0_12px_rgba(31,202,173,0.35)]'
-          : 'w-9 h-9 rounded-2xl bg-panel hover:bg-teal/20 text-muted hover:text-teal flex items-center justify-center transition-all shrink-0';
+          ? 'w-12 h-12 rounded-2xl bg-[#5865F2] text-white flex items-center justify-center font-bold text-[12px] transition-all shrink-0 shadow-md'
+          : 'w-12 h-12 rounded-full hover:rounded-2xl bg-panel text-muted hover:text-ink flex items-center justify-center transition-all shrink-0';
       }
       if (filterGrp) filterGrp.classList.toggle('hidden', Boolean(state.activeGuildId));
-      if (listHead) {
+      if (listTitle) {
         const gObj = (state.guilds || []).find(g => String(g.id) === String(state.activeGuildId));
-        listHead.textContent = state.activeGuildId ? (gObj ? gObj.name : 'Server Channels') : 'Direct Messages';
+        listTitle.textContent = state.activeGuildId ? (gObj ? gObj.name : 'Server Channels') : 'Direct Messages';
       }
       if (!gWrap) return;
       const guilds = state.guilds || [];
@@ -4491,25 +4572,41 @@ beyond the veil, control returns</textarea>
         const active = String(g.id) === String(state.activeGuildId);
         const init = (g.name || 'S').slice(0, 2).toUpperCase();
         return `
-          <button onclick="selectInboxGuild('${g.id}')" title="${escapeHtmlAi(g.name)}"
-            class="w-11 h-11 overflow-hidden flex items-center justify-center text-[12px] font-bold transition-all shrink-0 border ${active ? 'rounded-xl border-teal ring-2 ring-teal/40 bg-teal/15 text-teal' : 'rounded-full hover:rounded-2xl border-hairline bg-panel text-zinc-300 hover:border-zinc-500'}">
-            ${g.icon ? `<img src="${g.icon}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : init}
-          </button>
+          <div class="dc-rail-item ${active ? 'is-active' : ''}">
+            <span class="dc-rail-pill"></span>
+            <button onclick="selectInboxGuild('${g.id}')" title="${escapeHtmlAi(g.name)}"
+              class="w-12 h-12 overflow-hidden flex items-center justify-center text-[12px] font-bold transition-all shrink-0 border ${active ? 'rounded-2xl border-teal ring-2 ring-teal/35 bg-teal/15 text-teal' : 'rounded-full hover:rounded-2xl border-hairline bg-panel text-zinc-300 hover:border-zinc-500'}">
+              ${g.icon ? `<img src="${g.icon}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : init}
+            </button>
+          </div>
         `;
       }).join('');
+    }
+
+    function openVaultModal() {
+      const m = document.getElementById('vault-manager-panel');
+      if (m) m.classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeVaultModal() {
+      const m = document.getElementById('vault-manager-panel');
+      if (m) m.classList.add('hidden');
     }
 
     async function selectInboxGuild(guildId) {
       state.activeGuildId = guildId ? String(guildId) : null;
       renderInboxRail();
-      const hdr = document.getElementById('inbox-list-header');
+      const listTitle = document.getElementById('inbox-list-title');
+      const filterGrp = document.getElementById('inbox-filter-group');
+      if (filterGrp) filterGrp.classList.toggle('hidden', Boolean(state.activeGuildId));
       if (!state.activeGuildId) {
-        if (hdr) hdr.textContent = 'Direct Messages';
+        if (listTitle) listTitle.textContent = 'Direct Messages';
         renderInbox();
         return;
       }
       const gObj = (state.guilds || []).find(x => String(x.id) === state.activeGuildId);
-      if (hdr) hdr.textContent = gObj ? gObj.name : 'Server Channels';
+      if (listTitle) listTitle.textContent = gObj ? gObj.name : 'Server Channels';
       const listEl = document.getElementById('inbox-list');
       if (listEl) listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-muted">Đang tải kênh Server...</div>`;
       const mainAcc = getMainAccount();
@@ -4765,7 +4862,7 @@ beyond the veil, control returns</textarea>
                 <span class="font-semibold text-[13px] ${isMe ? 'text-teal' : 'text-ink'} hover:underline cursor-pointer">${escapeHtmlAi(m.author_name)}</span>
                 <span class="text-[10.5px] text-muted font-mono">${escapeHtmlAi(m.timestamp || '')}</span>
               </div>
-              <div class="text-zinc-200">${textHtml}</div>
+              <div class="dc-msg-body text-zinc-200">${textHtml}</div>
               ${attsHtml}
               ${embHtml}
               ${rxHtml}
@@ -4865,6 +4962,21 @@ beyond the veil, control returns</textarea>
     (function initStudioTheme() {
       const saved = localStorage.getItem('dipre_theme') || 'dark';
       applyStudioTheme(saved);
+    })();
+
+    const ARC_ACCENTS = ['teal', 'indigo', 'rose', 'amber'];
+    function applyStudioAccent(accent) {
+      const a = ARC_ACCENTS.includes(accent) ? accent : 'teal';
+      document.documentElement.setAttribute('data-accent', a);
+      localStorage.setItem('dipre_accent', a);
+    }
+    function cycleStudioAccent() {
+      const cur = document.documentElement.getAttribute('data-accent') || 'teal';
+      const next = ARC_ACCENTS[(ARC_ACCENTS.indexOf(cur) + 1) % ARC_ACCENTS.length];
+      applyStudioAccent(next);
+    }
+    (function initStudioAccent() {
+      applyStudioAccent(localStorage.getItem('dipre_accent') || 'teal');
     })();
 
     async function loadOlderMessages() {
