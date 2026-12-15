@@ -1,5 +1,6 @@
 import json
 import uuid
+import urllib.parse
 import requests
 from flask import Blueprint, request, jsonify, session
 from werkzeug.security import generate_password_hash
@@ -611,16 +612,83 @@ def api_discord_read_all():
     except Exception as e:
         return jsonify({'success': False, 'message': f'Lỗi Read All: {str(e)}'}), 500
 
-@account_bp.route('/api/discord/channel_messages/<channel_id>', methods=['GET'])
+def _format_discord_message(m: dict) -> dict:
+    """Chuẩn hoá tin nhắn Discord kèm attachments, embeds, reply reference và reactions."""
+    author = m.get('author') or {}
+    a_id = author.get('id')
+    a_av = author.get('avatar')
+    av_url = f"https://cdn.discordapp.com/avatars/{a_id}/{a_av}.png?size=64" if (a_id and a_av) else "https://cdn.discordapp.com/embed/avatars/0.png"
+
+    attachments = []
+    for att in (m.get('attachments') or []):
+        if isinstance(att, dict) and att.get('url'):
+            attachments.append({
+                'id': att.get('id'),
+                'filename': att.get('filename') or 'file',
+                'url': att.get('url'),
+                'proxy_url': att.get('proxy_url') or att.get('url'),
+                'content_type': att.get('content_type') or '',
+                'size': att.get('size') or 0,
+            })
+
+    embeds = []
+    for emb in (m.get('embeds') or [])[:4]:
+        if isinstance(emb, dict):
+            img_obj = emb.get('image') or emb.get('thumbnail') or {}
+            embeds.append({
+                'title': emb.get('title') or '',
+                'description': (emb.get('description') or '')[:400],
+                'url': emb.get('url') or '',
+                'image': img_obj.get('url') or '',
+            })
+
+    ref_msg = None
+    ref = m.get('referenced_message')
+    if isinstance(ref, dict):
+        ref_auth = ref.get('author') or {}
+        ref_msg = {
+            'id': ref.get('id'),
+            'author_name': ref_auth.get('global_name') or ref_auth.get('username') or 'User',
+            'content': (ref.get('content') or ('[Đính kèm]' if ref.get('attachments') else ''))[:120],
+        }
+
+    reactions = []
+    for rx in (m.get('reactions') or []):
+        if not isinstance(rx, dict):
+            continue
+        em = rx.get('emoji') or {}
+        em_id = em.get('id')
+        em_name = em.get('name') or ''
+        reactions.append({
+            'emoji': em_name,
+            'id': em_id,
+            'key': f"{em_name}:{em_id}" if em_id else em_name,
+            'count': rx.get('count', 1),
+            'me': bool(rx.get('me')),
+        })
+
+    return {
+        'id': m.get('id'),
+        'content': m.get('content', ''),
+        'author_name': author.get('global_name') or author.get('username', 'User'),
+        'author_id': a_id,
+        'author_avatar': av_url,
+        'timestamp': m.get('timestamp', ''),
+        'edited': bool(m.get('edited_timestamp')),
+        'attachments': attachments,
+        'embeds': embeds,
+        'referenced_message': ref_msg,
+        'reactions': reactions,
+    }
+
+
+@account_bp.route('/api/discord/guild_channels/<guild_id>', methods=['GET'])
 @login_required
-def api_discord_channel_messages(channel_id):
-    """Lấy danh sách tin nhắn của channel/DM cụ thể"""
+def api_discord_guild_channels(guild_id):
+    """Lấy danh sách kênh Text/Announcement của một Server để xem & nhắn trong Discord Lite."""
     user_id = session['user_id']
-    with get_db() as conn:
-        cursor = conn.cursor()
-        cursor.execute('SELECT discord_token FROM users WHERE id = ?', (user_id,))
-        row = cursor.fetchone()
-    token = (row['discord_token'] if row else '') or session.get('discord_token', '')
+    account_id = request.args.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
     if not token:
         return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
 
@@ -629,70 +697,205 @@ def api_discord_channel_messages(channel_id):
             'Authorization': token,
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         }
-        res = requests.get(f'https://discord.com/api/v9/channels/{channel_id}/messages?limit=25', headers=headers, timeout=8)
-        if res.status_code == 200:
-            msgs = res.json()
-            formatted = []
-            for m in reversed(msgs):
-                author = m.get('author', {})
-                a_id = author.get('id')
-                a_av = author.get('avatar')
-                av_url = f"https://cdn.discordapp.com/avatars/{a_id}/{a_av}.png?size=64" if (a_id and a_av) else "https://cdn.discordapp.com/embed/avatars/0.png"
-                formatted.append({
-                    'id': m.get('id'),
-                    'content': m.get('content', ''),
-                    'author_name': author.get('global_name') or author.get('username', 'User'),
-                    'author_id': a_id,
-                    'author_avatar': av_url,
-                    'timestamp': m.get('timestamp', '')
-                })
-            return jsonify({'success': True, 'messages': formatted})
-        else:
+        res = requests.get(f'https://discord.com/api/v9/guilds/{guild_id}/channels', headers=headers, timeout=8)
+        if res.status_code != 200:
             return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
+        raw_chs = res.json() if isinstance(res.json(), list) else []
+        cats = {str(c.get('id')): c.get('name', '') for c in raw_chs if c.get('type') == 4}
+        text_chs = []
+        for ch in raw_chs:
+            if ch.get('type') in (0, 5):  # Text & Announcement channels
+                text_chs.append({
+                    'id': str(ch.get('id')),
+                    'name': ch.get('name', 'channel'),
+                    'type': ch.get('type'),
+                    'parent_name': cats.get(str(ch.get('parent_id') or ''), ''),
+                    'position': int(ch.get('position') or 0),
+                    'last_message_id': ch.get('last_message_id') or '',
+                })
+        text_chs.sort(key=lambda x: (x['parent_name'], x['position']))
+        return jsonify({'success': True, 'channels': text_chs})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/channel_messages/<channel_id>', methods=['GET'])
+@login_required
+def api_discord_channel_messages(channel_id):
+    """Lấy danh sách tin nhắn giàu định dạng của channel/DM (hỗ trợ before, after, account_id)."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    before_id = (request.args.get('before') or '').strip()
+    after_id = (request.args.get('after') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    try:
+        headers = {
+            'Authorization': token,
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        params = {'limit': 30}
+        if before_id:
+            params['before'] = before_id
+        elif after_id:
+            params['after'] = after_id
+        res = requests.get(f'https://discord.com/api/v9/channels/{channel_id}/messages', headers=headers, params=params, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code == 200:
+            msgs = res.json() if isinstance(res.json(), list) else []
+            formatted = [_format_discord_message(m) for m in reversed(msgs)]
+            return jsonify({'success': True, 'messages': formatted})
+        return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 
 @account_bp.route('/api/discord/send_message', methods=['POST'])
 @login_required
 def api_discord_send_message():
-    """Gửi tin nhắn trực tiếp qua tài khoản Discord đang chọn"""
+    """Gửi tin nhắn / Reply / Upload file qua Discord REST có Anti-Ban Guard bảo vệ."""
     user_id = session['user_id']
-    data = request.get_json() or {}
-    channel_id = data.get('channel_id')
-    content = str(data.get('content', '')).strip()
-    account_id = data.get('account_id')
+    is_multipart = bool(request.content_type and 'multipart/form-data' in request.content_type)
+    if is_multipart:
+        channel_id = (request.form.get('channel_id') or '').strip()
+        content = (request.form.get('content') or '').strip()
+        account_id = request.form.get('account_id')
+        reply_to_id = (request.form.get('reply_to_id') or '').strip()
+        up_file = request.files.get('file')
+    else:
+        data = request.get_json(silent=True) or {}
+        channel_id = str(data.get('channel_id') or '').strip()
+        content = str(data.get('content') or '').strip()
+        account_id = data.get('account_id')
+        reply_to_id = str(data.get('reply_to_id') or '').strip()
+        up_file = None
 
-    if not channel_id or not content:
-        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc nội dung tin nhắn'}), 400
+    if not channel_id or (not content and not up_file):
+        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc nội dung/file gửi'}), 400
 
-    with get_db() as conn:
-        cursor = conn.cursor()
-        token = ''
-        if account_id and str(account_id) != 'main':
-            cursor.execute('SELECT token FROM discord_accounts WHERE id = ? AND user_id = ?', (account_id, user_id))
-            r = cursor.fetchone()
-            if r:
-                token = r['token']
-        if not token:
-            cursor.execute('SELECT discord_token FROM users WHERE id = ?', (user_id,))
-            row = cursor.fetchone()
-            token = (row['discord_token'] if row else '') or session.get('discord_token', '')
-
+    token = _resolve_active_token(user_id, account_id)
     if not token:
         return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
 
     try:
         headers = {
             'Authorization': token,
-            'Content-Type': 'application/json',
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         }
-        payload = {'content': content}
-        res = requests.post(f'https://discord.com/api/v9/channels/{channel_id}/messages', headers=headers, json=payload, timeout=8)
-        if res.status_code in (200, 201):
-            return jsonify({'success': True, 'message': 'Đã gửi tin nhắn thành công', 'data': res.json()})
+        payload = {}
+        if content:
+            payload['content'] = content
+        if reply_to_id:
+            payload['message_reference'] = {
+                'message_id': reply_to_id,
+                'channel_id': channel_id,
+                'fail_if_not_exists': False,
+            }
+
+        if up_file and up_file.filename:
+            files = {
+                'files[0]': (up_file.filename, up_file.read(), up_file.mimetype or 'application/octet-stream')
+            }
+            res = requests.post(
+                f'https://discord.com/api/v9/channels/{channel_id}/messages',
+                headers=headers,
+                data={'payload_json': json.dumps(payload)},
+                files=files,
+                timeout=15,
+            )
         else:
-            return jsonify({'success': False, 'message': f'Lỗi Discord API ({res.status_code}): {res.text}'}), 400
+            headers['Content-Type'] = 'application/json'
+            res = requests.post(
+                f'https://discord.com/api/v9/channels/{channel_id}/messages',
+                headers=headers,
+                json=payload,
+                timeout=8,
+            )
+
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 201):
+            return jsonify({'success': True, 'message': 'Đã gửi tin nhắn thành công', 'data': _format_discord_message(res.json())})
+        return jsonify({'success': False, 'message': f'Lỗi Discord API ({res.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/message/<channel_id>/<message_id>', methods=['DELETE', 'PATCH'])
+@login_required
+def api_discord_manage_message(channel_id, message_id):
+    """Xoá hoặc sửa tin nhắn của chính mình trong Discord Lite (qua Anti-Ban Guard)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    account_id = request.args.get('account_id') or data.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        url = f'https://discord.com/api/v9/channels/{channel_id}/messages/{message_id}'
+        if request.method == 'DELETE':
+            res = requests.delete(url, headers=headers, timeout=8)
+            discord_guard.record_response(token, res.status_code, res.headers, res.text)
+            if res.status_code in (200, 204):
+                return jsonify({'success': True, 'message': 'Đã xoá tin nhắn'})
+            return jsonify({'success': False, 'message': f'Lỗi xoá tin nhắn ({res.status_code})'}), 400
+        else:
+            new_content = str(data.get('content') or '').strip()
+            if not new_content:
+                return jsonify({'success': False, 'message': 'Nội dung sửa không được trống'}), 400
+            res = requests.patch(url, headers=headers, json={'content': new_content}, timeout=8)
+            discord_guard.record_response(token, res.status_code, res.headers, res.text)
+            if res.status_code == 200:
+                return jsonify({'success': True, 'message': 'Đã sửa tin nhắn', 'data': _format_discord_message(res.json())})
+            return jsonify({'success': False, 'message': f'Lỗi sửa tin nhắn ({res.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/react/<channel_id>/<message_id>', methods=['POST'])
+@login_required
+def api_discord_react_message(channel_id, message_id):
+    """Thả hoặc gỡ reaction emoji (qua Anti-Ban Guard)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    emoji = str(data.get('emoji') or '👍').strip()
+    remove = bool(data.get('remove', False))
+    account_id = data.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='react')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        enc_emoji = urllib.parse.quote(emoji, safe=':')
+        url = f'https://discord.com/api/v9/channels/{channel_id}/messages/{message_id}/reactions/{enc_emoji}/@me'
+        res = requests.delete(url, headers=headers, timeout=8) if remove else requests.put(url, headers=headers, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 204):
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 

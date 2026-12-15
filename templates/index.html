@@ -394,6 +394,26 @@
         opacity: 1;
       }
     }
+
+    /* DIPRE Discord Lite Inbox Fullscreen Mode */
+    #inbox-shell.inbox-expanded {
+      position: fixed;
+      inset: 14px;
+      z-index: 45;
+      height: calc(100vh - 28px);
+      max-height: none;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+      border-color: rgba(31, 202, 173, 0.35);
+    }
+    #inbox-shell.inbox-expanded #inbox-list-wrap,
+    #inbox-shell.inbox-expanded #inbox-rail {
+      max-height: none;
+      height: 100%;
+    }
+    #inbox-shell.inbox-expanded #inbox-detail {
+      max-height: none;
+      flex: 1 1 auto;
+    }
   </style>
 </head>
 
@@ -1799,20 +1819,24 @@ beyond the veil, control returns</textarea>
           </div>
         </div>
 
-        <!-- RIGHT (6 Cols): Discord Inbox (Unified Real DM, Group & Read All) -->
-        <div class="lg:col-span-6 surface-carbon rounded-lg overflow-hidden flex flex-col min-h-[460px]">
-          <div class="px-4 py-3 border-b border-hairline flex flex-wrap items-center justify-between gap-2.5">
+        <!-- RIGHT (6 Cols): DIPRE Discord Lite (3-Column Server/DM + Channels + Rich Chat) -->
+        <div id="inbox-shell" class="lg:col-span-6 surface-carbon rounded-lg overflow-hidden flex flex-col min-h-[500px]">
+          <div class="px-4 py-2.5 border-b border-hairline flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#111114]">
             <div>
               <h2 class="font-display text-[15px] font-semibold flex items-center gap-2">
-                <span>Discord Inbox</span>
+                <span>Discord Lite</span>
                 <span id="inbox-guilds-badge"
                   class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-panel border border-hairline text-muted">0
                   Servers</span>
+                <span class="inline-flex items-center gap-1 font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-teal/10 text-teal border border-teal/25">
+                  <span class="w-1.5 h-1.5 rounded-full bg-teal pulse-live"></span>
+                  <span>Live 5s</span>
+                </span>
               </h2>
-              <p class="text-[11.5px] text-muted">100% Realtime DM, Nhóm &amp; Đánh dấu đã đọc (read.py).</p>
+              <p class="text-[11px] text-muted">DM, Nhóm &amp; Kênh Server • Ảnh, Reply, React • Anti-Ban Guard.</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <div class="flex items-center gap-1 p-0.5 rounded-md bg-obsidian border border-hairline text-[11px]">
+              <div id="inbox-filter-group" class="flex items-center gap-1 p-0.5 rounded-md bg-obsidian border border-hairline text-[11px]">
                 <button data-ifilter="all" onclick="setInboxFilter('all')"
                   class="ifilter-btn px-2 py-1 rounded bg-panel text-ink">Tất cả</button>
                 <button data-ifilter="dm" onclick="setInboxFilter('dm')"
@@ -1820,31 +1844,61 @@ beyond the veil, control returns</textarea>
                 <button data-ifilter="group" onclick="setInboxFilter('group')"
                   class="ifilter-btn px-2 py-1 rounded text-muted hover:text-ink">Nhóm</button>
               </div>
-              <button onclick="syncRealInbox()" title="Tải lại Inbox"
+              <button onclick="syncRealInbox()" title="Tải lại DM &amp; Servers"
                 class="btn-secondary h-7 px-2 rounded text-[11px] font-medium flex items-center gap-1">
                 <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               </button>
               <button onclick="readAllDiscord('dm_group')"
-                class="btn-secondary h-7 px-2.5 rounded text-[11px] font-medium text-teal border-teal/30 hover:bg-teal/10">Đọc
-                DM &amp; Nhóm</button>
+                class="btn-secondary h-7 px-2 rounded text-[11px] font-medium text-teal border-teal/30 hover:bg-teal/10">Đọc DM</button>
               <button onclick="readAllDiscord('guilds')"
-                class="btn-secondary h-7 px-2.5 rounded text-[11px] font-medium text-amber border-amber/30 hover:bg-amber/10">Đọc
-                All Server</button>
-              <button onclick="readAllDiscord('all')"
-                class="btn-primary h-7 px-2.5 rounded text-[11px] font-semibold">Read All</button>
+                class="btn-secondary h-7 px-2 rounded text-[11px] font-medium text-amber border-amber/30 hover:bg-amber/10">Đọc Server</button>
+              <button id="inbox-expand-btn" onclick="toggleInboxFullscreen()" title="Mở rộng toàn màn hình Discord Lite"
+                class="btn-secondary h-7 w-7 rounded flex items-center justify-center text-muted hover:text-ink">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-12 flex-1 divide-y sm:divide-y-0 sm:divide-x divide-hairline">
-            <!-- Thread list -->
-            <div id="inbox-list" class="sm:col-span-5 divide-y divide-hairline overflow-y-auto max-h-[390px]">
-              <!-- Rendered by JS -->
+          <div class="flex flex-1 min-h-0 overflow-hidden divide-x divide-hairline">
+            <!-- Col 1: Server & DM Rail -->
+            <div id="inbox-rail" class="w-12 shrink-0 bg-[#0A0A0D] py-2 px-1.5 flex flex-col items-center gap-1.5 overflow-y-auto max-h-[430px] no-scrollbar">
+              <button onclick="selectInboxGuild(null)" id="inbox-rail-dm" title="Direct Messages &amp; Nhóm"
+                class="w-9 h-9 rounded-xl bg-teal text-[#09090B] flex items-center justify-center font-bold text-[11px] transition-all shrink-0">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+              </button>
+              <div class="w-6 h-px bg-hairline my-0.5 shrink-0"></div>
+              <div id="inbox-rail-guilds" class="flex flex-col items-center gap-1.5 w-full">
+                <!-- Server icons rendered by JS -->
+              </div>
             </div>
-            <!-- Active Conversation & Quick Reply -->
-            <div class="sm:col-span-7 flex flex-col justify-between bg-obsidian/50">
-              <div id="inbox-detail" class="p-4 space-y-3 overflow-y-auto max-h-[325px]">
+
+            <!-- Col 2: Thread / Channel list -->
+            <div id="inbox-list-wrap" class="w-44 sm:w-52 shrink-0 flex flex-col overflow-hidden bg-[#101014]">
+              <div id="inbox-list-header" class="px-3 py-2 border-b border-hairline text-[11px] font-mono uppercase tracking-wider text-muted truncate">
+                Direct Messages
+              </div>
+              <div id="inbox-list" class="flex-1 divide-y divide-hairline/60 overflow-y-auto max-h-[390px]">
                 <!-- Rendered by JS -->
               </div>
+            </div>
+
+            <!-- Col 3: Active Conversation & Rich Composer -->
+            <div class="flex-1 min-w-0 flex flex-col justify-between bg-obsidian/60">
+              <!-- Channel Active Bar -->
+              <div id="inbox-chat-topbar" class="px-3.5 py-2 border-b border-hairline bg-[#0E0E12] flex items-center justify-between gap-2 shrink-0">
+                <div id="inbox-active-title" class="text-[12.5px] font-semibold text-ink truncate">Chọn hội thoại hoặc kênh</div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="loadOlderMessages()" title="Tải thêm tin nhắn cũ hơn"
+                    class="px-2 py-0.5 rounded bg-panel hover:bg-[#232329] border border-hairline text-[10.5px] text-muted hover:text-ink transition-colors">
+                    Tin cũ hơn
+                  </button>
+                </div>
+              </div>
+
+              <div id="inbox-detail" class="flex-1 p-3.5 space-y-3 overflow-y-auto max-h-[310px]">
+                <!-- Rendered by JS -->
+              </div>
+
               <!-- Ask DIPRE Inbox Assist Panel -->
               <div id="inbox-ai-panel" class="hidden mx-3 mb-2 p-2.5 rounded-lg bg-[#131318] border border-teal/35 space-y-2">
                 <div class="flex items-center justify-between gap-2">
@@ -1857,17 +1911,34 @@ beyond the veil, control returns</textarea>
                 <div id="inbox-ai-summary" class="text-[11.5px] text-zinc-200 leading-relaxed"></div>
                 <div id="inbox-ai-suggestions" class="flex flex-wrap gap-1.5"></div>
               </div>
-              <div class="p-3 border-t border-hairline flex items-center gap-2">
-                <input id="inbox-reply-input" type="text" onkeydown="if(event.key==='Enter') sendInboxReply()"
-                  placeholder="Trả lời nhanh qua tài khoản chính..."
-                  class="studio-input flex-1 h-8 px-3 rounded-md text-[12px]" />
-                <button id="inbox-ai-btn" onclick="runInboxAiAssist()" title="Tóm tắt hội thoại &amp; gợi ý câu trả lời bằng Ask DIPRE"
-                  class="btn-secondary h-8 px-2.5 rounded-md text-[11.5px] font-medium text-teal border-teal/35 hover:bg-teal/15 flex items-center gap-1 shrink-0">
-                  <i data-lucide="sparkles" class="w-3 h-3"></i>
-                  <span class="hidden md:inline">AI Gợi ý</span>
-                </button>
-                <button onclick="sendInboxReply()"
-                  class="btn-primary h-8 px-3 rounded-md text-[12px] font-semibold shrink-0">Gửi</button>
+
+              <!-- Reply & Attachment Bars -->
+              <div class="border-t border-hairline bg-[#111114]/90">
+                <div id="inbox-reply-bar" class="hidden px-3 py-1.5 border-b border-hairline/70 flex items-center justify-between gap-2 text-[11px] bg-panel/70">
+                  <span id="inbox-reply-label" class="text-teal truncate">Đang trả lời...</span>
+                  <button onclick="cancelInboxReply()" class="text-muted hover:text-ink text-[11px] shrink-0">Huỷ</button>
+                </div>
+                <div id="inbox-file-bar" class="hidden px-3 py-1.5 border-b border-hairline/70 flex items-center justify-between gap-2 text-[11px] bg-panel/70">
+                  <span id="inbox-file-label" class="text-amber truncate">Chưa chọn file</span>
+                  <button onclick="clearInboxFile()" class="text-muted hover:text-rose text-[11px] shrink-0">Xoá file</button>
+                </div>
+                <div class="p-2.5 flex items-center gap-1.5">
+                  <input id="inbox-file-input" type="file" class="hidden" onchange="handleInboxFileChange(this)" />
+                  <button onclick="document.getElementById('inbox-file-input').click()" title="Đính kèm ảnh hoặc file"
+                    class="btn-secondary h-8 w-8 rounded-md flex items-center justify-center text-muted hover:text-ink shrink-0">
+                    <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <input id="inbox-reply-input" type="text" onkeydown="if(event.key==='Enter') sendInboxReply()"
+                    placeholder="Nhắn tin qua Discord Lite..."
+                    class="studio-input flex-1 min-w-0 h-8 px-3 rounded-md text-[12px]" />
+                  <button id="inbox-ai-btn" onclick="runInboxAiAssist()" title="Tóm tắt hội thoại &amp; gợi ý câu trả lời bằng Ask DIPRE"
+                    class="btn-secondary h-8 px-2 rounded-md text-[11.5px] font-medium text-teal border-teal/35 hover:bg-teal/15 flex items-center gap-1 shrink-0">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    <span class="hidden sm:inline">AI Gợi ý</span>
+                  </button>
+                  <button onclick="sendInboxReply()"
+                    class="btn-primary h-8 px-3 rounded-md text-[12px] font-semibold shrink-0">Gửi</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2638,7 +2709,8 @@ beyond the veil, control returns</textarea>
         const res = await fetch('/api/discord/inbox' + accParam);
         const data = await res.json();
         if (data && data.success && Array.isArray(data.conversations)) {
-          state.guildsCount = data.guilds_count || 0;
+          state.guilds = Array.isArray(data.guilds) ? data.guilds : [];
+          state.guildsCount = data.guilds_count || state.guilds.length || 0;
           const badge = document.getElementById('inbox-guilds-badge');
           if (badge) badge.textContent = `${state.guildsCount} Servers`;
           state.inbox = data.conversations.map((c, idx) => ({
@@ -2657,6 +2729,7 @@ beyond the veil, control returns</textarea>
           if (state.inbox.length > 0 && (!state.activeInboxId || !state.inbox.some(m => String(m.id) === String(state.activeInboxId)))) {
             state.activeInboxId = state.inbox[0].id;
           }
+          renderInboxRail();
           renderInbox();
         }
       } catch (e) {
@@ -2677,6 +2750,7 @@ beyond the veil, control returns</textarea>
       setInterval(syncRpcGatewayStatus, 5000);
       setInterval(syncSniperStatus, 6000);
       setInterval(refreshUserbotLogs, 4000);
+      setInterval(pollActiveInboxChannel, 5000);
 
       initSoundboardVisualizer();
       renderSoundboardPads();
@@ -4183,17 +4257,319 @@ beyond the veil, control returns</textarea>
       renderInbox();
     }
 
+    function renderInboxRail() {
+      const dmBtn = document.getElementById('inbox-rail-dm');
+      const gWrap = document.getElementById('inbox-rail-guilds');
+      const filterGrp = document.getElementById('inbox-filter-group');
+      const listHead = document.getElementById('inbox-list-header');
+      if (dmBtn) {
+        dmBtn.className = !state.activeGuildId
+          ? 'w-9 h-9 rounded-xl bg-teal text-[#09090B] flex items-center justify-center font-bold text-[11px] transition-all shrink-0 shadow-[0_0_12px_rgba(31,202,173,0.35)]'
+          : 'w-9 h-9 rounded-2xl bg-panel hover:bg-teal/20 text-muted hover:text-teal flex items-center justify-center transition-all shrink-0';
+      }
+      if (filterGrp) filterGrp.classList.toggle('hidden', Boolean(state.activeGuildId));
+      if (listHead) {
+        const gObj = (state.guilds || []).find(g => String(g.id) === String(state.activeGuildId));
+        listHead.textContent = state.activeGuildId ? (gObj ? gObj.name : 'Server Channels') : 'Direct Messages';
+      }
+      if (!gWrap) return;
+      const guilds = state.guilds || [];
+      gWrap.innerHTML = guilds.map(g => {
+        const active = String(g.id) === String(state.activeGuildId);
+        const init = (g.name || 'S').slice(0, 2).toUpperCase();
+        return `
+          <button onclick="selectInboxGuild('${g.id}')" title="${escapeHtmlAi(g.name)}"
+            class="w-9 h-9 overflow-hidden flex items-center justify-center text-[11px] font-bold transition-all shrink-0 border ${active ? 'rounded-xl border-teal ring-1 ring-teal/50 bg-teal/15 text-teal' : 'rounded-2xl hover:rounded-xl border-hairline bg-panel text-zinc-300 hover:border-zinc-500'}">
+            ${g.icon ? `<img src="${g.icon}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : init}
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function selectInboxGuild(guildId) {
+      state.activeGuildId = guildId ? String(guildId) : null;
+      renderInboxRail();
+      if (!state.activeGuildId) {
+        renderInbox();
+        return;
+      }
+      const listEl = document.getElementById('inbox-list');
+      if (listEl) listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-muted">Đang tải kênh Server...</div>`;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/guild_channels/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`);
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.channels)) {
+          state.guildChannels = data.channels;
+          renderGuildChannelsList();
+        } else if (listEl) {
+          listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-rose">${escapeHtmlAi(data.message || 'Không tải được kênh')}</div>`;
+        }
+      } catch (e) {
+        if (listEl) listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-rose">Lỗi tải kênh Server</div>`;
+      }
+    }
+
+    function renderGuildChannelsList() {
+      const listEl = document.getElementById('inbox-list');
+      if (!listEl) return;
+      const chs = state.guildChannels || [];
+      if (!chs.length) {
+        listEl.innerHTML = `<div class="p-4 text-center text-[11.5px] text-muted">Server này không có kênh Text khả dụng.</div>`;
+        return;
+      }
+      let lastCat = null;
+      listEl.innerHTML = chs.map(ch => {
+        const active = String(ch.id) === String(state.activeInboxId);
+        let catHtml = '';
+        if (ch.parent_name && ch.parent_name !== lastCat) {
+          lastCat = ch.parent_name;
+          catHtml = `<div class="px-2.5 pt-2.5 pb-1 text-[9.5px] font-mono uppercase tracking-wider text-zinc-500 truncate">${escapeHtmlAi(ch.parent_name)}</div>`;
+        }
+        return `${catHtml}
+          <button onclick="openGuildChannel('${ch.id}', ${JSON.stringify(ch.name)})"
+            class="w-full text-left px-2.5 py-1.5 flex items-center gap-1.5 text-[12px] transition-colors ${active ? 'bg-panel text-teal font-medium' : 'text-zinc-300 hover:bg-panel/40 hover:text-ink'}">
+            <span class="text-zinc-500 font-mono">#</span>
+            <span class="truncate">${escapeHtmlAi(ch.name)}</span>
+          </button>`;
+      }).join('');
+    }
+
+    async function openGuildChannel(channelId, channelName) {
+      state.activeGuildChannelName = channelName || 'channel';
+      renderGuildChannelsList();
+      await selectInboxThread(channelId);
+      renderGuildChannelsList();
+    }
+
+    function toggleInboxFullscreen() {
+      const shell = document.getElementById('inbox-shell');
+      const btn = document.getElementById('inbox-expand-btn');
+      if (!shell) return;
+      const isExp = shell.classList.toggle('inbox-expanded');
+      if (btn) {
+        btn.innerHTML = isExp ? '<i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>' : '<i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>';
+        refreshIcons();
+      }
+    }
+
+    function setInboxReplyTarget(msgId, authorName) {
+      state.replyToMessageId = String(msgId);
+      const bar = document.getElementById('inbox-reply-bar');
+      const lbl = document.getElementById('inbox-reply-label');
+      if (lbl) lbl.textContent = `Đang trả lời @${authorName}`;
+      if (bar) bar.classList.remove('hidden');
+      const inp = document.getElementById('inbox-reply-input');
+      if (inp) inp.focus();
+    }
+
+    function cancelInboxReply() {
+      state.replyToMessageId = null;
+      const bar = document.getElementById('inbox-reply-bar');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    function handleInboxFileChange(inp) {
+      const f = inp && inp.files && inp.files[0];
+      const bar = document.getElementById('inbox-file-bar');
+      const lbl = document.getElementById('inbox-file-label');
+      if (f && bar && lbl) {
+        lbl.textContent = `Đính kèm: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+        bar.classList.remove('hidden');
+      } else {
+        clearInboxFile();
+      }
+    }
+
+    function clearInboxFile() {
+      const inp = document.getElementById('inbox-file-input');
+      const bar = document.getElementById('inbox-file-bar');
+      if (inp) inp.value = '';
+      if (bar) bar.classList.add('hidden');
+    }
+
+    function renderInboxMessages(msgs, append = false) {
+      const detailEl = document.getElementById('inbox-detail');
+      if (!detailEl) return;
+      const mainAcc = getMainAccount();
+      const myDiscordId = mainAcc?.discord_id || SERVER_CONTEXT.discordId || '';
+      if (!msgs || !msgs.length) {
+        if (!append) detailEl.innerHTML = `<div class="text-[12px] text-muted text-center py-10">Chưa có tin nhắn nào trong kênh này.</div>`;
+        return;
+      }
+
+      const html = msgs.map(m => {
+        const isMe = m.author_id && String(m.author_id) === String(myDiscordId);
+        const refHtml = m.referenced_message
+          ? `<div class="mb-1 pl-2 border-l-2 border-zinc-500/60 text-[10.5px] text-zinc-400 truncate"><span class="font-semibold text-zinc-300">@${escapeHtmlAi(m.referenced_message.author_name)}:</span> ${escapeHtmlAi(m.referenced_message.content)}</div>`
+          : '';
+        const attsHtml = (m.attachments || []).map(a => {
+          const isImg = (a.content_type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(a.url || '');
+          const isVid = (a.content_type || '').startsWith('video/') || /\.(mp4|webm|mov)(\?|$)/i.test(a.url || '');
+          if (isImg) {
+            return `<a href="${a.url}" target="_blank" rel="noopener" class="block mt-1.5"><img src="${a.proxy_url || a.url}" class="max-h-44 rounded-md border border-white/10 object-cover" loading="lazy" /></a>`;
+          }
+          if (isVid) {
+            return `<video src="${a.url}" controls class="mt-1.5 max-h-44 rounded-md border border-white/10 w-full"></video>`;
+          }
+          return `<a href="${a.url}" target="_blank" rel="noopener" class="mt-1.5 inline-flex items-center gap-1.5 px-2 py-1 rounded bg-obsidian border border-hairline text-[11px] text-sky-400 hover:underline"><i data-lucide="file" class="w-3 h-3"></i><span>${escapeHtmlAi(a.filename)}</span></a>`;
+        }).join('');
+        const embHtml = (m.embeds || []).map(e => `
+          <div class="mt-1.5 p-2 rounded bg-obsidian/90 border-l-2 border-teal text-[11px] space-y-1">
+            ${e.title ? `<div class="font-semibold text-ink">${escapeHtmlAi(e.title)}</div>` : ''}
+            ${e.description ? `<div class="text-zinc-300 break-words">${escapeHtmlAi(e.description)}</div>` : ''}
+            ${e.image ? `<img src="${e.image}" class="max-h-36 rounded object-cover mt-1" loading="lazy" />` : ''}
+          </div>
+        `).join('');
+        const rxHtml = (m.reactions || []).length
+          ? `<div class="flex flex-wrap gap-1 mt-1.5">${m.reactions.map(r => `<button onclick="reactInboxMessage('${m.id}', ${JSON.stringify(r.key || r.emoji)}, ${Boolean(r.me)})" class="px-1.5 py-0.5 rounded text-[10.5px] border ${r.me ? 'bg-teal/15 border-teal/40 text-teal' : 'bg-obsidian border-hairline text-zinc-300 hover:border-zinc-500'}">${escapeHtmlAi(r.emoji)} ${r.count}</button>`).join('')}</div>`
+          : '';
+        const textHtml = m.content ? `<div class="break-words whitespace-pre-wrap">${escapeHtmlAi(m.content)}${m.edited ? ' <span class="text-[9.5px] text-zinc-500">(đã sửa)</span>' : ''}</div>` : '';
+
+        return `
+          <div class="group flex items-start gap-2 ${isMe ? 'justify-end' : ''}">
+            ${!isMe ? `<img src="${m.author_avatar}" class="w-7 h-7 rounded-full object-cover border border-hairline mt-0.5 shrink-0" />` : ''}
+            <div class="max-w-[82%] p-2.5 rounded-lg text-[12px] ${isMe ? 'bg-teal/12 text-zinc-100 border border-teal/25' : 'bg-panel border border-hairline text-ink'}">
+              ${refHtml}
+              <div class="flex items-center justify-between gap-3 mb-0.5">
+                <span class="text-[10px] font-mono ${isMe ? 'text-teal' : 'text-muted'}">${escapeHtmlAi(m.author_name)}</span>
+                <span class="hidden group-hover:inline-flex items-center gap-1 text-[10px] text-muted">
+                  <button onclick="setInboxReplyTarget('${m.id}', ${JSON.stringify(m.author_name)})" title="Trả lời" class="hover:text-teal px-1">Reply</button>
+                  <button onclick="reactInboxMessage('${m.id}', '👍', false)" title="Thả 👍" class="hover:text-amber px-0.5">👍</button>
+                  ${isMe ? `<button onclick="editInboxMessage('${m.id}', ${JSON.stringify(m.content || '')})" title="Sửa" class="hover:text-sky-400 px-1">Sửa</button>` : ''}
+                  ${isMe ? `<button onclick="deleteInboxMessage('${m.id}')" title="Xoá" class="hover:text-rose px-1">Xoá</button>` : ''}
+                </span>
+              </div>
+              ${textHtml}
+              ${attsHtml}
+              ${embHtml}
+              ${rxHtml}
+            </div>
+            ${isMe ? `<img src="${m.author_avatar}" class="w-7 h-7 rounded-full object-cover border border-hairline mt-0.5 shrink-0" />` : ''}
+          </div>
+        `;
+      }).join('');
+
+      if (append) {
+        const prevEmpty = detailEl.textContent.includes('Chưa có tin nhắn nào');
+        if (prevEmpty) detailEl.innerHTML = html;
+        else detailEl.insertAdjacentHTML('beforeend', html);
+      } else {
+        detailEl.innerHTML = html;
+      }
+      refreshIcons();
+      detailEl.scrollTop = detailEl.scrollHeight;
+    }
+
+    async function loadOlderMessages() {
+      const chId = state.activeInboxId;
+      const msgs = state.activeInboxMessages || [];
+      if (!chId || !msgs.length) return;
+      const firstId = msgs[0].id;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/channel_messages/${chId}?before=${encodeURIComponent(firstId)}&account_id=${encodeURIComponent(accIdParam)}`);
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.messages) && data.messages.length) {
+          state.activeInboxMessages = [...data.messages, ...msgs];
+          renderInboxMessages(state.activeInboxMessages, false);
+        } else {
+          showToast('Đã tải hết lịch sử tin nhắn.');
+        }
+      } catch (e) {}
+    }
+
+    async function pollActiveInboxChannel() {
+      if (state.workspace !== 'vault' || document.hidden || !state.activeInboxId) return;
+      const msgs = state.activeInboxMessages || [];
+      if (!msgs.length) return;
+      const lastId = msgs[msgs.length - 1].id;
+      if (!lastId) return;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/channel_messages/${state.activeInboxId}?after=${encodeURIComponent(lastId)}&account_id=${encodeURIComponent(accIdParam)}`);
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.messages) && data.messages.length) {
+          const existing = new Set(msgs.map(x => String(x.id)));
+          const fresh = data.messages.filter(x => !existing.has(String(x.id)));
+          if (fresh.length) {
+            state.activeInboxMessages = [...msgs, ...fresh];
+            renderInboxMessages(fresh, true);
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function reactInboxMessage(msgId, emoji, isMe) {
+      const chId = state.activeInboxId;
+      if (!chId) return;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/react/${chId}/${msgId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emoji, remove: Boolean(isMe), account_id: accIdParam })
+        });
+        const data = await res.json();
+        if (data && data.success) await selectInboxThread(chId);
+        else showToast(data.message || 'Không thả reaction được');
+      } catch (e) {}
+    }
+
+    async function deleteInboxMessage(msgId) {
+      const chId = state.activeInboxId;
+      if (!chId) return;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/message/${chId}/${msgId}?account_id=${encodeURIComponent(accIdParam)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data && data.success) {
+          showToast('Đã xoá tin nhắn.');
+          await selectInboxThread(chId);
+        } else showToast(data.message || 'Không xoá được tin nhắn');
+      } catch (e) {}
+    }
+
+    async function editInboxMessage(msgId, oldContent) {
+      const next = prompt('Sửa nội dung tin nhắn:', oldContent || '');
+      if (next === null || !next.trim() || next.trim() === oldContent) return;
+      const chId = state.activeInboxId;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/message/${chId}/${msgId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: next.trim(), account_id: accIdParam })
+        });
+        const data = await res.json();
+        if (data && data.success) {
+          showToast('Đã sửa tin nhắn.');
+          await selectInboxThread(chId);
+        } else showToast(data.message || 'Không sửa được tin nhắn');
+      } catch (e) {}
+    }
+
     async function selectInboxThread(id) {
       const strId = String(id);
       state.activeInboxId = strId;
       const item = state.inbox.find((m) => String(m.id) === strId);
       if (item) item.unread = false;
-      renderInbox();
+      const titleEl = document.getElementById('inbox-active-title');
+      if (titleEl) {
+        if (state.activeGuildId && state.activeGuildChannelName) titleEl.textContent = `# ${state.activeGuildChannelName}`;
+        else if (item) titleEl.textContent = `@ ${item.from}`;
+      }
+      if (!state.activeGuildId) renderInbox();
 
       const mainAcc = getMainAccount();
       const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
 
-      // Đánh dấu đã đọc kênh đang mở trên Discord (như read.py)
       if (item && item.lastMessageId) {
         fetch('/api/discord/ack_channel', {
           method: 'POST',
@@ -4202,35 +4578,14 @@ beyond the veil, control returns</textarea>
         }).catch(() => { });
       }
 
-      // Fetch real messages from Discord channel
       try {
-        const res = await fetch(`/api/discord/channel_messages/${strId}`);
+        const res = await fetch(`/api/discord/channel_messages/${strId}?account_id=${encodeURIComponent(accIdParam)}`);
         const data = await res.json();
-        const detailEl = document.getElementById('inbox-detail');
-        if (!detailEl) return;
         if (data && data.success && Array.isArray(data.messages)) {
           state.activeInboxMessages = data.messages;
           const aiPanel = document.getElementById('inbox-ai-panel');
           if (aiPanel) aiPanel.classList.add('hidden');
-          if (!data.messages.length) {
-            detailEl.innerHTML = `<div class="text-[12px] text-muted text-center py-10">Chưa có tin nhắn nào trong hội thoại này.</div>`;
-            return;
-          }
-          const myDiscordId = mainAcc?.discord_id || SERVER_CONTEXT.discordId || '';
-          detailEl.innerHTML = data.messages.map(m => {
-            const isMe = m.author_id === myDiscordId;
-            return `
-              <div class="flex items-start gap-2.5 ${isMe ? 'justify-end' : ''}">
-                ${!isMe ? `<img src="${m.author_avatar}" class="w-7 h-7 rounded-full object-cover border border-hairline mt-0.5" />` : ''}
-                <div class="max-w-[80%] p-2.5 rounded-lg text-[12px] ${isMe ? 'bg-teal/15 text-teal border border-teal/25' : 'bg-panel border border-hairline text-ink'}">
-                  <div class="text-[10px] font-mono text-muted mb-0.5">${m.author_name}</div>
-                  <div class="break-words">${m.content || '<i class="text-muted">[File đính kèm / Embed]</i>'}</div>
-                </div>
-                ${isMe ? `<img src="${m.author_avatar}" class="w-7 h-7 rounded-full object-cover border border-hairline mt-0.5" />` : ''}
-              </div>
-            `;
-          }).join('');
-          detailEl.scrollTop = detailEl.scrollHeight;
+          renderInboxMessages(data.messages, false);
         }
       } catch (err) {
         console.warn('Fetch channel messages note:', err);
@@ -4273,27 +4628,46 @@ beyond the veil, control returns</textarea>
 
     async function sendInboxReply() {
       const inp = document.getElementById('inbox-reply-input');
-      const txt = inp.value.trim();
-      if (!txt) return;
+      const fileInp = document.getElementById('inbox-file-input');
+      const txt = inp ? inp.value.trim() : '';
+      const upFile = fileInp && fileInp.files && fileInp.files[0];
+      if (!txt && !upFile) return;
       const activeId = state.activeInboxId;
       if (!activeId) {
-        showToast('Vui lòng chọn một cuộc trò chuyện để gửi tin');
+        showToast('Vui lòng chọn một cuộc trò chuyện hoặc kênh để gửi tin');
         return;
       }
-      inp.value = '';
-      showToast('Đang gửi tin nhắn qua Discord...');
+      if (inp) inp.value = '';
+      showToast('Đang gửi qua Discord Lite...');
       const mainAcc = getMainAccount();
       const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
 
       try {
-        const res = await fetch('/api/discord/send_message', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ channel_id: String(activeId), content: txt, account_id: accIdParam })
-        });
+        let res;
+        if (upFile) {
+          const fd = new FormData();
+          fd.append('channel_id', String(activeId));
+          fd.append('content', txt);
+          fd.append('account_id', accIdParam);
+          if (state.replyToMessageId) fd.append('reply_to_id', state.replyToMessageId);
+          fd.append('file', upFile);
+          res = await fetch('/api/discord/send_message', { method: 'POST', body: fd });
+        } else {
+          res = await fetch('/api/discord/send_message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              channel_id: String(activeId),
+              content: txt,
+              account_id: accIdParam,
+              reply_to_id: state.replyToMessageId || '',
+            })
+          });
+        }
         const data = await res.json();
         if (data && data.success) {
-          showToast('Đã gửi tin nhắn Discord thành công!');
+          cancelInboxReply();
+          clearInboxFile();
           await selectInboxThread(String(activeId));
         } else {
           showToast(data.message || 'Lỗi gửi tin nhắn');
@@ -5105,6 +5479,10 @@ beyond the veil, control returns</textarea>
       const listEl = document.getElementById('inbox-list');
       const detailEl = document.getElementById('inbox-detail');
       if (!listEl || !detailEl) return;
+      if (state.activeGuildId) {
+        renderGuildChannelsList();
+        return;
+      }
 
       const filtered = state.inbox.filter((m) => state.inboxFilter === 'all' || m.type === state.inboxFilter);
       if (!filtered.length) {
@@ -5143,7 +5521,7 @@ beyond the veil, control returns</textarea>
         detailEl.innerHTML = `<div class="text-[12px] text-muted text-center py-10">Chọn một hội thoại để xem tin nhắn thật từ Discord.</div>`;
         return;
       }
-      if (!active.messages || !active.messages.length) {
+      if ((!active.messages || !active.messages.length) && !(state.activeInboxMessages && state.activeInboxMessages.length)) {
         detailEl.innerHTML = `
           <div class="pb-2.5 border-b border-hairline flex items-center justify-between">
             <div class="text-[13px] font-semibold text-ink">${active.from}</div>
