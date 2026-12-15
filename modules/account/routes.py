@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 _DISCORD_HTTP = requests.Session()
 _DISCORD_HTTP.mount('https://', HTTPAdapter(pool_connections=16, pool_maxsize=32))
 _LOTTIE_CACHE = {}
+_USER_GUILDS_CACHE = {}
 
 
 def _get_live_presence_map(token: str) -> dict:
@@ -1649,9 +1650,45 @@ def api_discord_target_user_profile(target_id):
     banner_url = f"https://cdn.discordapp.com/banners/{uid}/{banner_hash}.{banner_ext}?size=600" if (uid and banner_hash) else ''
     np_asset = ((u_data.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
     np_clean = str(np_asset).lstrip('/') if np_asset else ''
-    eff_obj = u_prof.get('profile_effect') or pdata.get('profile_effect') or u_data.get('profile_effect') or {}
+    eff_obj = (
+        u_prof.get('profile_effect')
+        or pdata.get('profile_effect')
+        or u_data.get('profile_effect')
+        or ((pdata.get('user') or {}).get('collectibles') or {}).get('profile_effect')
+        or (u_data.get('collectibles') or {}).get('profile_effect')
+        or {}
+    )
     eff_id = str(eff_obj.get('id') or eff_obj.get('sku_id') or '') if isinstance(eff_obj, dict) else ''
     eff_data = resolve_profile_effect_live(eff_id, token) if eff_id else None
+
+    # Enrich mutual guilds with name & icon from user's guild cache
+    guilds_map = {}
+    if mutual_guilds:
+        import time as _time, hashlib as _hashlib
+        th_g = _hashlib.sha256(token.encode('utf-8', 'ignore')).hexdigest()[:16]
+        c_entry = _USER_GUILDS_CACHE.get(th_g)
+        if not c_entry or (_time.time() - c_entry.get('ts', 0)) > 120:
+            try:
+                rg = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me/guilds', headers=headers, timeout=6)
+                if rg.status_code == 200 and isinstance(rg.json(), list):
+                    gmap = {}
+                    for g in rg.json():
+                        gid_s = str(g.get('id') or '')
+                        gic = g.get('icon')
+                        if gid_s:
+                            gmap[gid_s] = {
+                                'name': g.get('name') or f'Server {gid_s[:6]}',
+                                'icon': f"https://cdn.discordapp.com/icons/{gid_s}/{gic}.png?size=64" if gic else ''
+                            }
+                    _USER_GUILDS_CACHE[th_g] = {'ts': _time.time(), 'map': gmap}
+                    guilds_map = gmap
+            except Exception:
+                pass
+        else:
+            guilds_map = c_entry.get('map') or {}
+
+    live_pmap = _get_live_presence_map(token)
+    live_info = live_pmap.get(uid) or {}
 
     badges_list = [
         {
@@ -1702,11 +1739,207 @@ def api_discord_target_user_profile(target_id):
             'profile_effect_id': eff_id,
             'profile_effect_data': eff_data,
             'mutual_guilds_count': len(mutual_guilds),
-            'mutual_guilds': [{'id': str(mg.get('id') or ''), 'nick': mg.get('nick') or ''} for mg in mutual_guilds[:6] if isinstance(mg, dict)],
+            'mutual_guilds': [
+                {
+                    'id': str(mg.get('id') or ''),
+                    'nick': mg.get('nick') or '',
+                    'name': (guilds_map.get(str(mg.get('id') or '')) or {}).get('name') or f"Server {str(mg.get('id') or '')[:8]}",
+                    'icon': (guilds_map.get(str(mg.get('id') or '')) or {}).get('icon') or '',
+                }
+                for mg in mutual_guilds[:12] if isinstance(mg, dict)
+            ],
             'mutual_friends_count': mutual_friends_cnt,
+            'status': live_info.get('status') or 'offline',
+            'activity': live_info.get('activity') or '',
+            'activity_type': live_info.get('activity_type') or '',
             'created_at': created_at,
         }
     })
+
+
+_CURATED_DISCOVER_GUILDS = [
+    {'id': '662267976984297473', 'name': 'Midjourney', 'category': 'science', 'verified': True, 'invite': 'midjourney',
+     'description': 'The official server for Midjourney, a text-to-image AI where your imagination is the only limit.',
+     'online': 669432, 'members': 18069689,
+     'icon': 'https://cdn.discordapp.com/icons/662267976984297473/39127f66094d1e2d393593a7562f9d5a.png?size=128',
+     'splash': 'https://cdn.discordapp.com/discovery-splashes/662267976984297473/1a4a2b5dc0402f59e0de63291940f92b.jpg?size=600'},
+    {'id': '1191019036094058516', 'name': 'Marvel Rivals', 'category': 'gaming', 'verified': True, 'invite': 'marvelrivals',
+     'description': 'The official Discord server for Marvel Rivals. Find the latest news and discuss the game!',
+     'online': 623072, 'members': 4613700,
+     'icon': 'https://cdn.discordapp.com/embed/avatars/1.png',
+     'splash': 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?auto=format&fit=crop&w=600&q=70'},
+    {'id': '302094807046684672', 'name': 'MINECRAFT', 'category': 'gaming', 'verified': True, 'invite': 'minecraft',
+     'description': 'The official Minecraft Discord! Find players, share builds, and explore blocky worlds.',
+     'online': 430862, 'members': 4428641,
+     'icon': 'https://cdn.discordapp.com/icons/302094807046684672/a_662a42f0180fd0318ee6f57d4d25343f.png?size=128',
+     'splash': 'https://images.unsplash.com/photo-1587573089734-09cb69c0f2b4?auto=format&fit=crop&w=600&q=70'},
+    {'id': '995965664734957638', 'name': 'Honkai: Star Rail Official', 'category': 'gaming', 'verified': True, 'invite': 'honkaistarrail',
+     'description': 'Honkai: Star Rail is a space fantasy RPG by HoYoverse. Hop aboard the Astral Express!',
+     'online': 405271, 'members': 1845725,
+     'icon': 'https://cdn.discordapp.com/embed/avatars/2.png',
+     'splash': 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=70'},
+    {'id': '522681957373575168', 'name': 'Genshin Impact Official', 'category': 'gaming', 'verified': True, 'invite': 'genshinimpact',
+     'description': 'Step into Teyvat, a vast world teeming with life and flowing with elemental energy.',
+     'online': 518240, 'members': 2150400,
+     'icon': 'https://cdn.discordapp.com/embed/avatars/3.png',
+     'splash': 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=70'},
+    {'id': '679875946597056683', 'name': 'VALORANT', 'category': 'gaming', 'verified': True, 'invite': 'valorant',
+     'description': 'The official VALORANT Discord server. Squad up, discuss tactics, and watch VCT!',
+     'online': 285100, 'members': 1620900,
+     'icon': 'https://cdn.discordapp.com/embed/avatars/4.png',
+     'splash': 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=70'},
+    {'id': '267624335836053506', 'name': 'Python', 'category': 'education', 'verified': True, 'invite': 'python',
+     'description': 'Community for the Python programming language — help channels, async, web, AI/ML and events.',
+     'online': 95400, 'members': 415800,
+     'icon': 'https://cdn.discordapp.com/embed/avatars/5.png',
+     'splash': 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=70'},
+    {'id': '613425648685547541', 'name': 'Discord Developers', 'category': 'science', 'verified': True, 'invite': 'discord-developers',
+     'description': 'Official server for bot builders, SDK creators, RPC & Gateway hackers on Discord.',
+     'online': 72300, 'members': 320100,
+     'icon': 'https://cdn.discordapp.com/embed/avatars/0.png',
+     'splash': 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=70'},
+]
+
+
+@account_bp.route('/api/discord/discover', methods=['GET'])
+@login_required
+def api_discord_discover():
+    """Khám phá cộng đồng công khai trên Discord (Discovery API + curated fallback)."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    category = str(request.args.get('category') or 'all').strip().lower()
+    query = str(request.args.get('q') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+
+    cat_id_map = {'gaming': 1, 'music': 2, 'education': 3, 'science': 5, 'entertainment': 14}
+    guilds_out = []
+    source = 'curated'
+
+    if token and not token.startswith('fake_'):
+        headers = {
+            'Authorization': token,
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        try:
+            if query:
+                res = _DISCORD_HTTP.get(
+                    'https://discord.com/api/v9/discovery/search',
+                    headers=headers,
+                    params={'query': query, 'limit': 24},
+                    timeout=6,
+                )
+            else:
+                params = {'limit': 24}
+                if category in cat_id_map:
+                    params['categories'] = cat_id_map[category]
+                res = _DISCORD_HTTP.get(
+                    'https://discord.com/api/v9/discoverable-guilds',
+                    headers=headers,
+                    params=params,
+                    timeout=6,
+                )
+            if res.status_code == 200:
+                body = res.json() or {}
+                raw_list = body.get('guilds') or (body if isinstance(body, list) else [])
+                for g in raw_list[:24]:
+                    if not isinstance(g, dict) or not g.get('id'):
+                        continue
+                    gid = str(g['id'])
+                    ic = g.get('icon') or ''
+                    sp = g.get('discovery_splash') or g.get('splash') or g.get('banner') or ''
+                    splash_url = ''
+                    if sp and g.get('discovery_splash'):
+                        splash_url = f"https://cdn.discordapp.com/discovery-splashes/{gid}/{sp}.jpg?size=600"
+                    elif sp and g.get('splash'):
+                        splash_url = f"https://cdn.discordapp.com/splashes/{gid}/{sp}.jpg?size=600"
+                    elif sp and g.get('banner'):
+                        splash_url = f"https://cdn.discordapp.com/banners/{gid}/{sp}.jpg?size=600"
+                    feats = g.get('features') or []
+                    guilds_out.append({
+                        'id': gid,
+                        'name': g.get('name') or 'Community',
+                        'description': g.get('description') or '',
+                        'icon': f"https://cdn.discordapp.com/icons/{gid}/{ic}.png?size=128" if ic else 'https://cdn.discordapp.com/embed/avatars/0.png',
+                        'splash': splash_url,
+                        'online': int(g.get('approximate_presence_count') or 0),
+                        'members': int(g.get('approximate_member_count') or 0),
+                        'verified': ('VERIFIED' in feats) or ('PARTNERED' in feats),
+                        'invite': g.get('vanity_url_code') or '',
+                        'category': category,
+                    })
+                if guilds_out:
+                    source = 'discord'
+        except Exception:
+            pass
+
+    if not guilds_out:
+        ql = query.lower()
+        for item in _CURATED_DISCOVER_GUILDS:
+            if category not in ('', 'all', 'home') and item.get('category') != category:
+                continue
+            if ql and ql not in item['name'].lower() and ql not in item['description'].lower():
+                continue
+            guilds_out.append(dict(item))
+
+    return jsonify({'success': True, 'guilds': guilds_out, 'source': source})
+
+
+@account_bp.route('/api/discord/join_invite', methods=['POST'])
+@login_required
+def api_discord_join_invite():
+    """Tham gia máy chủ Discord bằng mã hoặc link lời mời (Anti-Ban Guard + CAPTCHA passthrough)."""
+    import re as _re
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    raw_inv = str(data.get('invite') or '').strip()
+    m = _re.search(r'(?:discord\.gg/|discord\.com/invite/)([A-Za-z0-9-]+)', raw_inv)
+    code = m.group(1) if m else _re.sub(r'[^A-Za-z0-9-]', '', raw_inv)
+    if not code:
+        return jsonify({'success': False, 'message': 'Mã hoặc link lời mời không hợp lệ'}), 400
+
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+
+    try:
+        res = _DISCORD_HTTP.post(f'https://discord.com/api/v9/invites/{code}', headers=headers, json={}, timeout=10)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        body = res.json() if res.content else {}
+        if res.status_code in (200, 201):
+            gobj = body.get('guild') or {}
+            return jsonify({
+                'success': True,
+                'guild_id': str(gobj.get('id') or ''),
+                'guild_name': gobj.get('name') or code,
+                'message': f"Đã tham gia máy chủ {gobj.get('name') or code}!"
+            })
+        if res.status_code == 400 and isinstance(body, dict) and (body.get('captcha_sitekey') or body.get('captcha_key')):
+            return jsonify({
+                'success': False,
+                'captcha_required': True,
+                'captcha_service': body.get('captcha_service') or 'hcaptcha',
+                'captcha_sitekey': body.get('captcha_sitekey') or '',
+                'captcha_rqdata': body.get('captcha_rqdata') or '',
+                'captcha_rqtoken': body.get('captcha_rqtoken') or '',
+                'message': 'Discord yêu cầu xác minh CAPTCHA để tham gia máy chủ.'
+            }), 400
+        return jsonify({'success': False, 'message': (body.get('message') if isinstance(body, dict) else '') or f'Discord API trả về {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
 
 
 @account_bp.route('/api/discord/gifs', methods=['GET'])

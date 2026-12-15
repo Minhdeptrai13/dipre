@@ -424,6 +424,22 @@
     .dc-scrollbar::-webkit-scrollbar-track { background: transparent; }
     .dc-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
     .dc-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+    .bento-spotlight {
+      position: relative;
+      overflow: hidden;
+    }
+    .bento-spotlight::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms ease;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(31, 202, 173, 0.14), transparent 55%);
+    }
+    .bento-spotlight:hover::after {
+      opacity: 1;
+    }
 
     html[data-accent="indigo"] {
       --arc-accent: #818CF8;
@@ -885,6 +901,17 @@
         </div>
       </div>
 
+      <!-- Live Multi-Account Telemetry Bar -->
+      <div id="ov-telemetry-bar" class="surface-carbon bento-spotlight rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 border border-white/[0.08]">
+        <div class="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-muted shrink-0">
+          <span class="w-2 h-2 rounded-full bg-teal pulse-live"></span>
+          <span>Live Account Telemetry</span>
+        </div>
+        <div id="ov-telemetry-chips" class="flex flex-wrap items-center gap-2 flex-1 justify-end">
+          <!-- Rendered by renderOverview() -->
+        </div>
+      </div>
+
       <!-- Asymmetric 8:4 Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -950,18 +977,23 @@
                     </div>
                     <div class="text-[12px] text-muted mt-1.5">Độ trễ ổn định • Singapore Edge</div>
                   </div>
-                  <!-- 10-bar vertical micro-equalizer -->
-                  <div id="ov-gateway-eq" class="flex items-end gap-[3px] h-8 shrink-0" aria-hidden="true">
-                    <span class="w-[3px] rounded-xs bg-teal/35 h-3 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/50 h-5 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/40 h-3.5 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/65 h-6 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/55 h-4 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/80 h-7 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/60 h-5 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/75 h-6 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal/50 h-4 transition-all duration-300"></span>
-                    <span class="w-[3px] rounded-xs bg-teal h-6 transition-all duration-300"></span>
+                  <!-- 10-bar vertical micro-equalizer + Real-time Ping Sparkline -->
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    <svg id="ov-ping-sparkline" viewBox="0 0 110 22" class="w-[110px] h-[22px] overflow-visible">
+                      <polyline id="ov-ping-poly" fill="none" stroke="#1FCAAD" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="0,14 15,11 30,13 45,9 60,12 75,8 90,10 110,7" />
+                    </svg>
+                    <div id="ov-gateway-eq" class="flex items-end gap-[3px] h-5 shrink-0" aria-hidden="true">
+                      <span class="w-[3px] rounded-xs bg-teal/35 h-2 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/50 h-3.5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/40 h-2.5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/65 h-4 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/55 h-3 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/80 h-5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/60 h-3.5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/75 h-4 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/50 h-3 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal h-4 transition-all duration-300"></span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -995,7 +1027,45 @@
             </div>
           </div>
 
-          <!-- Tần Suất & Phân Bổ Hệ Thống (Swiss Horizontal Progress List) -->
+          <!-- Quick-Launch Command Dock (1-Click Studio Macros) -->
+          <div id="ov-quick-dock" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button type="button" onclick="setWorkspace('presence'); setPresenceTab('custom'); applyRpcQuickPreset('coding'); applyCustomRpc();"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-teal/40 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="code-2" class="w-4 h-4 text-teal"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-teal">1-CLICK</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">RPC Coding Nhanh</div>
+              <div class="text-[10.5px] text-muted truncate">Bật trạng thái VS Code ngay</div>
+            </button>
+            <button type="button" onclick="setWorkspace('voice')"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-emerald-400/40 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="mic" class="w-4 h-4 text-emerald-400"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-emerald-400">MULTI</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">Quản Lý Multi-Voice</div>
+              <div class="text-[10.5px] text-muted truncate">Treo nhiều acc vào phòng</div>
+            </button>
+            <button type="button" onclick="setWorkspace('automation'); setAutomationTab('quest'); if(typeof rescanQuests==='function') rescanQuests();"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-amber/40 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="award" class="w-4 h-4 text-amber"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-amber">AUTO</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">Quét Lại Quests</div>
+              <div class="text-[10.5px] text-muted truncate">Tìm &amp; nhận nhiệm vụ Discord</div>
+            </button>
+            <button type="button" onclick="setWorkspace('vault'); const sh=document.getElementById('inbox-shell'); if(sh && !sh.classList.contains('inbox-expanded')) toggleInboxFullscreen();"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-[#5865F2]/50 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="maximize-2" class="w-4 h-4 text-[#5865F2]"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-[#5865F2]">FULL</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">Discord Lite Full</div>
+              <div class="text-[10.5px] text-muted truncate">Mở toàn màn hình chat</div>
+            </button>
+          </div>
           <div class="surface-carbon rounded-lg p-5">
             <div class="flex items-center justify-between mb-5">
               <div>
@@ -1217,9 +1287,12 @@
                 </select>
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Ảnh Lớn Tùy Chỉnh (URL PNG/JPG/GIF hoặc
-                  Tải Ảnh Lên)</label>
-                <div class="flex gap-2">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-[11.5px] font-medium text-muted">Ảnh Lớn Tùy Chỉnh (URL PNG/JPG/GIF hoặc Tải Ảnh Lên)</label>
+                  <span id="rpc-large-img-status" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-muted border border-white/10">Mặc định</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <img id="rpc-large-img-mini" src="" alt="" class="hidden w-9 h-9 rounded-md object-cover border border-white/15 shrink-0" />
                   <input id="rpc-large-img" type="text" placeholder="Dán link ảnh https://... hoặc bấm Tải Ảnh"
                     oninput="updateLiveRpcImgPreview()"
                     class="studio-input flex-1 h-9 px-3 rounded-md font-mono text-[12px]" />
@@ -1291,6 +1364,33 @@
                 class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold flex items-center gap-2">
                 <i data-lucide="check" class="w-3.5 h-3.5"></i> Áp Dụng Presence
               </button>
+            </div>
+
+            <!-- RPC Auto-Rotation Engine (Cycles Details/State automatically) -->
+            <div id="rpc-rotation-card" class="p-3.5 rounded-xl bg-obsidian/75 border border-white/10 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="repeat" class="w-3.5 h-3.5 text-teal"></i>
+                  <span class="text-[12px] font-semibold text-ink">RPC Auto-Rotation (Xoay vòng tự động)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="rpc-rotation-interval" class="studio-input h-7 px-2 rounded text-[11px] font-mono">
+                    <option value="10">10s</option>
+                    <option value="15" selected>15s</option>
+                    <option value="30">30s</option>
+                    <option value="60">60s</option>
+                  </select>
+                  <button id="rpc-rotation-btn" type="button" onclick="toggleRpcRotation()"
+                    class="px-2.5 h-7 rounded text-[11px] font-semibold bg-teal/15 text-teal border border-teal/35 hover:bg-teal/25 transition-colors">
+                    Bật Xoay Vòng
+                  </button>
+                </div>
+              </div>
+              <textarea id="rpc-rotation-lines" rows="3"
+                placeholder="Mỗi dòng: Details | State"
+                class="studio-input w-full p-2 rounded-lg font-mono text-[11px] leading-relaxed">Building DIPRE Studio v13 | Gateway 18ms
+Reverse Engineering Discord | RustCord Core
+Listening Lossless Audio | Idle-free Mode</textarea>
             </div>
           </div>
 
@@ -2217,6 +2317,10 @@ beyond the veil, control returns</textarea>
               class="mt-1.5 w-11 h-11 rounded-full hover:rounded-2xl bg-white/5 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/50 flex items-center justify-center text-emerald-400 transition-all shrink-0">
               <i data-lucide="plus" class="w-5 h-5"></i>
             </button>
+            <button id="inbox-discover-btn" onclick="openDiscordSpecialView('discover')" title="Khám phá máy chủ công khai"
+              class="w-11 h-11 rounded-full hover:rounded-2xl bg-white/5 hover:bg-teal/20 border border-white/10 hover:border-teal/50 flex items-center justify-center text-emerald-400 transition-all shrink-0">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+            </button>
             <div class="w-8 h-0.5 rounded-full bg-white/10 my-2 shrink-0"></div>
             <div class="flex flex-col items-center gap-1.5 shrink-0">
               <button onclick="openVaultModal()" title="Vault Đa Token"
@@ -2756,8 +2860,10 @@ beyond the veil, control returns</textarea>
         </button>
       </div>
 
-      <!-- Authentic Dark Discord Profile Card (#111214) with Profile Effect & Banner Support -->
-      <div id="sim-profile-card" class="relative rounded-lg overflow-hidden bg-[#111214] border border-white/[0.08]">
+      <!-- Authentic Dark Discord Profile Card (#111214) Wrapped in Nitro Gradient Border -->
+      <div id="sim-profile-outer" class="p-[2.5px] rounded-xl transition-all duration-300" style="background: rgba(255,255,255,0.08);">
+      <div id="sim-profile-card" class="relative rounded-[10px] overflow-hidden bg-[#111214]">
+        <div id="sim-profile-tint" class="relative">
         <!-- Profile Effect Overlay APNG Loop -->
         <div id="sim-profile-effect-wrap"
           class="hidden absolute inset-0 w-full h-full pointer-events-none select-none z-20 overflow-hidden">
@@ -2871,6 +2977,8 @@ beyond the veil, control returns</textarea>
             </div>
           </div>
         </div>
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -3165,6 +3273,8 @@ beyond the veil, control returns</textarea>
             </div>
           </div>
         </div>
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -3462,6 +3572,8 @@ beyond the veil, control returns</textarea>
             </div>
           </div>
         </div>
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -3482,31 +3594,111 @@ beyond the veil, control returns</textarea>
 
   <!-- ==================== 5F. CREATE DISCORD SERVER MODAL ==================== -->
   <div id="dc-create-guild-modal" onclick="if(event.target===this) closeCreateGuildModal()"
-    class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
-    <div class="frosted-glass-popover rounded-2xl p-5 max-w-sm w-full space-y-4 text-ink">
-      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-        <h3 class="font-display text-[15px] font-semibold">Tạo Máy Chủ Discord Mới</h3>
-        <button onclick="closeCreateGuildModal()" class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-muted hover:text-ink">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="dc-gpu-pop rounded-2xl bg-[#313338] border border-white/10 max-w-[440px] w-full overflow-hidden shadow-2xl text-ink">
+      <!-- STEP 1: Choose Template -->
+      <div id="cg-step-1" class="p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[20px] font-bold text-white">Tạo Máy Chủ Của Bạn</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1 leading-relaxed">Máy chủ của bạn là nơi bạn giao lưu với bạn bè của mình. Hãy tạo máy chủ của riêng bạn và bắt đầu trò chuyện.</p>
+          <button type="button" onclick="closeCreateGuildModal()" class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-2 max-h-[280px] overflow-y-auto dc-scrollbar pr-0.5">
+          <button type="button" onclick="chooseGuildTemplate('Riêng')" class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">🖍️</span><span>Tạo Mẫu Riêng</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <div class="pt-2 text-[10.5px] font-bold uppercase tracking-wider text-zinc-400">Bắt đầu từ mẫu</div>
+          <button type="button" onclick="chooseGuildTemplate('Gaming')" class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">🎮</span><span>Gaming</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="chooseGuildTemplate('Bạn bè')" class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">💖</span><span>Bạn bè</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="chooseGuildTemplate('Nhóm Học Tập')" class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">🍎</span><span>Nhóm Học Tập</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="chooseGuildTemplate('Câu Lạc Bộ')" class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">📘</span><span>Câu Lạc Bộ Trường Học</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+        </div>
+        <div class="pt-3 border-t border-white/10 text-center space-y-2 bg-[#2B2D31] -mx-5 -mb-5 p-4">
+          <div class="text-[14px] font-bold text-white">Bạn đã nhận được lời mời rồi?</div>
+          <button type="button" onclick="setCreateGuildStep('join')" class="w-full h-9 rounded-lg bg-[#4E5058] hover:bg-[#6D6F78] text-[13px] font-medium text-white transition-colors">Tham gia máy chủ</button>
+        </div>
       </div>
-      <div class="space-y-3 text-[12px]">
-        <div class="flex items-center gap-3">
-          <img id="dc-new-guild-icon-preview" src="https://cdn.discordapp.com/embed/avatars/0.png" class="w-14 h-14 rounded-2xl object-cover border border-white/15 shrink-0" />
-          <div class="space-y-1">
-            <input id="dc-new-guild-icon-file" type="file" accept="image/*" class="hidden" onchange="handleNewGuildIconFile(this)" />
-            <button type="button" onclick="document.getElementById('dc-new-guild-icon-file').click()" class="btn-secondary h-8 px-3 rounded-full text-[11.5px]">Chọn Icon Server</button>
-            <div class="text-[10.5px] text-muted">Tùy chọn (nén tự động 256x256).</div>
-          </div>
+
+      <!-- STEP 2: Purpose -->
+      <div id="cg-step-2" class="hidden p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[19px] font-bold text-white leading-snug">Cho chúng tôi biết thêm về máy chủ của bạn</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1">Để giúp bạn thiết lập, máy chủ mới của bạn chỉ dành cho một vài người bạn hay cho một cộng đồng lớn hơn?</p>
+          <button type="button" onclick="closeCreateGuildModal()" class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-2.5">
+          <button type="button" onclick="setCreateGuildStep(3)" class="w-full px-3.5 py-3 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">🛋️</span><span>Dành cho tôi và bạn bè tôi</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="setCreateGuildStep(3)" class="w-full px-3.5 py-3 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span class="text-xl">🌐</span><span>Dành cho một câu lạc bộ hoặc cộng đồng</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+        </div>
+        <div class="text-center text-[11.5px] text-zinc-400">Bạn không chắc? Bạn có thể tạm thời <button type="button" onclick="setCreateGuildStep(3)" class="text-[#00A8FC] hover:underline">bỏ qua câu hỏi này</button>.</div>
+        <div class="flex items-center justify-between pt-3 border-t border-white/10 bg-[#2B2D31] -mx-5 -mb-5 px-5 py-3.5">
+          <button type="button" onclick="setCreateGuildStep(1)" class="text-[13px] font-medium text-zinc-300 hover:text-white">Trở lại</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Customize Icon & Name -->
+      <div id="cg-step-3" class="hidden p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[20px] font-bold text-white">Tùy chỉnh máy chủ của bạn</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1">Hãy cá nhân hóa máy chủ bằng cách đặt tên và thêm biểu tượng đại diện. Bạn có thể đổi bất cứ lúc nào.</p>
+          <button type="button" onclick="closeCreateGuildModal()" class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex justify-center py-1">
+          <input id="dc-new-guild-icon-file" type="file" accept="image/*" class="hidden" onchange="handleNewGuildIconFile(this)" />
+          <button type="button" onclick="document.getElementById('dc-new-guild-icon-file').click()"
+            class="relative w-20 h-20 rounded-full border-2 border-dashed border-zinc-400/70 hover:border-white flex flex-col items-center justify-center bg-[#2B2D31] overflow-visible group transition-colors">
+            <img id="dc-new-guild-icon-preview" src="" class="hidden w-full h-full rounded-full object-cover" />
+            <div id="dc-new-guild-icon-ph" class="flex flex-col items-center text-zinc-300 group-hover:text-white">
+              <i data-lucide="camera" class="w-5 h-5"></i>
+              <span class="text-[10px] font-bold uppercase mt-0.5">Tải lên</span>
+            </div>
+            <span class="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#5865F2] text-white flex items-center justify-center shadow">+</span>
+          </button>
         </div>
         <div>
-          <label class="block text-[11px] text-muted mb-1">Tên Máy Chủ</label>
-          <input id="dc-new-guild-name" type="text" placeholder="Server của Minh..." class="studio-input w-full h-9 px-3 rounded-xl text-[12.5px]" />
+          <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Tên máy chủ <span class="text-rose">*</span></label>
+          <input id="dc-new-guild-name" type="text" placeholder="Máy chủ của Minh" class="w-full h-10 px-3 rounded-lg bg-[#1E1F22] border border-white/10 text-[13.5px] text-white focus:outline-none focus:border-[#5865F2]" />
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-white/10 bg-[#2B2D31] -mx-5 -mb-5 px-5 py-3.5">
+          <button type="button" onclick="setCreateGuildStep(2)" class="text-[13px] font-medium text-zinc-300 hover:text-white">Trở lại</button>
+          <button type="button" onclick="submitCreateGuild()" class="px-6 h-9 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-[13px] font-semibold text-white">Tạo</button>
         </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-        <button onclick="closeCreateGuildModal()" class="btn-secondary h-8 px-3.5 rounded-full text-[12px]">Hủy</button>
-        <button onclick="submitCreateGuild()" class="btn-primary h-8 px-4 rounded-full text-[12px] font-semibold">Tạo Máy Chủ</button>
+
+      <!-- STEP JOIN: Join via Invite -->
+      <div id="cg-step-join" class="hidden p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[20px] font-bold text-white">Tham gia một máy chủ</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1">Nhập đường dẫn lời mời bên dưới để tham gia một máy chủ có sẵn.</p>
+          <button type="button" onclick="closeCreateGuildModal()" class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Liên Kết Mời <span class="text-rose">*</span></label>
+          <input id="dc-join-invite-input" type="text" placeholder="https://discord.gg/hTKzmak" class="w-full h-10 px-3 rounded-lg bg-[#1E1F22] border border-white/10 text-[13.5px] text-white font-mono focus:outline-none focus:border-[#5865F2]" />
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-white/10 bg-[#2B2D31] -mx-5 -mb-5 px-5 py-3.5">
+          <button type="button" onclick="setCreateGuildStep(1)" class="text-[13px] font-medium text-zinc-300 hover:text-white">Trở lại</button>
+          <button type="button" onclick="submitJoinGuildInvite()" class="px-5 h-9 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-[13px] font-semibold text-white">Tham gia máy chủ</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3599,10 +3791,17 @@ beyond the veil, control returns</textarea>
     </div>
   </div>
 
-  <!-- Full User Inspect Modal (Xem Hồ Sơ Đầy Đủ) -->
+  <!-- Member List Floating Mini Popout (Screenshot 1: Nitro Border + Roles + Quick DM) -->
+  <div id="dc-member-mini-popout" onclick="event.stopPropagation()"
+    class="hidden fixed z-[92] w-[308px] p-[2.5px] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.78)]"
+    style="background: linear-gradient(145deg, #1FCAAD, #5865F2);">
+    <div id="dc-member-mini-body" class="rounded-[14px] overflow-hidden bg-[#111214]"></div>
+  </div>
+
+  <!-- Full User Inspect Modal (Screenshot 2: 2-Column Nitro Full Profile) -->
   <div id="dc-user-inspect-modal" onclick="if(event.target===this) this.classList.add('hidden')"
-    class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="dc-user-inspect-card" class="dc-gpu-pop relative w-full max-w-[360px] rounded-2xl overflow-hidden bg-[#111214] border border-white/15 shadow-2xl"></div>
+    class="hidden fixed inset-0 z-[94] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="dc-user-inspect-card" class="dc-gpu-pop relative w-full max-w-[710px] p-[3px] rounded-2xl shadow-2xl" style="background: linear-gradient(145deg, #1FCAAD, #5865F2);"></div>
   </div>
 
   <!-- Discord Interactive Bot Modal (INTERACTION_MODAL_CREATE) -->
@@ -3920,6 +4119,10 @@ beyond the veil, control returns</textarea>
           if (mapped.length > 0) {
             state.accounts = mapped;
             renderAll();
+            if (!state._loadedMyProfOnce) {
+              state._loadedMyProfOnce = true;
+              syncMyDiscordDockProfile();
+            }
           }
         }
       } catch (err) {
@@ -4199,7 +4402,75 @@ beyond the veil, control returns</textarea>
     function updateLiveRpcImgPreview() {
       const imgUrl = (document.getElementById('rpc-large-img')?.value || '').trim();
       state.presence.thumbUrl = imgUrl;
+      const stEl = document.getElementById('rpc-large-img-status');
+      const mini = document.getElementById('rpc-large-img-mini');
+      if (stEl) {
+        if (!imgUrl) {
+          stEl.textContent = 'Mặc định';
+          stEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-muted border border-white/10';
+        } else if (/^(https:\/\/|\/static\/)/i.test(imgUrl)) {
+          stEl.textContent = 'HTTPS OK';
+          stEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-teal/15 text-teal border border-teal/35';
+        } else {
+          stEl.textContent = 'Link chưa hợp lệ';
+          stEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber/15 text-amber border border-amber/35';
+        }
+      }
+      if (mini) {
+        if (/^(https?:\/\/|\/static\/)/i.test(imgUrl)) {
+          mini.src = imgUrl;
+          mini.classList.remove('hidden');
+        } else {
+          mini.classList.add('hidden');
+        }
+      }
       renderSimulator();
+    }
+
+    let _rpcRotateTimer = null;
+    let _rpcRotateIdx = 0;
+    function toggleRpcRotation() {
+      const btn = document.getElementById('rpc-rotation-btn');
+      if (_rpcRotateTimer) {
+        clearInterval(_rpcRotateTimer);
+        _rpcRotateTimer = null;
+        if (btn) {
+          btn.textContent = 'Bật Xoay Vòng';
+          btn.className = 'px-2.5 h-7 rounded text-[11px] font-semibold bg-teal/15 text-teal border border-teal/35 hover:bg-teal/25 transition-colors';
+        }
+        showToast('Đã tắt RPC Auto-Rotation');
+        return;
+      }
+      const raw = (document.getElementById('rpc-rotation-lines')?.value || '').trim();
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) {
+        showToast('Nhập ít nhất 1 dòng Details | State để xoay vòng');
+        return;
+      }
+      const sec = Math.max(5, Number(document.getElementById('rpc-rotation-interval')?.value || 15));
+      const stepRotate = () => {
+        const curRaw = (document.getElementById('rpc-rotation-lines')?.value || '').trim();
+        const curLines = curRaw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!curLines.length) return;
+        const line = curLines[_rpcRotateIdx % curLines.length];
+        _rpcRotateIdx++;
+        const parts = line.split('|');
+        const detInp = document.getElementById('rpc-details');
+        const stInp = document.getElementById('rpc-state');
+        if (detInp) detInp.value = (parts[0] || '').trim();
+        if (stInp && parts.length > 1) stInp.value = (parts[1] || '').trim();
+        state.presence.details = detInp ? detInp.value : state.presence.details;
+        state.presence.state = stInp ? stInp.value : state.presence.state;
+        renderSimulator();
+        if (typeof applyCustomRpc === 'function' && getMainAccount()) applyCustomRpc();
+      };
+      stepRotate();
+      _rpcRotateTimer = setInterval(stepRotate, sec * 1000);
+      if (btn) {
+        btn.textContent = `Đang Xoay (${sec}s)`;
+        btn.className = 'px-2.5 h-7 rounded text-[11px] font-semibold bg-rose/20 text-rose border border-rose/40 transition-colors';
+      }
+      showToast(`Đã bật RPC Auto-Rotation mỗi ${sec}s!`);
     }
 
     async function loadPortalApps() {
@@ -5756,6 +6027,7 @@ beyond the veil, control returns</textarea>
         else cClan.classList.add('hidden');
       }
       if (cBio && p.bio !== undefined) cBio.textContent = p.bio || 'DIPRE Studio Member';
+      if (typeof renderSimulator === 'function') renderSimulator();
     }
 
     async function syncMyDiscordDockProfile() {
@@ -6814,18 +7086,277 @@ beyond the veil, control returns</textarea>
       return null;
     }
 
+    let _activeFullProfile = null;
+    let _activeFullProfileTab = 'activity';
+    function _saveMemberPersonalNote(uid, val) {
+      try { localStorage.setItem('dipre_note_' + String(uid), String(val || '')); } catch (e) {}
+    }
+    function _getMemberPersonalNote(uid) {
+      try { return localStorage.getItem('dipre_note_' + String(uid)) || ''; } catch (e) { return ''; }
+    }
+
+    function _renderFullProfileRightTabHtml(p, tab) {
+      if (!p) return '';
+      if (tab === 'mutual_friends') {
+        const cnt = (p.mutual_friends_count !== undefined && p.mutual_friends_count !== null) ? p.mutual_friends_count : 0;
+        return `<div class="p-4 rounded-xl bg-black/35 border border-white/10 space-y-2">
+          <div class="text-[12px] font-semibold text-white">Bạn chung (${cnt})</div>
+          <div class="text-[11.5px] text-zinc-400">${cnt > 0 ? `Bạn và ${escapeHtmlAi(p.global_name || p.username)} có ${cnt} bạn chung trên Discord.` : 'Chưa phát hiện bạn chung nào.'}</div>
+        </div>`;
+      }
+      if (tab === 'mutual_guilds') {
+        const mgs = Array.isArray(p.mutual_guilds) ? p.mutual_guilds : [];
+        if (!mgs.length) {
+          return `<div class="p-4 rounded-xl bg-black/35 border border-white/10 text-[12px] text-zinc-400">Không có máy chủ chung nào.</div>`;
+        }
+        return `<div class="space-y-1.5">${mgs.map(mg => `
+          <button type="button" onclick="document.getElementById('dc-user-inspect-modal').classList.add('hidden'); setWorkspace('vault'); selectInboxGuild('${escapeHtmlAi(mg.id)}');"
+            class="w-full px-3 py-2 rounded-xl bg-black/35 hover:bg-white/10 border border-white/10 flex items-center justify-between gap-2.5 text-left transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${mg.icon ? `<img src="${mg.icon}" class="w-8 h-8 rounded-xl object-cover shrink-0" />` : `<div class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-[11px] font-bold text-white shrink-0">${escapeHtmlAi((mg.name || 'S').slice(0,2).toUpperCase())}</div>`}
+              <div class="min-w-0">
+                <div class="text-[12.5px] font-semibold text-white truncate">${escapeHtmlAi(mg.name || mg.id)}</div>
+                ${mg.nick ? `<div class="text-[10.5px] text-zinc-400 truncate">Biệt danh: ${escapeHtmlAi(mg.nick)}</div>` : ''}
+              </div>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+          </button>`).join('')}</div>`;
+      }
+      if (tab === 'bio') {
+        return `<div class="p-4 rounded-xl bg-black/35 border border-white/10 space-y-2 text-[12px]">
+          <div class="text-[10.5px] font-mono uppercase text-zinc-400">Giới thiệu chi tiết</div>
+          <div class="text-zinc-200 whitespace-pre-wrap leading-relaxed">${escapeHtmlAi(p.bio || 'Người dùng này chưa viết tiểu sử.')}</div>
+        </div>`;
+      }
+      // Default tab: 'activity'
+      const act = p.activity ? `
+        <div class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1.5">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-teal">${escapeHtmlAi((p.activity_type || 'HOẠT ĐỘNG').toUpperCase())}</div>
+          <div class="text-[13.5px] font-semibold text-white">${escapeHtmlAi(p.activity)}</div>
+        </div>` : '';
+      return `
+        ${act}
+        <div class="p-3.5 rounded-xl bg-black/35 border border-white/10 space-y-1.5 text-[12px]">
+          <div class="text-[10px] font-mono uppercase text-zinc-400">Tiểu sử</div>
+          <div class="text-zinc-200 whitespace-pre-wrap leading-relaxed">${escapeHtmlAi(p.bio || 'Chưa có tiểu sử.')}</div>
+        </div>
+        ${(Array.isArray(p.mutual_guilds) && p.mutual_guilds.length) ? `
+        <div class="p-3.5 rounded-xl bg-black/35 border border-white/10 space-y-2">
+          <div class="text-[10px] font-mono uppercase text-zinc-400">Máy Chủ Chung Nổi Bật (${p.mutual_guilds_count || p.mutual_guilds.length})</div>
+          <div class="flex flex-wrap gap-1.5">${p.mutual_guilds.slice(0, 4).map(mg => `<span class="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-zinc-200 inline-flex items-center gap-1.5">${mg.icon ? `<img src="${mg.icon}" class="w-4 h-4 rounded-full object-cover" />` : ''}${escapeHtmlAi(mg.name || mg.id)}</span>`).join('')}</div>
+        </div>` : ''}
+      `;
+    }
+
+    function switchFullProfileTab(tabKey) {
+      _activeFullProfileTab = tabKey;
+      document.querySelectorAll('.fp-tab-btn').forEach(btn => {
+        const on = btn.dataset.fptab === tabKey;
+        btn.classList.toggle('border-white', on);
+        btn.classList.toggle('text-white', on);
+        btn.classList.toggle('border-transparent', !on);
+        btn.classList.toggle('text-zinc-400', !on);
+      });
+      const body = document.getElementById('fp-right-tab-body');
+      if (body && _activeFullProfile) {
+        body.innerHTML = _renderFullProfileRightTabHtml(_activeFullProfile, tabKey);
+        refreshIcons();
+      }
+    }
+
+    function _buildFullUserProfileModalHtml(p) {
+      _activeFullProfile = p;
+      _activeFullProfileTab = 'activity';
+      const effUrl = p.profile_effect_data ? (p.profile_effect_data.loop || p.profile_effect_data.intro || p.profile_effect_data.reduced || '') : '';
+      const bnrStyle = p.banner_url
+        ? `background-image:url('${p.banner_url}')`
+        : `background:${p.banner_color || 'linear-gradient(135deg,#2b2d42,#122926)'}`;
+      const accentTint = Array.isArray(p.theme_colors) && p.theme_colors.length === 2
+        ? `background:linear-gradient(180deg, #${Number(p.theme_colors[0]).toString(16).padStart(6,'0')}44 0%, #${Number(p.theme_colors[1]).toString(16).padStart(6,'0')}28 100%);`
+        : '';
+      const badgesHtml = (p.badges || []).length
+        ? `<div class="mt-2 inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-black/45 border border-white/10">${p.badges.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description)}" class="w-4 h-4 object-contain" loading="lazy" />`).join('')}</div>`
+        : '';
+      const connsHtml = (p.connected_accounts || []).length
+        ? `<div class="space-y-1.5"><div class="text-[10px] font-mono uppercase text-zinc-400">Kết nối</div><div class="space-y-1">${p.connected_accounts.slice(0, 5).map(c => `<div class="px-2.5 py-1.5 rounded-lg bg-black/35 border border-white/10 flex items-center justify-between text-[11px] text-zinc-200"><span class="capitalize font-semibold">${escapeHtmlAi(c.type)}</span><span class="text-zinc-300 truncate">${escapeHtmlAi(c.name)}</span></div>`).join('')}</div></div>`
+        : '';
+      const noteVal = _getMemberPersonalNote(p.id);
+      const mgCnt = p.mutual_guilds_count || (p.mutual_guilds || []).length || 0;
+      const mfCnt = (p.mutual_friends_count !== undefined && p.mutual_friends_count !== null) ? p.mutual_friends_count : 0;
+
+      return `
+        <div class="relative rounded-[14px] overflow-hidden bg-[#18191C] text-[12px]" style="${accentTint}">
+          ${effUrl ? `<img src="${effUrl}" alt="Profile Effect" class="absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-20 opacity-90" />` : ''}
+          <button type="button" onclick="document.getElementById('dc-user-inspect-modal').classList.add('hidden')" class="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <div class="grid grid-cols-1 md:grid-cols-12 min-h-[430px] relative z-10">
+            <!-- LEFT COL (5): Identity, Actions, Connections, Notes -->
+            <div class="md:col-span-5 bg-black/30 border-b md:border-b-0 md:border-r border-white/10 flex flex-col justify-between pb-4">
+              <div>
+                <div class="h-24 w-full bg-cover bg-center" style="${bnrStyle}"></div>
+                <div class="px-4">
+                  <div class="relative w-[82px] h-[82px] -mt-10 mb-2.5 rounded-full p-[3.5px] bg-[#18191C]">
+                    <img src="${p.avatar_url || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-full h-full rounded-full object-cover border border-white/10" />
+                    ${p.avatar_decoration_url ? `<img src="${p.avatar_decoration_url}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />` : ''}
+                    ${renderDiscordStatusBadge(p.status || 'online', false, '#18191C', 14)}
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[18px] font-bold text-white leading-tight">${escapeHtmlAi(p.global_name || p.username)}</span>
+                    ${p.clan_tag ? `<span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold text-zinc-200 inline-flex items-center gap-1">${p.clan_badge_url ? `<img src="${p.clan_badge_url}" class="w-3 h-3 object-contain" />` : ''}${escapeHtmlAi(p.clan_tag)}</span>` : ''}
+                  </div>
+                  <div class="text-[11.5px] text-zinc-400 font-mono mt-0.5">${escapeHtmlAi(p.username || '')}${p.pronouns ? ' • ' + escapeHtmlAi(p.pronouns) : ''}</div>
+                  ${badgesHtml}
+                  <div class="mt-3 flex items-center gap-2">
+                    <button type="button" onclick="openDmWithUser('${escapeHtmlAi(p.id)}')" class="flex-1 h-8 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12px] font-semibold flex items-center justify-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>Nhắn tin</span></button>
+                    <button type="button" onclick="navigator.clipboard.writeText('${escapeHtmlAi(p.id)}').then(()=>showToast('Đã chép ID: ${escapeHtmlAi(p.id)}'))" title="Sao chép ID" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 flex items-center justify-center"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              </div>
+              <div class="px-4 pt-3 space-y-2.5 text-[11px]">
+                ${p.created_at ? `<div class="p-2.5 rounded-xl bg-black/35 border border-white/10"><div class="text-[10px] font-mono uppercase text-zinc-400">Gia Nhập Từ</div><div class="text-zinc-200 font-mono mt-0.5">${escapeHtmlAi(p.created_at)}</div></div>` : ''}
+                ${connsHtml}
+                <div class="p-2.5 rounded-xl bg-black/35 border border-white/10">
+                  <div class="text-[10px] font-mono uppercase text-zinc-400 mb-1">Ghi chú (chỉ hiển thị cho bạn)</div>
+                  <textarea rows="2" oninput="_saveMemberPersonalNote('${escapeHtmlAi(p.id)}', this.value)" placeholder="Nhấp để thêm ghi chú..." class="w-full bg-transparent text-[11.5px] text-zinc-200 placeholder-zinc-500 focus:outline-none resize-none">${escapeHtmlAi(noteVal)}</textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT COL (7): Activity / Mutual Friends / Mutual Servers / Bio Tabs -->
+            <div class="md:col-span-7 flex flex-col p-4 pt-5 min-w-0">
+              <div class="flex items-center gap-5 border-b border-white/10 pb-2.5 mb-3 text-[12.5px] font-semibold overflow-x-auto no-scrollbar">
+                <button type="button" data-fptab="activity" onclick="switchFullProfileTab('activity')" class="fp-tab-btn pb-1 border-b-2 border-white text-white shrink-0">Hoạt động</button>
+                <button type="button" data-fptab="mutual_friends" onclick="switchFullProfileTab('mutual_friends')" class="fp-tab-btn pb-1 border-b-2 border-transparent text-zinc-400 hover:text-white shrink-0">${mfCnt} Bạn Chung</button>
+                <button type="button" data-fptab="mutual_guilds" onclick="switchFullProfileTab('mutual_guilds')" class="fp-tab-btn pb-1 border-b-2 border-transparent text-zinc-400 hover:text-white shrink-0">${mgCnt} Máy Chủ Chung</button>
+                <button type="button" data-fptab="bio" onclick="switchFullProfileTab('bio')" class="fp-tab-btn pb-1 border-b-2 border-transparent text-zinc-400 hover:text-white shrink-0">Giới thiệu</button>
+              </div>
+              <div id="fp-right-tab-body" class="flex-1 overflow-y-auto dc-scrollbar space-y-2.5 pr-1">
+                ${_renderFullProfileRightTabHtml(p, 'activity')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function openDmWithUser(uid) {
+      const dm = (state.inbox || []).find(t => String(t.recipientId || '') === String(uid));
+      document.getElementById('dc-user-inspect-modal')?.classList.add('hidden');
+      document.getElementById('dc-member-mini-popout')?.classList.add('hidden');
+      if (dm) {
+        state.activeGuildId = null;
+        renderInboxRail();
+        renderInbox();
+        selectInboxThread(dm.id);
+      } else {
+        showToast('Hãy mở cuộc trò chuyện DM hoặc gửi từ danh sách Bạn bè.');
+      }
+    }
+
+    async function sendQuickMiniDm(uid, inpEl) {
+      const text = (inpEl?.value || '').trim();
+      if (!text) return;
+      const dm = (state.inbox || []).find(t => String(t.recipientId || '') === String(uid));
+      if (!dm) {
+        showToast('Mở DM với người này trước để nhắn nhanh');
+        return;
+      }
+      inpEl.value = '';
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch('/api/discord/send_message', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ channel_id: String(dm.id), content: text, account_id: accIdParam })
+        });
+        const d = await res.json();
+        if (d && d.success) showToast(`Đã gửi tin tới @${dm.from}`);
+        else showToast((d && d.message) || 'Không gửi được tin');
+      } catch (e) {}
+    }
+
+    async function openMemberMiniPopout(targetId, ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById('dc-member-mini-popout');
+      const body = document.getElementById('dc-member-mini-body');
+      if (!pop || !body) return openUserInspectModal(targetId);
+      if (pop.parentElement !== document.body) document.body.appendChild(pop);
+
+      const mb = (state.guildMembers || []).find(x => String(x.id) === String(targetId)) || { id: targetId, name: 'Member', roles: [] };
+      pop.classList.remove('hidden');
+      if (ev && ev.currentTarget) {
+        const r = ev.currentTarget.getBoundingClientRect();
+        pop.style.left = `${Math.max(12, Math.round(r.left - 320))}px`;
+        pop.style.top = `${Math.max(58, Math.min(window.innerHeight - 430, Math.round(r.top - 30)))}px`;
+      }
+      const rolesHtml = (mb.roles || []).length
+        ? `<div class="flex flex-wrap gap-1 mt-2">${mb.roles.map(rl => `<span class="px-2 py-0.5 rounded bg-black/40 border border-white/10 text-[10.5px] text-zinc-200 inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtmlAi(rl.color || '#99aab5')}"></span><span>${escapeHtmlAi(rl.name)}</span></span>`).join('')}</div>`
+        : '';
+
+      const renderMini = (p) => {
+        const merged = { ...mb, ...(p || {}) };
+        if (Array.isArray(merged.theme_colors) && merged.theme_colors.length === 2) {
+          const c0 = '#' + Number(merged.theme_colors[0]).toString(16).padStart(6, '0');
+          const c1 = '#' + Number(merged.theme_colors[1]).toString(16).padStart(6, '0');
+          pop.style.background = `linear-gradient(145deg, ${c0}, ${c1})`;
+        } else {
+          pop.style.background = 'linear-gradient(145deg, #1FCAAD, #5865F2)';
+        }
+        const effUrl = merged.profile_effect_data ? (merged.profile_effect_data.loop || merged.profile_effect_data.intro || merged.profile_effect_data.reduced || '') : '';
+        const bnrStyle = merged.banner_url ? `background-image:url('${merged.banner_url}')` : `background:${merged.banner_color || 'linear-gradient(135deg,#222638,#142b2a)'}`;
+        const badges = (merged.badges || []).length ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/45 border border-white/10">${merged.badges.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description || '')}" class="w-3.5 h-3.5 object-contain" />`).join('')}</div>` : '';
+        body.innerHTML = `
+          <div class="relative text-[12px]">
+            ${effUrl ? `<img src="${effUrl}" class="absolute inset-0 w-full h-full object-cover pointer-events-none z-20 opacity-90" />` : ''}
+            <div class="h-20 w-full bg-cover bg-center relative" style="${bnrStyle}">
+              <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="Xem hồ sơ đầy đủ" class="absolute top-2 right-2 z-30 w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div class="px-3.5 pb-3.5 relative z-10">
+              <div class="relative w-[68px] h-[68px] -mt-9 mb-2 rounded-full p-[3px] bg-[#111214]">
+                <img src="${merged.avatar_url || merged.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-full h-full rounded-full object-cover" />
+                ${(merged.avatar_decoration_url || merged.decoration) ? `<img src="${merged.avatar_decoration_url || merged.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />` : ''}
+                ${renderDiscordStatusBadge(merged.status || 'offline', merged.mobile, '#111214', 12)}
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[15.5px] font-bold text-white">${escapeHtmlAi(merged.global_name || merged.name)}</span>
+                ${merged.clan_tag ? `<span class="px-1.5 py-0.5 rounded bg-white/10 text-[9.5px] font-mono text-zinc-200">${escapeHtmlAi(merged.clan_tag)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                <span class="text-[11px] font-mono text-zinc-400">${escapeHtmlAi(merged.username || merged.name)}</span>
+                ${badges}
+              </div>
+              ${(merged.mutual_guilds_count || merged.mutual_friends_count) ? `<div class="mt-2 text-[11px] text-zinc-300">${merged.mutual_friends_count || 0} Bạn Chung • ${merged.mutual_guilds_count || 0} Máy Chủ Chung</div>` : ''}
+              ${rolesHtml}
+              <div class="mt-2.5 flex items-center gap-1.5">
+                <input type="text" placeholder="Tin nhắn @${escapeHtmlAi(merged.global_name || merged.name)}" onkeydown="if(event.key==='Enter') sendQuickMiniDm('${escapeHtmlAi(merged.id)}', this)" class="flex-1 h-8 px-2.5 rounded-lg bg-[#1E1F22] border border-white/10 text-[11.5px] text-white placeholder-zinc-400 focus:outline-none" />
+                <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" class="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white shrink-0">Hồ sơ đầy đủ</button>
+              </div>
+            </div>
+          </div>`;
+        refreshIcons();
+      };
+      renderMini(null);
+      const prof = await fetchDiscordUserProfileCached(targetId);
+      if (prof && !pop.classList.contains('hidden')) renderMini(prof);
+    }
+
     async function openUserInspectModal(targetId) {
+      document.getElementById('dc-member-mini-popout')?.classList.add('hidden');
       const modal = document.getElementById('dc-user-inspect-modal');
       const card = document.getElementById('dc-user-inspect-card');
       if (!modal || !card) return;
       modal.classList.remove('hidden');
-      card.innerHTML = `<div class="p-8 text-center text-[12px] text-zinc-400">Đang tải hồ sơ &amp; hiệu ứng...</div>`;
+      card.style.background = 'linear-gradient(145deg, #1FCAAD, #5865F2)';
+      card.innerHTML = `<div class="rounded-[14px] bg-[#18191C] p-8 text-center text-[12px] text-zinc-400">Đang tải hồ sơ &amp; hiệu ứng...</div>`;
       const p = await fetchDiscordUserProfileCached(targetId);
       if (p) {
-        card.innerHTML = _buildUserProfileCardHtml(p, true);
+        if (Array.isArray(p.theme_colors) && p.theme_colors.length === 2) {
+          const c0 = '#' + Number(p.theme_colors[0]).toString(16).padStart(6, '0');
+          const c1 = '#' + Number(p.theme_colors[1]).toString(16).padStart(6, '0');
+          card.style.background = `linear-gradient(145deg, ${c0}, ${c1})`;
+        }
+        card.innerHTML = _buildFullUserProfileModalHtml(p);
         refreshIcons();
       } else {
-        card.innerHTML = `<div class="p-6 text-center text-[12px] text-rose">Không thể tải hồ sơ người dùng.</div>`;
+        card.innerHTML = `<div class="rounded-[14px] bg-[#18191C] p-6 text-center text-[12px] text-rose">Không thể tải hồ sơ người dùng.</div>`;
       }
     }
 
@@ -6880,16 +7411,18 @@ beyond the veil, control returns</textarea>
       }
 
       const renderRow = (mb) => `
-        <button type="button" data-uid="${escapeHtmlAi(mb.id)}" onclick="openUserInspectModal(this.dataset.uid)"
-          class="group w-full text-left flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors ${mb.status === 'offline' ? 'opacity-50 hover:opacity-95' : ''}">
-          <div class="relative shrink-0 w-8 h-8">
+        <button type="button" data-uid="${escapeHtmlAi(mb.id)}" onclick="openMemberMiniPopout(this.dataset.uid, event)"
+          class="group relative overflow-hidden w-full text-left flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors ${mb.status === 'offline' ? 'opacity-55 hover:opacity-95' : ''}">
+          ${mb.nameplate_static ? `<img src="${mb.nameplate_static}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none" loading="lazy" /><div class="absolute inset-0 bg-gradient-to-r from-[#2B2D31]/90 via-[#2B2D31]/55 to-transparent pointer-events-none"></div>` : ''}
+          <div class="relative z-10 shrink-0 w-8 h-8">
             <img src="${mb.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-8 h-8 rounded-full object-cover border border-white/10" loading="lazy" />
             ${mb.decoration ? `<img src="${mb.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24]" loading="lazy" />` : ''}
             ${renderDiscordStatusBadge(mb.status || 'offline', mb.mobile, '#2B2D31', 11)}
           </div>
-          <div class="min-w-0 flex-1">
+          <div class="relative z-10 min-w-0 flex-1">
             <div class="flex items-center gap-1">
               <span class="text-[12.5px] font-medium truncate" style="color:${escapeHtmlAi(mb.role_color || 'var(--arc-ink)')}">${escapeHtmlAi(mb.name)}</span>
+              ${mb.clan_tag ? `<span class="px-1 rounded bg-white/10 text-[8.5px] font-mono text-zinc-200 shrink-0">${escapeHtmlAi(mb.clan_tag)}</span>` : ''}
               ${mb.bot ? '<span class="px-1 rounded text-[8.5px] font-bold bg-[#5865F2] text-white shrink-0">APP</span>' : ''}
             </div>
             ${mb.activity ? `<div class="text-[10.5px] text-teal truncate">${escapeHtmlAi(mb.activity)}</div>` : ''}
@@ -7534,10 +8067,33 @@ beyond the veil, control returns</textarea>
     }
 
     let newGuildIconDataUri = '';
+    function setCreateGuildStep(step) {
+      ['cg-step-1', 'cg-step-2', 'cg-step-3', 'cg-step-join'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+      const targetId = step === 'join' ? 'cg-step-join' : `cg-step-${step}`;
+      document.getElementById(targetId)?.classList.remove('hidden');
+      if (step === 3) {
+        const nm = document.getElementById('dc-new-guild-name');
+        if (nm && !nm.value.trim()) {
+          const dName = (state.myDiscordProfile && (state.myDiscordProfile.global_name || state.myDiscordProfile.username)) || getMainAccount()?.name || 'Minh';
+          nm.value = `Máy chủ của ${dName}`;
+        }
+      }
+      refreshIcons();
+    }
+    function chooseGuildTemplate(tpl) {
+      setCreateGuildStep(2);
+    }
     function openCreateGuildModal() {
       newGuildIconDataUri = '';
       const nm = document.getElementById('dc-new-guild-name');
       if (nm) nm.value = '';
+      const prev = document.getElementById('dc-new-guild-icon-preview');
+      const ph = document.getElementById('dc-new-guild-icon-ph');
+      if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+      if (ph) ph.classList.remove('hidden');
+      setCreateGuildStep(1);
       const m = document.getElementById('dc-create-guild-modal');
       if (m) m.classList.remove('hidden');
       refreshIcons();
@@ -7552,8 +8108,33 @@ beyond the veil, control returns</textarea>
       _resizeImageClient(f, 256, 256, (uri) => {
         newGuildIconDataUri = uri;
         const prev = document.getElementById('dc-new-guild-icon-preview');
-        if (prev) prev.src = uri;
+        const ph = document.getElementById('dc-new-guild-icon-ph');
+        if (prev) { prev.src = uri; prev.classList.remove('hidden'); }
+        if (ph) ph.classList.add('hidden');
       });
+    }
+    async function submitJoinGuildInvite(explicitInvite = '') {
+      const inv = explicitInvite || (document.getElementById('dc-join-invite-input')?.value?.trim() || '');
+      if (!inv) { showToast('Vui lòng nhập mã hoặc link lời mời Discord'); return; }
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      showToast(`Đang tham gia máy chủ (${inv})...`);
+      try {
+        const res = await fetch('/api/discord/join_invite', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ invite: inv, account_id: accIdParam })
+        });
+        const data = await res.json();
+        if (data && data.success) {
+          closeCreateGuildModal();
+          showToast(data.message || 'Đã tham gia máy chủ!');
+          await syncRealInbox();
+        } else if (data && data.captcha_required) {
+          openDiscordCaptchaModal(data);
+        } else {
+          showToast((data && data.message) || 'Không thể tham gia máy chủ');
+        }
+      } catch (e) { showToast('Lỗi kết nối khi tham gia máy chủ'); }
     }
     async function submitCreateGuild() {
       const nm = document.getElementById('dc-new-guild-name')?.value?.trim() || '';
@@ -8064,8 +8645,89 @@ beyond the veil, control returns</textarea>
                 </div>`).join('')}
             </div>`;
         } catch (e) { specEl.innerHTML = `<div class="text-rose text-[12px]">Không tải được Cửa hàng hiệu ứng.</div>`; }
+      } else if (viewName === 'discover') {
+        if (titleEl) titleEl.innerHTML = `<i data-lucide="compass" class="w-4 h-4 text-emerald-400"></i><span>Khám phá Máy chủ</span>`;
+        specEl.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+              <div class="flex flex-wrap items-center gap-1.5 text-[12px]" id="discover-cats">
+                <button type="button" data-dcat="all" onclick="loadDiscoverGuilds('all')" class="dcat-btn px-3 py-1.5 rounded-lg bg-white/15 text-white font-semibold">Trang chủ</button>
+                <button type="button" data-dcat="gaming" onclick="loadDiscoverGuilds('gaming')" class="dcat-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10">Gaming</button>
+                <button type="button" data-dcat="music" onclick="loadDiscoverGuilds('music')" class="dcat-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10">Âm Nhạc</button>
+                <button type="button" data-dcat="entertainment" onclick="loadDiscoverGuilds('entertainment')" class="dcat-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10">Giải Trí</button>
+                <button type="button" data-dcat="science" onclick="loadDiscoverGuilds('science')" class="dcat-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10">Khoa Học &amp; Công Nghệ</button>
+                <button type="button" data-dcat="education" onclick="loadDiscoverGuilds('education')" class="dcat-btn px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10">Giáo Dục</button>
+              </div>
+              <div class="flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-[#1E1F22] border border-white/10 w-full sm:w-56">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                <input id="discover-search-input" type="text" placeholder="Tìm kiếm cộng đồng..." onkeydown="if(event.key==='Enter') loadDiscoverGuilds('all', this.value)" class="w-full bg-transparent text-[12px] text-white placeholder-zinc-400 focus:outline-none" />
+              </div>
+            </div>
+            <div class="rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-[#2D3999] via-[#262371] to-[#1D1B3F] border border-white/10">
+              <h2 class="text-[22px] sm:text-[26px] font-extrabold text-white tracking-tight uppercase max-w-xl leading-tight">TÌM NHỮNG CỘNG ĐỒNG DÀNH CHO BẠN TRÊN DISCORD</h2>
+              <p class="text-[12.5px] text-zinc-200/85 mt-1.5">Từ game cho đến âm nhạc và giáo dục, sẽ luôn có một nơi phù hợp với bạn trên Discord.</p>
+            </div>
+            <div class="text-[14px] font-bold text-white">Máy chủ nổi bật</div>
+            <div id="discover-guilds-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div class="col-span-full py-10 text-center text-[12px] text-zinc-400">Đang quét cộng đồng Discord...</div>
+            </div>
+          </div>`;
+        loadDiscoverGuilds('all', '');
       }
       refreshIcons();
+    }
+
+    async function loadDiscoverGuilds(category = 'all', q = '') {
+      document.querySelectorAll('.dcat-btn').forEach(b => {
+        const on = b.dataset.dcat === category;
+        b.classList.toggle('bg-white/15', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('font-semibold', on);
+        b.classList.toggle('text-zinc-400', !on);
+      });
+      const grid = document.getElementById('discover-guilds-grid');
+      if (!grid) return;
+      const query = q !== undefined && q !== '' ? q : (document.getElementById('discover-search-input')?.value?.trim() || '');
+      const mainAcc = getMainAccount();
+      const accParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/discover?category=${encodeURIComponent(category)}&q=${encodeURIComponent(query)}&account_id=${encodeURIComponent(accParam)}`);
+        const data = await res.json();
+        const gs = (data && data.guilds) || [];
+        if (!gs.length) {
+          grid.innerHTML = `<div class="col-span-full py-10 text-center text-[12px] text-zinc-400">Không tìm thấy máy chủ phù hợp.</div>`;
+          return;
+        }
+        grid.innerHTML = gs.map(g => `
+          <div class="group rounded-2xl overflow-hidden bg-[#232428] hover:bg-[#1E1F22] border border-white/[0.07] hover:border-white/15 flex flex-col justify-between transition-all">
+            <div>
+              <div class="h-28 w-full bg-[#111214] relative overflow-hidden">
+                ${g.splash ? `<img src="${g.splash}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />` : `<div class="w-full h-full bg-gradient-to-br from-[#5865F2]/35 to-[#1FCAAD]/25"></div>`}
+              </div>
+              <div class="px-3.5 pb-3.5 relative">
+                <div class="w-11 h-11 rounded-xl -mt-5 mb-2 p-0.5 bg-[#232428] overflow-hidden border border-white/10 relative z-10">
+                  <img src="${g.icon || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-full h-full rounded-lg object-cover" loading="lazy" />
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${g.verified ? `<span class="w-4 h-4 rounded-full bg-[#23A55A] text-white inline-flex items-center justify-center text-[9px] font-bold shrink-0">✓</span>` : ''}
+                  <div class="text-[14px] font-bold text-white truncate">${escapeHtmlAi(g.name)}</div>
+                </div>
+                <p class="text-[11.5px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtmlAi(g.description || '')}</p>
+              </div>
+            </div>
+            <div class="px-3.5 pb-3.5 flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
+              <div class="flex items-center gap-2 truncate">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#23A55A]"></span>${Number(g.online || 0).toLocaleString()}</span>
+                <span>•</span>
+                <span>${Number(g.members || 0).toLocaleString()} tv</span>
+              </div>
+              <button type="button" onclick="${g.invite ? `submitJoinGuildInvite('${escapeHtmlAi(g.invite)}')` : `openCreateGuildModal(); setCreateGuildStep('join');`}" class="px-2.5 py-1 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white text-[11px] font-semibold shrink-0">Tham gia</button>
+            </div>
+          </div>`).join('');
+        refreshIcons();
+      } catch (e) {
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-rose text-[12px]">Lỗi tải danh sách Khám phá.</div>`;
+      }
     }
 
     async function toggleInboxPinsPopover(e) {
@@ -8233,11 +8895,18 @@ beyond the veil, control returns</textarea>
         });
       }
       document.addEventListener('click', () => {
-        ['inbox-status-popover', 'dc-media-picker', 'inbox-mention-popover', 'presence-mode-menu', 'inbox-plus-menu', 'dc-soundboard-popover', 'dc-activities-popover', 'inbox-pins-popover'].forEach(id => {
+        ['inbox-status-popover', 'dc-member-mini-popout', 'dc-media-picker', 'inbox-mention-popover', 'presence-mode-menu', 'inbox-plus-menu', 'dc-soundboard-popover', 'dc-activities-popover', 'inbox-pins-popover'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.add('hidden');
         });
       });
+      document.addEventListener('mousemove', (e) => {
+        const card = e.target && e.target.closest ? e.target.closest('.bento-spotlight') : null;
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
+        card.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+      }, { passive: true });
     }
 
     /* ---------- LIVE CSS VARIABLES UI CUSTOMIZER ---------- */
@@ -9161,6 +9830,26 @@ beyond the veil, control returns</textarea>
       setOvChip('ov-chip-quest', state.quest.running, 'teal');
       setOvChip('ov-chip-sniper', state.sniper.masterOn, 'amber');
 
+      // Live Multi-Account Telemetry Chips
+      const telEl = document.getElementById('ov-telemetry-chips');
+      if (telEl) {
+        const vMap = new Map((state.voice.sessions || []).map(s => [String(s.account_id), s]));
+        telEl.innerHTML = state.accounts.length
+          ? state.accounts.map(a => {
+              const vKey = a.main ? 'main' : String(a.db_id || a.id);
+              const vSes = vMap.get(vKey);
+              return `
+                <button type="button" onclick="setWorkspace('${vSes ? 'voice' : 'userbot'}')"
+                  class="px-2.5 py-1 rounded-lg bg-obsidian/80 hover:bg-white/10 border border-white/10 flex items-center gap-2 text-[11.5px] transition-colors">
+                  <img src="${a.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-4 h-4 rounded-full object-cover" />
+                  <span class="font-medium text-ink">${escapeHtmlAi(a.name)}</span>
+                  <span class="w-1.5 h-1.5 rounded-full ${a.botOn ? 'bg-teal' : 'bg-zinc-600'}"></span>
+                  ${vSes ? `<span class="text-[10px] font-mono text-emerald-400">🔊 #${escapeHtmlAi(vSes.channel_name || 'Voice')}</span>` : ''}
+                </button>`;
+            }).join('')
+          : `<span class="text-[11.5px] text-muted">Chưa có tài khoản trong Vault</span>`;
+      }
+
       // Usage distribution list
       const u = state.usage;
       const total = u.rpc + u.status + u.voice + u.quest + u.sniper;
@@ -9197,13 +9886,29 @@ beyond the veil, control returns</textarea>
       document.getElementById('sim-status-cycle-btn').textContent = `STATUS: ${st.label}`;
       document.getElementById('sim-avatar-dot').style.backgroundColor = st.color;
 
+      // 0. Nitro Profile Border & Tint on Simulator Card (pulls from state.myDiscordProfile / main)
+      const prof = state.myDiscordProfile || {};
+      const simOuter = document.getElementById('sim-profile-outer');
+      const simTint = document.getElementById('sim-profile-tint');
+      if (simOuter) {
+        if (Array.isArray(prof.theme_colors) && prof.theme_colors.length === 2) {
+          const c0 = '#' + Number(prof.theme_colors[0]).toString(16).padStart(6, '0');
+          const c1 = '#' + Number(prof.theme_colors[1]).toString(16).padStart(6, '0');
+          simOuter.style.background = `linear-gradient(145deg, ${c0}, ${c1})`;
+          if (simTint) simTint.style.background = `linear-gradient(180deg, ${c0}33 0%, ${c1}20 100%)`;
+        } else {
+          simOuter.style.background = 'linear-gradient(145deg, rgba(31,202,173,0.45), rgba(88,101,242,0.45))';
+          if (simTint) simTint.style.background = '';
+        }
+      }
+
       // 1. Avatar & Decoration
       const simAvatarEl = document.getElementById('sim-avatar-bg');
       const simDecorEl = document.getElementById('sim-avatar-decor');
-      const activeAvatar = (main && main.avatar) || (SERVER_CONTEXT.hasToken && SERVER_CONTEXT.discordAvatar) || '';
-      const activeDecor = (main && main.avatar_decoration) || (SERVER_CONTEXT.hasToken && SERVER_CONTEXT.avatarDecoration) || '';
+      const activeAvatar = prof.avatar_url || (main && main.avatar) || (SERVER_CONTEXT.hasToken && SERVER_CONTEXT.discordAvatar) || '';
+      const activeDecor = prof.avatar_decoration_url || (main && main.avatar_decoration) || (SERVER_CONTEXT.hasToken && SERVER_CONTEXT.avatarDecoration) || '';
 
-      if (activeAvatar && activeAvatar.startsWith('http')) {
+      if (activeAvatar && (activeAvatar.startsWith('http') || activeAvatar.startsWith('data:'))) {
         simAvatarEl.innerHTML = `<img src="${activeAvatar}" alt="Avatar" class="w-full h-full rounded-full object-cover" onerror="this.onerror=null; this.parentElement.textContent='${main ? main.initials : 'MN'}'" />`;
       } else {
         simAvatarEl.textContent = main ? main.initials : 'MN';
@@ -9221,12 +9926,12 @@ beyond the veil, control returns</textarea>
 
       // 2. Banner
       const bannerEl = document.getElementById('sim-banner');
-      const activeBanner = (main && main.banner) || (SERVER_CONTEXT.hasToken && SERVER_CONTEXT.banner) || '';
+      const activeBanner = prof.banner_url || (main && main.banner) || (SERVER_CONTEXT.hasToken && SERVER_CONTEXT.banner) || '';
       if (bannerEl) {
         if (activeBanner && activeBanner.startsWith('http')) {
           bannerEl.style.background = `url('${activeBanner}') center/cover no-repeat`;
-        } else if (activeBanner && activeBanner.startsWith('#')) {
-          bannerEl.style.background = activeBanner;
+        } else if (prof.banner_color || (activeBanner && activeBanner.startsWith('#'))) {
+          bannerEl.style.background = prof.banner_color || activeBanner;
         } else {
           bannerEl.style.background = 'linear-gradient(125deg, #18181B 0%, #1F2937 55%, #0F2E2A 100%)';
         }
@@ -9235,10 +9940,10 @@ beyond the veil, control returns</textarea>
       // 3. Profile Effect Animation (APNG Loop)
       const pfxWrap = document.getElementById('sim-profile-effect-wrap');
       const pfxImg = document.getElementById('sim-profile-effect-img');
-      const pfxData = (main && main.profile_effect_data) || SERVER_CONTEXT.profileEffectData;
+      const pfxData = prof.profile_effect_data || (main && main.profile_effect_data) || SERVER_CONTEXT.profileEffectData;
       if (pfxWrap && pfxImg) {
-        if (pfxData && (pfxData.loop || pfxData.intro)) {
-          pfxImg.src = pfxData.loop || pfxData.intro;
+        if (pfxData && (pfxData.loop || pfxData.intro || pfxData.reduced)) {
+          pfxImg.src = pfxData.loop || pfxData.intro || pfxData.reduced;
           pfxWrap.classList.remove('hidden');
         } else {
           pfxImg.src = '';
@@ -9248,12 +9953,14 @@ beyond the veil, control returns</textarea>
 
       // 4. Badges List
       const badgesContainer = document.getElementById('sim-badges-list');
-      if (badgesContainer && Array.isArray(SERVER_CONTEXT.badges) && SERVER_CONTEXT.badges.length > 0) {
-        badgesContainer.innerHTML = SERVER_CONTEXT.badges.map(b => {
-          if (b.icon) {
-            return `<img src="${b.icon}" title="${b.name || 'Badge'}" class="w-4 h-4 object-contain inline-block" />`;
+      const liveBadges = (Array.isArray(prof.badges) && prof.badges.length) ? prof.badges : (Array.isArray(SERVER_CONTEXT.badges) ? SERVER_CONTEXT.badges : []);
+      if (badgesContainer && liveBadges.length > 0) {
+        badgesContainer.innerHTML = liveBadges.map(b => {
+          const bUrl = b.url || b.icon || '';
+          if (bUrl) {
+            return `<img src="${bUrl}" title="${escapeHtmlAi(b.description || b.name || 'Badge')}" class="w-4 h-4 object-contain inline-block" />`;
           }
-          return `<span title="${b.name || 'Badge'}" class="text-teal font-mono text-[10px]">•</span>`;
+          return `<span title="${escapeHtmlAi(b.name || 'Badge')}" class="text-teal font-mono text-[10px]">•</span>`;
         }).join('');
       }
 

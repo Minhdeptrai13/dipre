@@ -158,19 +158,32 @@ class _DiscordGatewayHub:
         mobile = bool(cs.get('mobile')) and not bool(cs.get('desktop')) and not bool(cs.get('web'))
         act_txt, act_type, _ = _extract_activity(pres.get('activities') or [])
         role_color = ''
+        member_roles = []
         with self._lock:
             rmap = self._guild_roles.get(th, {}).get(gid, {})
         best_pos = -1
         for rid in (m.get('roles') or []):
             rinfo = rmap.get(str(rid))
-            if rinfo and rinfo.get('color'):
-                if rinfo.get('position', 0) >= best_pos:
-                    best_pos = rinfo.get('position', 0)
+            if rinfo:
+                rcol = f"#{int(rinfo['color']):06x}" if rinfo.get('color') else '#99aab5'
+                member_roles.append({
+                    'id': str(rid),
+                    'name': rinfo.get('name') or 'Role',
+                    'color': rcol,
+                    'position': int(rinfo.get('position') or 0),
+                })
+                if rinfo.get('color') and int(rinfo.get('position') or 0) >= best_pos:
+                    best_pos = int(rinfo.get('position') or 0)
                     role_color = f"#{int(rinfo['color']):06x}"
+        member_roles.sort(key=lambda r: r['position'], reverse=True)
+        member_roles = [{'id': r['id'], 'name': r['name'], 'color': r['color']} for r in member_roles[:6]]
         pg = u.get('primary_guild') or {}
+        np_asset = ((u.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+        np_clean = str(np_asset).lstrip('/') if np_asset else ''
         return {
             'id': uid,
             'name': m.get('nick') or u.get('global_name') or u.get('username') or 'User',
+            'username': u.get('username') or '',
             'avatar': f"https://cdn.discordapp.com/avatars/{uid}/{av}.{av_ext}?size=64" if (uid and av) else "https://cdn.discordapp.com/embed/avatars/0.png",
             'decoration': f"https://cdn.discordapp.com/avatar-decoration-presets/{dec}.png?size=96&passthrough=true" if dec else '',
             'bot': bool(u.get('bot')),
@@ -179,7 +192,10 @@ class _DiscordGatewayHub:
             'activity': act_txt,
             'activity_type': act_type,
             'role_color': role_color,
+            'roles': member_roles,
             'clan_tag': pg.get('tag') or '',
+            'nameplate_static': f"https://cdn.discordapp.com/assets/collectibles/{np_clean}static.png" if np_clean else '',
+            'nameplate_video': f"https://cdn.discordapp.com/assets/collectibles/{np_clean}asset.webm" if np_clean else '',
         }
 
     def _apply_guild_member_list_update(self, th: str, d: dict):
