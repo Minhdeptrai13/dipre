@@ -4,7 +4,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from requests.adapters import HTTPAdapter
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session, Response, stream_with_context
 from werkzeug.security import generate_password_hash
 
 _DISCORD_HTTP = requests.Session()
@@ -932,6 +932,9 @@ def _format_discord_message(m: dict) -> dict:
         'author_bot': bool(author.get('bot')),
         'author_system': bool(author.get('system')),
         'application_id': str(m.get('application_id') or a_id or ''),
+        'channel_id': str(m.get('channel_id') or ''),
+        'ephemeral': bool(int(m.get('flags') or 0) & 64),
+        'interaction_user': ((m.get('interaction') or {}).get('user') or {}).get('global_name') or '',
         'timestamp': m.get('timestamp', ''),
         'edited': bool(m.get('edited_timestamp')),
         'attachments': attachments,
@@ -963,6 +966,13 @@ def api_discord_guild_channels(guild_id):
         if res.status_code != 200:
             return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
         raw_chs = res.json() if isinstance(res.json(), list) else []
+        gw_voice_map = {}
+        try:
+            from modules.account import gateway_presence
+            gateway_presence.ensure_gateway(token)
+            gw_voice_map = gateway_presence.get_guild_voice_map(token)
+        except Exception:
+            pass
         cats = {}
         for c in raw_chs:
             if c.get('type') == 4:
@@ -975,18 +985,21 @@ def api_discord_guild_channels(guild_id):
         for ch in raw_chs:
             ctype = ch.get('type')
             if ctype in (0, 5, 2, 13):  # Text, Announcement, Voice, Stage
+                ch_id_str = str(ch.get('id'))
                 pid = str(ch.get('parent_id') or '')
                 cinfo = cats.get(pid)
+                is_v = ctype in (2, 13)
                 chs.append({
-                    'id': str(ch.get('id')),
+                    'id': ch_id_str,
                     'name': ch.get('name', 'channel'),
                     'type': ctype,
-                    'is_voice': ctype in (2, 13),
+                    'is_voice': is_v,
                     'parent_id': pid,
                     'parent_name': cinfo['name'] if cinfo else '',
                     'parent_position': cinfo['position'] if cinfo else -1,
                     'position': int(ch.get('position') or 0),
                     'last_message_id': ch.get('last_message_id') or '',
+                    'voice_members': gw_voice_map.get(ch_id_str, []) if is_v else [],
                 })
         # Sắp xếp chuẩn Discord: không có category lên đầu, rồi theo category.position, text trước voice, rồi channel.position
         chs.sort(key=lambda x: (
@@ -2076,6 +2089,101 @@ def api_discord_voice_activity():
         if res.status_code in (200, 201) and body.get('code'):
             return jsonify({'success': True, 'invite_url': f"https://discord.gg/{body['code']}", 'code': body['code']})
         return jsonify({'success': False, 'message': body.get('message') or f'Discord API {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/stream', methods=['GET'])
+@login_required
+def api_discord_sse_stream():
+    """Luồng SSE thời gian thực đẩy MESSAGE_CREATE (gồm cả Ephemeral), INTERACTION_MODAL_CREATE, VOICE_STATE_UPDATE, CHANNEL_CREATE về client (<15ms)."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa có token'}), 400
+    from modules.account import gateway_presence
+    gateway_presence.ensure_gateway(token)
+    th, q = gateway_presence.subscribe(token)
+
+    def _gen():
+        try:
+            yield 'event: ready\ndata: {"ok": true}\n\n'
+            while True:
+                try:
+                    evt = q.get(timeout=18.0)
+                    etype = evt.get('type')
+                    raw = evt.get('data') or {}
+                    if etype == 'message_create':
+                        out = _format_discord_message(raw)
+                        yield f"event: message_create\ndata: {json.dumps(out, ensure_ascii=False)}\n\n"
+                    elif etype in ('channel_create', 'channel_update', 'channel_delete'):
+                        cdata = {
+                            'id': str(raw.get('id') or ''),
+                            'guild_id': str(raw.get('guild_id') or ''),
+                            'name': raw.get('name') or 'channel',
+                            'type': int(raw.get('type') or 0),
+                            'is_voice': raw.get('type') in (2, 13),
+                            'parent_id': str(raw.get('parent_id') or ''),
+                            'position': int(raw.get('position') or 0),
+                        }
+                        yield f"event: {etype}\ndata: {json.dumps(cdata, ensure_ascii=False)}\n\n"
+                    else:
+                        yield f"event: {etype}\ndata: {json.dumps(raw, ensure_ascii=False)}\n\n"
+                except Exception:
+                    yield ': ping\n\n'
+        finally:
+            gateway_presence.unsubscribe(th, q)
+
+    return Response(
+        stream_with_context(_gen()),
+        mimetype='text/event-stream',
+        headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'}
+    )
+
+
+@account_bp.route('/api/discord/modal_submit', methods=['POST'])
+@login_required
+def api_discord_modal_submit():
+    """Gửi phản hồi Modal (Type 5 MODAL_SUBMIT) từ Interactive Bot Modal lên Discord."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    guild_id = str(data.get('guild_id') or '').strip() or None
+    application_id = str(data.get('application_id') or '').strip()
+    modal_id = str(data.get('id') or '').strip()
+    custom_id = str(data.get('custom_id') or '').strip()
+    components = data.get('components') or []
+    account_id = data.get('account_id')
+    if not channel_id or not application_id or not custom_id:
+        return jsonify({'success': False, 'message': 'Thiếu thông tin modal'}), 400
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    from modules.account import gateway_presence
+    sess_id = gateway_presence.get_session_id(token) or uuid.uuid4().hex
+    payload = {
+        'type': 5,
+        'nonce': str(int(uuid.uuid4().int % (10 ** 18))),
+        'guild_id': guild_id,
+        'channel_id': channel_id,
+        'application_id': application_id,
+        'session_id': sess_id,
+        'data': {
+            'id': modal_id or str(int(uuid.uuid4().int % (10 ** 18))),
+            'custom_id': custom_id,
+            'components': components,
+        }
+    }
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        res = _DISCORD_HTTP.post('https://discord.com/api/v9/interactions', headers=headers, json=payload, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        return jsonify({'success': res.status_code in (200, 204)})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 

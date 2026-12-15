@@ -1,10 +1,11 @@
 import asyncio
 import hashlib
 import json
+import queue
 import threading
 import time
 from collections import deque
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Set, Tuple
 
 import aiohttp
 
@@ -60,6 +61,7 @@ class _DiscordGatewayHub:
         self._typers: Dict[str, Dict[str, Dict[str, float]]] = {}
         self._voice_states: Dict[str, Dict[str, Dict[str, Dict[str, Any]]]] = {}
         self._events: Dict[str, deque] = {}
+        self._subscribers: Dict[str, Set[queue.Queue]] = {}
 
     def _ensure_loop(self):
         if self._thread and self._thread.is_alive() and self._loop:
@@ -201,11 +203,25 @@ class _DiscordGatewayHub:
                                         with self._lock:
                                             ch_t = self._typers.setdefault(th, {}).setdefault(cid, {})
                                             ch_t[uid] = (uname or 'Ai đó', time.time() + 8.0)
+                                        self._broadcast(th, 'typing_start', {'channel_id': cid, 'user_id': uid, 'username': uname or 'Ai đó'})
                                 elif t_evt == 'VOICE_STATE_UPDATE' and isinstance(d, dict):
-                                    self._update_voice_state(th, str(d.get('guild_id') or ''), d)
+                                    self._update_voice_state(th, str(d.get('guild_id') or ''), d, broadcast=True)
+                                elif t_evt == 'CHANNEL_CREATE' and isinstance(d, dict):
+                                    self._broadcast(th, 'channel_create', d)
+                                elif t_evt == 'CHANNEL_UPDATE' and isinstance(d, dict):
+                                    self._broadcast(th, 'channel_update', d)
+                                elif t_evt == 'CHANNEL_DELETE' and isinstance(d, dict):
+                                    self._broadcast(th, 'channel_delete', d)
+                                elif t_evt == 'INTERACTION_MODAL_CREATE' and isinstance(d, dict):
+                                    self._broadcast(th, 'interaction_modal', d)
+                                elif t_evt == 'MESSAGE_UPDATE' and isinstance(d, dict):
+                                    self._broadcast(th, 'message_update', d)
+                                elif t_evt == 'MESSAGE_DELETE' and isinstance(d, dict):
+                                    self._broadcast(th, 'message_delete', d)
                                 elif t_evt == 'MESSAGE_CREATE' and isinstance(d, dict):
                                     with self._lock:
                                         self._events.setdefault(th, deque(maxlen=60)).append({'t': t_evt, 'd': d, 'ts': time.time()})
+                                    self._broadcast(th, 'message_create', d)
                                     cid = str(d.get('channel_id') or '')
                                     uid = str((d.get('author') or {}).get('id') or '')
                                     if cid and uid:
@@ -221,32 +237,91 @@ class _DiscordGatewayHub:
             await asyncio.sleep(backoff)
             backoff = min(30.0, backoff * 1.6)
 
-    def _update_voice_state(self, th: str, guild_id: str, vs: dict):
+    def _broadcast(self, th: str, event_type: str, payload: Any) -> None:
+        with self._lock:
+            subs = list(self._subscribers.get(th) or ())
+        if not subs:
+            return
+        evt = {'type': event_type, 'data': payload}
+        for q in subs:
+            try:
+                q.put_nowait(evt)
+            except queue.Full:
+                try:
+                    q.get_nowait()
+                    q.put_nowait(evt)
+                except Exception:
+                    pass
+
+    def _update_voice_state(self, th: str, guild_id: str, vs: dict, broadcast: bool = False):
         if not isinstance(vs, dict):
             return
         uid = str(vs.get('user_id') or '')
         cid = str(vs.get('channel_id') or '')
         if not uid:
             return
+        member_info = None
+        affected_cids = []
         with self._lock:
             th_vs = self._voice_states.setdefault(th, {})
             for old_cid, mmap in list(th_vs.items()):
                 if uid in mmap and old_cid != cid:
                     mmap.pop(uid, None)
+                    affected_cids.append(old_cid)
             if cid:
                 mem = vs.get('member') or {}
                 uobj = mem.get('user') or {}
                 av = uobj.get('avatar') or ''
                 dec = (uobj.get('avatar_decoration_data') or {}).get('asset') or ''
-                th_vs.setdefault(cid, {})[uid] = {
+                pg = uobj.get('primary_guild') or {}
+                pg_gid = pg.get('identity_guild_id') or ''
+                pg_b = pg.get('badge') or ''
+                member_info = {
                     'id': uid,
+                    'guild_id': guild_id,
+                    'channel_id': cid,
                     'name': mem.get('nick') or uobj.get('global_name') or uobj.get('username') or f'User {uid[-4:]}',
                     'avatar': f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=128" if av else '',
                     'decoration': f"https://cdn.discordapp.com/avatar-decoration-presets/{dec}.png?size=96&passthrough=true" if dec else '',
+                    'clan_tag': pg.get('tag') or '',
+                    'clan_badge_url': f"https://cdn.discordapp.com/clan-badges/{pg_gid}/{pg_b}.png?size=16" if (pg_gid and pg_b) else '',
                     'mute': bool(vs.get('self_mute') or vs.get('mute')),
                     'deaf': bool(vs.get('self_deaf') or vs.get('deaf')),
                     'speaking': False,
                 }
+                th_vs.setdefault(cid, {})[uid] = member_info
+                affected_cids.append(cid)
+            snapshot = {c: list((th_vs.get(c) or {}).values()) for c in set(affected_cids)}
+        if broadcast:
+            self._broadcast(th, 'voice_state_update', {
+                'guild_id': guild_id,
+                'channel_id': cid or None,
+                'user_id': uid,
+                'member': member_info,
+                'channels': snapshot,
+            })
+
+    def subscribe(self, token: str) -> Tuple[str, queue.Queue]:
+        th = _tok_hash(token)
+        q: queue.Queue = queue.Queue(maxsize=120)
+        with self._lock:
+            self._subscribers.setdefault(th, set()).add(q)
+        return th, q
+
+    def unsubscribe(self, th: str, q: queue.Queue) -> None:
+        with self._lock:
+            subs = self._subscribers.get(th)
+            if subs and q in subs:
+                subs.discard(q)
+
+    def push_event(self, token: str, event_type: str, payload: Any) -> None:
+        self._broadcast(_tok_hash(token), event_type, payload)
+
+    def get_guild_voice_map(self, token: str) -> Dict[str, List[Dict[str, Any]]]:
+        th = _tok_hash(token)
+        with self._lock:
+            th_vs = self._voice_states.get(th, {})
+            return {cid: list(mmap.values()) for cid, mmap in th_vs.items() if mmap}
 
     def get_presence_map(self, token: str) -> Dict[str, Dict[str, Any]]:
         th = _tok_hash(token)
@@ -306,3 +381,19 @@ def get_typers(token: str, channel_id: str) -> List[str]:
 
 def get_voice_states(token: str, channel_id: str) -> List[Dict[str, Any]]:
     return _HUB.get_voice_states(token, channel_id)
+
+
+def get_guild_voice_map(token: str) -> Dict[str, List[Dict[str, Any]]]:
+    return _HUB.get_guild_voice_map(token)
+
+
+def subscribe(token: str) -> Tuple[str, queue.Queue]:
+    return _HUB.subscribe(token)
+
+
+def unsubscribe(th: str, q: queue.Queue) -> None:
+    _HUB.unsubscribe(th, q)
+
+
+def push_event(token: str, event_type: str, payload: Any) -> None:
+    _HUB.push_event(token, event_type, payload)
