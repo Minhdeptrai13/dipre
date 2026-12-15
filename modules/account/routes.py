@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 
 _DISCORD_HTTP = requests.Session()
 _DISCORD_HTTP.mount('https://', HTTPAdapter(pool_connections=16, pool_maxsize=32))
+_LOTTIE_CACHE = {}
 
 
 def _get_live_presence_map(token: str) -> dict:
@@ -799,13 +800,14 @@ def _format_discord_message(m: dict) -> dict:
         if isinstance(st, dict) and st.get('id'):
             sid = str(st.get('id'))
             fmt = int(st.get('format_type') or 1)
-            # Discord Lottie/APNG/PNG stickers (format 1, 2, 3) render reliably on .png CDN endpoint
-            ext = 'png' if fmt in (1, 2, 3) else 'webp'
+            # Discord format_type: 1=PNG, 2=APNG, 3=LOTTIE, 4=GIF
+            ext = 'gif' if fmt == 4 else ('png' if fmt in (1, 2, 3) else 'webp')
             sticker_items.append({
                 'id': sid,
                 'name': st.get('name') or 'Sticker',
                 'format_type': fmt,
                 'is_lottie': fmt == 3,
+                'lottie_url': f"/api/discord/sticker_lottie/{sid}" if fmt == 3 else '',
                 'url': f"https://media.discordapp.net/stickers/{sid}.{ext}?size=160"
             })
 
@@ -1291,7 +1293,8 @@ def api_discord_profile():
             u = res.json() or {}
             uid = str(u.get('id') or '')
             av = u.get('avatar')
-            av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=256" if (uid and av) else ''
+            av_ext = 'gif' if str(av or '').startswith('a_') else 'png'
+            av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.{av_ext}?size=256" if (uid and av) else ''
             dec_asset = (u.get('avatar_decoration_data') or {}).get('asset') or ''
             dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=160&passthrough=true" if dec_asset else ''
             banner_hash = u.get('banner') or ''
@@ -1312,7 +1315,14 @@ def api_discord_profile():
             except Exception:
                 pass
 
-            eff_obj = user_prof.get('profile_effect') or pdata.get('profile_effect') or u.get('profile_effect') or {}
+            eff_obj = (
+                user_prof.get('profile_effect')
+                or pdata.get('profile_effect')
+                or u.get('profile_effect')
+                or ((pdata.get('user') or {}).get('collectibles') or {}).get('profile_effect')
+                or (u.get('collectibles') or {}).get('profile_effect')
+                or {}
+            )
             eff_id = str(eff_obj.get('id') or eff_obj.get('sku_id') or '') if isinstance(eff_obj, dict) else ''
             eff_data = resolve_profile_effect_live(eff_id, token) if eff_id else None
             my_np_asset = ((u.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
@@ -1788,7 +1798,10 @@ def api_discord_stickers():
                         {
                             'id': str(s.get('id')),
                             'name': s.get('name') or 'Sticker',
-                            'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp'}?size=160",
+                            'format_type': int(s.get('format_type') or 1),
+                            'is_lottie': int(s.get('format_type') or 1) == 3,
+                            'lottie_url': f"/api/discord/sticker_lottie/{s.get('id')}" if int(s.get('format_type') or 1) == 3 else '',
+                            'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'gif' if int(s.get('format_type') or 1) == 4 else ('png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp')}?size=160",
                             'available': bool(s.get('available', True))
                         }
                         for s in rg.json()[:24] if s.get('id')
@@ -1803,7 +1816,10 @@ def api_discord_stickers():
                     {
                         'id': str(s.get('id')),
                         'name': s.get('name') or 'Sticker',
-                        'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp'}?size=160",
+                        'format_type': int(s.get('format_type') or 1),
+                        'is_lottie': int(s.get('format_type') or 1) == 3,
+                        'lottie_url': f"/api/discord/sticker_lottie/{s.get('id')}" if int(s.get('format_type') or 1) == 3 else '',
+                        'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'gif' if int(s.get('format_type') or 1) == 4 else ('png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp')}?size=160",
                         'available': True
                     }
                     for s in (pk.get('stickers') or [])[:16] if s.get('id')
@@ -1813,6 +1829,31 @@ def api_discord_stickers():
     except Exception:
         pass
     return jsonify({'success': True, 'packs': packs})
+
+
+@account_bp.route('/api/discord/sticker_lottie/<sticker_id>', methods=['GET'])
+@login_required
+def api_discord_sticker_lottie(sticker_id):
+    """Proxy & cache JSON hoạt ảnh Lottie cho Sticker Discord format_type=3."""
+    sid = str(sticker_id or '').strip()
+    if not sid.isdigit():
+        return jsonify({'success': False, 'message': 'Sticker ID không hợp lệ'}), 400
+    cached = _LOTTIE_CACHE.get(sid)
+    if cached is not None:
+        return Response(cached, mimetype='application/json', headers={'Cache-Control': 'public, max-age=86400'})
+    ua = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    for url in (f'https://discord.com/stickers/{sid}.json', f'https://cdn.discordapp.com/stickers/{sid}.json'):
+        try:
+            r = _DISCORD_HTTP.get(url, headers=ua, timeout=6)
+            if r.status_code == 200 and r.text.lstrip().startswith('{'):
+                raw_bytes = r.content
+                if len(_LOTTIE_CACHE) >= 200:
+                    _LOTTIE_CACHE.pop(next(iter(_LOTTIE_CACHE)), None)
+                _LOTTIE_CACHE[sid] = raw_bytes
+                return Response(raw_bytes, mimetype='application/json', headers={'Cache-Control': 'public, max-age=86400'})
+        except Exception:
+            continue
+    return jsonify({'success': False, 'message': 'Không tìm thấy dữ liệu Lottie sticker'}), 404
 
 
 @account_bp.route('/api/discord/emojis', methods=['GET'])

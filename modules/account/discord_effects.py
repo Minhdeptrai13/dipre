@@ -13,8 +13,8 @@ def resolve_profile_effect_live(effect_id: str, token: str = None) -> dict:
         return res
     global _LIVE_EFFECTS_CACHE
     eff_id_str = str(effect_id).strip()
-    if _LIVE_EFFECTS_CACHE is None and token:
-        _LIVE_EFFECTS_CACHE = {}
+    if (not _LIVE_EFFECTS_CACHE) and token:
+        fetched = {}
         try:
             import requests
             r = requests.get(
@@ -52,11 +52,13 @@ def resolve_profile_effect_live(effect_id: str, token: str = None) -> dict:
                         'reduced': cfg.get('reduced_motion_src') or intro_u or loop_u,
                     }
                     if cid:
-                        _LIVE_EFFECTS_CACHE[cid] = entry
+                        fetched[cid] = entry
                     if sku:
-                        _LIVE_EFFECTS_CACHE[sku] = entry
+                        fetched[sku] = entry
         except Exception:
             pass
+        if fetched:
+            _LIVE_EFFECTS_CACHE = fetched
     if isinstance(_LIVE_EFFECTS_CACHE, dict) and eff_id_str in _LIVE_EFFECTS_CACHE:
         return _LIVE_EFFECTS_CACHE[eff_id_str]
     return None

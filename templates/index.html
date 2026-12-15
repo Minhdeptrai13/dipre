@@ -43,8 +43,9 @@
     };
   </script>
 
-  <!-- Lucide Icons -->
+  <!-- Lucide Icons + Lottie Renderer -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js" defer></script>
 
   <style>
     :root {
@@ -2301,76 +2302,84 @@ beyond the veil, control returns</textarea>
               </div>
             </div>
 
-            <!-- Discord Rich Floating User Profile & Status Popover Card (Matches Discord Desktop) -->
+            <!-- Discord Rich Floating User Profile & Status Popover Card (Portaled & Nitro Border + Profile Effect) -->
             <div id="inbox-status-popover" onclick="event.stopPropagation()"
-              class="hidden absolute bottom-14 left-2 z-40 w-[300px] rounded-2xl overflow-hidden bg-[#111214] border border-white/15 shadow-2xl text-[12px]">
-              <!-- Live Animated Profile Effect APNG Overlay -->
-              <img id="dock-card-effect-img" src="{{ (profile_effect_data.loop or profile_effect_data.intro) if profile_effect_data else '' }}" alt=""
-                class="{% if not profile_effect_data %}hidden{% endif %} absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-20 opacity-95" />
-              <!-- Banner -->
-              <div id="dock-card-banner" class="h-[88px] w-full bg-cover bg-center relative"
-                style="{% if banner %}background-image:url('{{ banner }}');{% else %}background:linear-gradient(135deg,#222638,#142b2a);{% endif %}"></div>
-              <!-- Content -->
-              <div class="relative px-3.5 pb-3.5 z-10">
-                <div class="flex items-end justify-between -mt-10 mb-2">
-                  <div class="relative w-[72px] h-[72px] rounded-full p-[3px] bg-[#111214]">
-                    <img id="dock-card-avatar" src="{{ discord_avatar or 'https://cdn.discordapp.com/embed/avatars/0.png' }}"
-                      class="w-full h-full rounded-full object-cover border border-white/10" />
-                    <img id="dock-card-dec" src="{{ avatar_decoration or '' }}" alt=""
-                      class="{% if not avatar_decoration %}hidden{% endif %} absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />
-                    <span id="dock-card-status-dot" class="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full ring-[3px] ring-[#111214] z-20" style="background:#23A55A;"></span>
+              class="hidden fixed z-[95] w-[312px] p-[2.5px] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.75)] text-[12px]"
+              style="background: linear-gradient(145deg, rgba(31,202,173,0.65), rgba(88,101,242,0.55));">
+              <div id="dock-card-inner" class="relative rounded-[14px] overflow-hidden bg-[#111214]">
+                <!-- Live Animated Profile Effect APNG Overlay -->
+                <img id="dock-card-effect-img" src="{{ (profile_effect_data.loop or profile_effect_data.intro) if profile_effect_data else '' }}" alt=""
+                  class="{% if not profile_effect_data %}hidden{% endif %} absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-20 opacity-95" />
+                <div id="dock-card-tint" class="relative z-10">
+                  <!-- Banner -->
+                  <div id="dock-card-banner" class="h-[88px] w-full bg-cover bg-center relative"
+                    style="{% if banner %}background-image:url('{{ banner }}');{% else %}background:linear-gradient(135deg,#222638,#142b2a);{% endif %}"></div>
+                  <!-- Content -->
+                  <div class="relative px-3.5 pb-3.5">
+                    <div class="flex items-end justify-between -mt-10 mb-2">
+                      <div class="relative w-[72px] h-[72px] rounded-full p-[3px] bg-[#111214] shrink-0">
+                        <img id="dock-card-avatar" src="{{ discord_avatar or 'https://cdn.discordapp.com/embed/avatars/0.png' }}"
+                          class="w-full h-full rounded-full object-cover border border-white/10" />
+                        <img id="dock-card-dec" src="{{ avatar_decoration or '' }}" alt=""
+                          class="{% if not avatar_decoration %}hidden{% endif %} absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />
+                        <span id="dock-card-status-dot" class="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full ring-[3px] ring-[#111214] z-20" style="background:#23A55A;"></span>
+                      </div>
+                      <div class="flex flex-col items-end gap-1.5 mb-0.5">
+                        <div id="dock-card-badges" class="hidden items-center gap-1 px-1.5 py-0.5 rounded-lg bg-black/50 border border-white/10"></div>
+                        <button type="button" onclick="openDiscordProfileModal('profile')"
+                          class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium text-white transition-colors">
+                          Sửa Hồ Sơ
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="mb-2">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="dock-card-display-name" class="text-[16px] font-bold text-white leading-tight">{{ discord_username or username }}</span>
+                        <span id="dock-card-clan-badge" class="hidden px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold text-zinc-200"></span>
+                      </div>
+                      <div id="dock-card-username" class="text-[11.5px] text-zinc-400 font-mono mt-0.5">{{ discord_username or username }}</div>
+                    </div>
+
+                    <!-- Priority Status Switcher Directly Under Username -->
+                    <div id="dock-card-status-switcher" class="p-1.5 rounded-xl bg-black/35 border border-white/[0.08] grid grid-cols-4 gap-1 mb-2.5">
+                      <button type="button" onclick="setDiscordPresenceStatus('online')" title="Trực tuyến"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#23A55A;"></span><span>Online</span>
+                      </button>
+                      <button type="button" onclick="setDiscordPresenceStatus('idle')" title="Chờ"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#F0B232;"></span><span>Chờ</span>
+                      </button>
+                      <button type="button" onclick="setDiscordPresenceStatus('dnd')" title="Không làm phiền"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#F23F43;"></span><span>DND</span>
+                      </button>
+                      <button type="button" onclick="setDiscordPresenceStatus('invisible')" title="Vô hình"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#80848E;"></span><span>Ẩn</span>
+                      </button>
+                    </div>
+
+                    <div id="dock-card-bio" class="mb-2.5 p-2.5 rounded-xl bg-black/30 border border-white/[0.07] text-[11.5px] text-zinc-300 leading-relaxed whitespace-pre-wrap">{{ bio or 'DIPRE Studio Member' }}</div>
+
+                    <div class="rounded-xl bg-black/30 border border-white/[0.07] overflow-hidden divide-y divide-white/[0.06]">
+                      <button type="button" onclick="openDiscordProfileModal('account')"
+                        class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center justify-between text-zinc-200 text-left">
+                        <span class="flex items-center gap-2"><i data-lucide="user-cog" class="w-3.5 h-3.5 text-teal"></i><span>Sửa Hồ Sơ &amp; Cài Đặt</span></span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                      </button>
+                      <button type="button" onclick="document.getElementById('inbox-status-popover').classList.add('hidden'); openVaultModal();"
+                        class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center justify-between text-zinc-200 text-left">
+                        <span class="flex items-center gap-2"><i data-lucide="users" class="w-3.5 h-3.5 text-sky-400"></i><span>Đổi Tài Khoản</span></span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                      </button>
+                      <button type="button" onclick="copyMyDiscordId()"
+                        class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 text-zinc-200 text-left">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i><span>Sao chép ID Người Dùng</span>
+                      </button>
+                    </div>
                   </div>
-                  <button type="button" onclick="openDiscordProfileModal('profile')"
-                    class="mb-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium text-white transition-colors">
-                    Sửa Hồ Sơ
-                  </button>
-                </div>
-
-                <div class="mb-2.5">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span id="dock-card-display-name" class="text-[16px] font-bold text-white leading-tight">{{ discord_username or username }}</span>
-                    <span id="dock-card-clan-badge" class="hidden px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold text-zinc-200"></span>
-                  </div>
-                  <div id="dock-card-username" class="text-[11.5px] text-zinc-400 font-mono mt-0.5">{{ discord_username or username }}</div>
-                </div>
-
-                <div id="dock-card-bio" class="mb-2.5 p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-[11.5px] text-zinc-300 leading-relaxed whitespace-pre-wrap">{{ bio or 'DIPRE Studio Member' }}</div>
-
-                <!-- Status Switcher Row -->
-                <div class="p-1.5 rounded-xl bg-white/[0.05] border border-white/[0.06] grid grid-cols-4 gap-1 mb-2">
-                  <button type="button" onclick="setDiscordPresenceStatus('online')" title="Trực tuyến"
-                    class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:#23A55A;"></span><span>Online</span>
-                  </button>
-                  <button type="button" onclick="setDiscordPresenceStatus('idle')" title="Chờ"
-                    class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:#F0B232;"></span><span>Chờ</span>
-                  </button>
-                  <button type="button" onclick="setDiscordPresenceStatus('dnd')" title="Không làm phiền"
-                    class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:#F23F43;"></span><span>DND</span>
-                  </button>
-                  <button type="button" onclick="setDiscordPresenceStatus('invisible')" title="Vô hình"
-                    class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
-                    <span class="w-2.5 h-2.5 rounded-full" style="background:#80848E;"></span><span>Ẩn</span>
-                  </button>
-                </div>
-
-                <div class="rounded-xl bg-white/[0.04] border border-white/[0.06] overflow-hidden divide-y divide-white/[0.06]">
-                  <button type="button" onclick="openDiscordProfileModal('account')"
-                    class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center justify-between text-zinc-200 text-left">
-                    <span class="flex items-center gap-2"><i data-lucide="user-cog" class="w-3.5 h-3.5 text-teal"></i><span>Sửa Hồ Sơ &amp; Cài Đặt</span></span>
-                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
-                  </button>
-                  <button type="button" onclick="document.getElementById('inbox-status-popover').classList.add('hidden'); openVaultModal();"
-                    class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center justify-between text-zinc-200 text-left">
-                    <span class="flex items-center gap-2"><i data-lucide="users" class="w-3.5 h-3.5 text-sky-400"></i><span>Đổi Tài Khoản</span></span>
-                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
-                  </button>
-                  <button type="button" onclick="copyMyDiscordId()"
-                    class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 text-zinc-200 text-left">
-                    <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i><span>Sao chép ID Người Dùng</span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -2424,11 +2433,6 @@ beyond the veil, control returns</textarea>
                 <span>Chọn hội thoại hoặc kênh</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <div class="hidden md:flex items-center bg-black/20 border border-white/10 rounded-full px-2.5 h-7">
-                  <input id="inbox-msg-search" type="text" oninput="filterInboxMessagesLocal(this.value)"
-                    placeholder="Tìm trong kênh..." class="bg-transparent text-[11.5px] text-ink placeholder-zinc-500 focus:outline-none w-28 focus:w-40 transition-all" />
-                  <i data-lucide="search" class="w-3 h-3 text-muted ml-1"></i>
-                </div>
                 <button id="inbox-call-voice-btn" onclick="joinDiscordLiteVoice(state.activeInboxId, document.getElementById('inbox-active-title')?.textContent?.trim() || 'DM Call')" title="Bắt đầu cuộc gọi thoại"
                   class="hidden w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-zinc-200 transition-colors">
                   <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
@@ -2437,6 +2441,15 @@ beyond the veil, control returns</textarea>
                   class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-zinc-200 transition-colors">
                   <i data-lucide="pin" class="w-3.5 h-3.5"></i>
                 </button>
+                <button id="inbox-members-toggle-btn" onclick="toggleInboxMembersPanel()" title="Ẩn/Hiện danh sách thành viên"
+                  class="hidden lg:flex w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 items-center justify-center text-ink">
+                  <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="hidden md:flex items-center bg-black/20 border border-white/10 rounded-full px-2.5 h-7">
+                  <input id="inbox-msg-search" type="text" oninput="filterInboxMessagesLocal(this.value)"
+                    placeholder="Tìm trong kênh..." class="bg-transparent text-[11.5px] text-ink placeholder-zinc-500 focus:outline-none w-28 focus:w-40 transition-all" />
+                  <i data-lucide="search" class="w-3 h-3 text-muted ml-1"></i>
+                </div>
                 <button onclick="readAllDiscord(state.activeGuildId ? 'guilds' : 'dm_group')" title="Đánh dấu đã đọc"
                   class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-teal transition-colors">
                   <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
@@ -2444,10 +2457,6 @@ beyond the veil, control returns</textarea>
                 <button onclick="loadOlderMessages()" title="Tải thêm tin nhắn cũ hơn"
                   class="px-2.5 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-muted hover:text-ink transition-colors">
                   Tin cũ hơn
-                </button>
-                <button id="inbox-members-toggle-btn" onclick="toggleInboxMembersPanel()" title="Ẩn/Hiện danh sách thành viên"
-                  class="hidden lg:flex w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 items-center justify-center text-ink">
-                  <i data-lucide="users" class="w-3.5 h-3.5"></i>
                 </button>
                 <button id="inbox-expand-btn" onclick="toggleInboxFullscreen()" title="Mở rộng toàn màn hình"
                   class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-muted hover:text-ink">
@@ -5691,15 +5700,40 @@ beyond the veil, control returns</textarea>
       const dName = p.global_name || p.username || '';
       if (uname && dName) uname.textContent = dName;
 
-      // Sync Rich Floating Profile Popover (#inbox-status-popover)
+      // Sync Rich Floating Profile Popover (#inbox-status-popover) + Nitro Border + Badges + Profile Effect
+      const popOuter = document.getElementById('inbox-status-popover');
+      const cardTint = document.getElementById('dock-card-tint');
       const cEff = document.getElementById('dock-card-effect-img');
       const cBnr = document.getElementById('dock-card-banner');
       const cAv = document.getElementById('dock-card-avatar');
       const cDec = document.getElementById('dock-card-dec');
+      const cBadges = document.getElementById('dock-card-badges');
       const cName = document.getElementById('dock-card-display-name');
       const cUser = document.getElementById('dock-card-username');
       const cClan = document.getElementById('dock-card-clan-badge');
       const cBio = document.getElementById('dock-card-bio');
+      if (popOuter) {
+        if (Array.isArray(p.theme_colors) && p.theme_colors.length === 2) {
+          const c0 = '#' + Number(p.theme_colors[0]).toString(16).padStart(6, '0');
+          const c1 = '#' + Number(p.theme_colors[1]).toString(16).padStart(6, '0');
+          popOuter.style.background = `linear-gradient(145deg, ${c0}, ${c1})`;
+          if (cardTint) cardTint.style.background = `linear-gradient(180deg, ${c0}33 0%, ${c1}22 100%)`;
+        } else {
+          popOuter.style.background = 'linear-gradient(145deg, rgba(31,202,173,0.65), rgba(88,101,242,0.55))';
+          if (cardTint) cardTint.style.background = '';
+        }
+      }
+      if (cBadges) {
+        const bList = Array.isArray(p.badges) ? p.badges : [];
+        if (bList.length) {
+          cBadges.innerHTML = bList.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description || '')}" class="w-4 h-4 object-contain" loading="lazy" />`).join('');
+          cBadges.classList.remove('hidden');
+          cBadges.classList.add('inline-flex');
+        } else {
+          cBadges.classList.add('hidden');
+          cBadges.classList.remove('inline-flex');
+        }
+      }
       const effData = p.profile_effect_data;
       if (cEff) {
         const effUrl = effData ? (effData.loop || effData.intro || effData.reduced || '') : '';
@@ -6583,7 +6617,13 @@ beyond the veil, control returns</textarea>
           ? `<div class="flex flex-wrap gap-1 mt-1.5">${m.reactions.map(r => `<button data-msg-id="${escapeHtmlAi(m.id)}" data-emoji="${escapeHtmlAi(r.key || r.emoji)}" data-me="${r.me ? '1' : '0'}" onclick="reactInboxMessage(this.dataset.msgId, this.dataset.emoji, this.dataset.me==='1')" class="px-1.5 py-0.5 rounded text-[10.5px] border ${r.me ? 'bg-teal/15 border-teal/40 text-teal' : 'bg-obsidian border-hairline text-zinc-300 hover:border-zinc-500'}">${escapeHtmlAi(r.emoji)} ${r.count}</button>`).join('')}</div>`
           : '';
         const stkHtml = (m.sticker_items || []).length
-          ? `<div class="flex flex-wrap gap-2 mt-1.5">${m.sticker_items.map(s => `<div class="inline-flex items-center justify-center"><img src="${s.url}" title="${escapeHtmlAi(s.name)}" class="w-28 h-28 object-contain rounded-xl bg-white/[0.03]" loading="lazy" onerror="this.onerror=null; this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200\\'><span>✨</span><span>${escapeHtmlAi(s.name || 'Sticker')}</span></div>';" /></div>`).join('')}</div>`
+          ? `<div class="flex flex-wrap gap-2 mt-1.5">${m.sticker_items.map(s => {
+              const isLottie = Boolean(s.is_lottie || Number(s.format_type) === 3);
+              if (isLottie) {
+                return `<div class="dc-lottie-sticker w-32 h-32 rounded-xl overflow-hidden flex items-center justify-center bg-white/[0.02]" data-sticker-id="${escapeHtmlAi(s.id)}" data-sticker-name="${escapeHtmlAi(s.name || 'Sticker')}"></div>`;
+              }
+              return `<div class="inline-flex items-center justify-center"><img src="${s.url}" title="${escapeHtmlAi(s.name)}" class="w-28 h-28 object-contain rounded-xl bg-white/[0.03]" loading="lazy" onerror="this.onerror=null; this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200\\'><span>✨</span><span>${escapeHtmlAi(s.name || 'Sticker')}</span></div>';" /></div>`;
+            }).join('')}</div>`
           : '';
         const pollHtml = m.poll
           ? `<div class="mt-2 p-3 rounded-xl bg-obsidian/90 border border-white/10 max-w-sm space-y-2">
@@ -6661,8 +6701,50 @@ beyond the veil, control returns</textarea>
         detailEl.innerHTML = welcomeHtml + html;
       }
       renderInboxMembersPanel(state.activeInboxMessages || msgs);
+      hydrateLottieStickers(detailEl);
       refreshIcons();
       detailEl.scrollTop = detailEl.scrollHeight;
+    }
+
+    const lottieJsonCache = new Map();
+    async function hydrateLottieStickers(rootEl, retry = 0) {
+      const scope = rootEl || document;
+      const nodes = Array.from(scope.querySelectorAll('.dc-lottie-sticker:not([data-lottie-done])'));
+      if (!nodes.length) return;
+      if (!window.lottie) {
+        if (retry < 8) setTimeout(() => hydrateLottieStickers(scope, retry + 1), 250);
+        return;
+      }
+      for (const el of nodes) {
+        if (el.dataset.lottieLoading === '1') continue;
+        el.dataset.lottieLoading = '1';
+        const sid = el.dataset.stickerId || '';
+        const sname = el.dataset.stickerName || 'Sticker';
+        if (!sid) continue;
+        try {
+          let animData = lottieJsonCache.get(sid);
+          if (!animData) {
+            const res = await fetch(`/api/discord/sticker_lottie/${encodeURIComponent(sid)}`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            animData = await res.json();
+            if (!animData || typeof animData !== 'object' || !animData.layers) throw new Error('Invalid Lottie');
+            if (lottieJsonCache.size >= 150) lottieJsonCache.delete(lottieJsonCache.keys().next().value);
+            lottieJsonCache.set(sid, animData);
+          }
+          el.innerHTML = '';
+          window.lottie.loadAnimation({
+            container: el,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            animationData: JSON.parse(JSON.stringify(animData)),
+          });
+          el.dataset.lottieDone = '1';
+        } catch (err) {
+          el.dataset.lottieDone = '1';
+          el.outerHTML = `<div class="px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200"><span>✨</span><span>${escapeHtmlAi(sname)}</span></div>`;
+        }
+      }
     }
 
     function _buildUserProfileCardHtml(p, isModal = false) {
@@ -7586,7 +7668,27 @@ beyond the veil, control returns</textarea>
     function toggleInboxStatusPopover(e) {
       if (e) e.stopPropagation();
       const pop = document.getElementById('inbox-status-popover');
-      if (pop) pop.classList.toggle('hidden');
+      if (!pop) return;
+      // Portal out of Col 2 overflow-hidden onto document.body so Nitro card is never clipped
+      if (pop.parentElement !== document.body) {
+        document.body.appendChild(pop);
+      }
+      const willOpen = pop.classList.contains('hidden');
+      pop.classList.toggle('hidden');
+      if (willOpen) {
+        const dock = document.getElementById('inbox-user-dock');
+        if (dock) {
+          const r = dock.getBoundingClientRect();
+          pop.style.left = `${Math.max(12, Math.round(r.left))}px`;
+          pop.style.bottom = `${Math.max(12, Math.round(window.innerHeight - r.top + 8))}px`;
+          pop.style.top = 'auto';
+        }
+        if (!state.myDiscordProfile || (!state.myDiscordProfile.profile_effect_data && !state.myDiscordProfile.theme_colors)) {
+          syncMyDiscordDockProfile();
+        } else {
+          applyMyDockBranding(state.myDiscordProfile);
+        }
+      }
     }
 
     async function setDiscordPresenceStatus(status) {
@@ -7774,19 +7876,23 @@ beyond the veil, control returns</textarea>
             return `
               <div class="space-y-1.5">
                 <div class="text-[10.5px] font-mono uppercase text-zinc-400">${escapeHtmlAi(pk.name)}</div>
-                <div class="grid grid-cols-3 gap-2">${stks.slice(0, 18).map(s => `
+                <div class="grid grid-cols-3 gap-2">${stks.slice(0, 18).map(s => {
+                  const isL = Boolean(s.is_lottie || Number(s.format_type) === 3);
+                  return `
                   <button type="button" data-stk-id="${escapeHtmlAi(s.id)}" data-stk-name="${escapeHtmlAi(s.name)}"
                     onmouseenter="document.getElementById('dc-mp-hover-label').textContent='Sticker: ' + this.dataset.stkName"
                     onclick="sendMediaSticker(this.dataset.stkId)"
                     class="p-2 rounded-xl bg-white/[0.04] hover:bg-white/15 border border-white/10 flex flex-col items-center justify-center">
-                    <img src="${s.url}" alt="${escapeHtmlAi(s.name)}" class="w-16 h-16 object-contain" loading="lazy" />
-                  </button>`).join('')}
+                    ${isL ? `<div class="dc-lottie-sticker w-16 h-16 flex items-center justify-center" data-sticker-id="${escapeHtmlAi(s.id)}" data-sticker-name="${escapeHtmlAi(s.name)}"></div>` : `<img src="${s.url}" alt="${escapeHtmlAi(s.name)}" class="w-16 h-16 object-contain" loading="lazy" />`}
+                  </button>`;
+                }).join('')}
                 </div>
               </div>`;
           }).filter(Boolean).join('');
           body.innerHTML = packSections
             ? `<div class="w-full p-2.5 overflow-y-auto space-y-3">${packSections}</div>`
             : `<div class="w-full flex items-center justify-center text-[12px] text-zinc-400">Không có Sticker khả dụng.</div>`;
+          if (packSections) hydrateLottieStickers(body);
         } catch (e) {
           body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-rose">Lỗi tải Sticker.</div>`;
         }
