@@ -1,9 +1,58 @@
 import json
 import uuid
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 import requests
+from requests.adapters import HTTPAdapter
 from flask import Blueprint, request, jsonify, session
 from werkzeug.security import generate_password_hash
+
+_DISCORD_HTTP = requests.Session()
+_DISCORD_HTTP.mount('https://', HTTPAdapter(pool_connections=16, pool_maxsize=32))
+
+
+def _get_live_presence_map(token: str) -> dict:
+    """Lấy map trạng thái & hoạt động (Game/Spotify/Custom Status) từ Live UserBot nếu đang chạy."""
+    out = {}
+    try:
+        from apps.user_discord.core import runtime
+        bot = runtime.get_live(token) if runtime.is_live(token) else None
+        if not bot or bot.is_closed():
+            return out
+        for g in list(getattr(bot, 'guilds', []) or []):
+            for m in list(getattr(g, 'members', []) or []):
+                mid = str(getattr(m, 'id', '') or '')
+                if not mid:
+                    continue
+                st = str(getattr(m, 'status', 'offline') or 'offline').lower()
+                if st not in ('online', 'idle', 'dnd', 'offline'):
+                    st = 'online'
+                act_text = ''
+                act_type = ''
+                acts = getattr(m, 'activities', None) or []
+                for a in acts:
+                    atype = str(getattr(a, 'type', '') or '').lower()
+                    aname = getattr(a, 'name', '') or ''
+                    if 'custom' in atype:
+                        state_txt = getattr(a, 'state', '') or ''
+                        if state_txt:
+                            act_text = state_txt
+                            act_type = 'custom'
+                    elif 'listening' in atype or (aname and aname.lower() == 'spotify'):
+                        title = getattr(a, 'title', '') or getattr(a, 'details', '') or aname
+                        act_text = f'Spotify: {title}' if title else 'Spotify'
+                        act_type = 'listening'
+                        break
+                    elif aname:
+                        act_text = aname
+                        act_type = 'playing'
+                        break
+                prev = out.get(mid)
+                if not prev or (prev['status'] == 'offline' and st != 'offline') or (not prev['activity'] and act_text):
+                    out[mid] = {'status': st, 'activity': act_text, 'activity_type': act_type}
+    except Exception:
+        pass
+    return out
 
 from core.database import get_db
 from core.discord_guard import discord_guard
@@ -385,7 +434,7 @@ def _snowflake_to_time_str(snowflake_id) -> str:
 @account_bp.route('/api/discord/inbox', methods=['GET'])
 @login_required
 def api_discord_inbox():
-    """Đọc 100% thật danh sách DM, Nhóm chat (Group DM) và Server từ Discord API"""
+    """Đọc 100% thật danh sách DM, Nhóm chat, Servers (đúng thứ tự + Folder) & hoạt động live."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
     token = _resolve_active_token(user_id, account_id)
@@ -396,18 +445,34 @@ def api_discord_inbox():
             'Authorization': token,
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         }
-        res = requests.get('https://discord.com/api/v9/users/@me/channels', headers=headers, timeout=10)
+
+        def _fetch(url):
+            return _DISCORD_HTTP.get(url, headers=headers, timeout=8)
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            f_ch = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me/channels')
+            f_gd = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me/guilds')
+            f_st = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me/settings')
+            res = f_ch.result()
+            g_res = f_gd.result()
+            st_res = f_st.result()
+
         if res.status_code != 200:
             return jsonify({'success': False, 'message': f'Lỗi Discord API ({res.status_code})'}), 400
 
+        live_presences = _get_live_presence_map(token)
         channels = res.json() if isinstance(res.json(), list) else []
-        # Sắp xếp mới nhất lên đầu theo last_message_id (snowflake)
         channels.sort(key=lambda ch: int(ch.get('last_message_id') or 0), reverse=True)
 
         formatted = []
         for ch in channels[:40]:
             ch_type = ch.get('type')  # 1 = DM, 3 = Group DM
             recipients = ch.get('recipients', [])
+            rec_id = ''
+            dec_url = ''
+            nameplate_url = ''
+            clan_tag = ''
+            live_info = {}
             if ch_type == 3:
                 name = ch.get('name') or (', '.join([r.get('global_name') or r.get('username', '') for r in recipients[:3]]) or 'Nhóm Chat')
                 item_type = 'group'
@@ -419,15 +484,32 @@ def api_discord_inbox():
                 avatar = ''
                 if recipients:
                     r0 = recipients[0]
+                    rec_id = str(r0.get('id') or '')
                     av_hash = r0.get('avatar')
-                    avatar = f"https://cdn.discordapp.com/avatars/{r0['id']}/{av_hash}.png?size=64" if av_hash else "https://cdn.discordapp.com/embed/avatars/0.png"
+                    avatar = f"https://cdn.discordapp.com/avatars/{rec_id}/{av_hash}.png?size=64" if (rec_id and av_hash) else "https://cdn.discordapp.com/embed/avatars/0.png"
+                    dec_asset = (r0.get('avatar_decoration_data') or {}).get('asset') or ''
+                    if dec_asset:
+                        dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=96&passthrough=true"
+                    np_asset = ((r0.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+                    if np_asset:
+                        np_asset_clean = str(np_asset).lstrip('/')
+                        nameplate_url = f"https://cdn.discordapp.com/assets/collectibles/{np_asset_clean}static.png"
+                    clan_tag = ((r0.get('primary_guild') or {}).get('tag')) or ''
+                    live_info = live_presences.get(rec_id, {})
 
             last_msg_id = ch.get('last_message_id')
             formatted.append({
                 'id': ch.get('id'),
                 'channel_id': ch.get('id'),
+                'recipient_id': rec_id,
                 'name': name or ('Nhóm' if item_type == 'group' else 'DM'),
                 'avatar': avatar,
+                'decoration': dec_url,
+                'nameplate': nameplate_url,
+                'clan_tag': clan_tag,
+                'status': live_info.get('status', 'offline'),
+                'activity': live_info.get('activity', ''),
+                'activity_type': live_info.get('activity_type', ''),
                 'last_message_id': last_msg_id,
                 'last_time': _snowflake_to_time_str(last_msg_id) if last_msg_id else 'Trống',
                 'type': item_type,
@@ -436,27 +518,56 @@ def api_discord_inbox():
                 'unread': bool(last_msg_id)
             })
 
-        # Lấy thêm danh sách Servers (Guilds) thực tế để phục vụ nút Read All Guilds (như read.py)
+        settings_json = st_res.json() if (st_res and st_res.status_code == 200 and isinstance(st_res.json(), dict)) else {}
+        guild_positions = [str(gid) for gid in (settings_json.get('guild_positions') or [])]
+        raw_folders = settings_json.get('guild_folders') or []
+        guild_folders = []
+        folder_order = []
+        for idx, fl in enumerate(raw_folders):
+            if not isinstance(fl, dict):
+                continue
+            gids = [str(x) for x in (fl.get('guild_ids') or []) if x]
+            folder_order.extend(gids)
+            if fl.get('id') is not None or len(gids) > 1:
+                guild_folders.append({
+                    'id': str(fl.get('id') if fl.get('id') is not None else f'f_{idx}'),
+                    'name': fl.get('name') or 'Folder',
+                    'color': fl.get('color'),
+                    'guild_ids': gids,
+                })
+
+        ref_order = folder_order or guild_positions
+        pos_map = {gid: i for i, gid in enumerate(ref_order)}
+
+        guilds_raw = g_res.json() if (g_res and g_res.status_code == 200 and isinstance(g_res.json(), list)) else []
         guilds_list = []
-        try:
-            g_res = requests.get('https://discord.com/api/v9/users/@me/guilds', headers=headers, timeout=8)
-            if g_res.status_code == 200 and isinstance(g_res.json(), list):
-                for g in g_res.json():
-                    gid = g.get('id')
-                    gicon = g.get('icon')
-                    guilds_list.append({
-                        'id': gid,
-                        'name': g.get('name', 'Server'),
-                        'icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else ''
-                    })
-        except Exception:
-            pass
+        for g in guilds_raw:
+            gid = str(g.get('id') or '')
+            gicon = g.get('icon')
+            guilds_list.append({
+                'id': gid,
+                'name': g.get('name', 'Server'),
+                'icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else ''
+            })
+
+        # Chuẩn Discord: server mới chưa nằm trong guild_positions xếp lên trên (int id giảm dần), rồi tới thứ tự user sắp
+        def _guild_sort_key(item):
+            gid = item['id']
+            if gid in pos_map:
+                return (1, pos_map[gid], 0)
+            try:
+                return (0, 0, -int(gid))
+            except Exception:
+                return (0, 0, 0)
+
+        guilds_list.sort(key=_guild_sort_key)
 
         return jsonify({
             'success': True,
             'channels': formatted,
             'conversations': formatted,
             'guilds': guilds_list,
+            'guild_folders': guild_folders,
             'guilds_count': len(guilds_list)
         })
     except Exception as e:
@@ -620,6 +731,9 @@ def _format_discord_message(m: dict) -> dict:
     av_url = f"https://cdn.discordapp.com/avatars/{a_id}/{a_av}.png?size=64" if (a_id and a_av) else "https://cdn.discordapp.com/embed/avatars/0.png"
     dec_asset = (author.get('avatar_decoration_data') or {}).get('asset') or ''
     dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=96&passthrough=true" if dec_asset else ''
+    np_asset = ((author.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+    np_url = f"https://cdn.discordapp.com/assets/collectibles/{str(np_asset).lstrip('/')}static.png" if np_asset else ''
+    clan_tag = ((author.get('primary_guild') or {}).get('tag')) or ''
 
     attachments = []
     for att in (m.get('attachments') or []):
@@ -676,6 +790,8 @@ def _format_discord_message(m: dict) -> dict:
         'author_id': a_id,
         'author_avatar': av_url,
         'author_decoration': dec_url,
+        'author_nameplate': np_url,
+        'author_clan': clan_tag,
         'author_bot': bool(author.get('bot')),
         'timestamp': m.get('timestamp', ''),
         'edited': bool(m.get('edited_timestamp')),
@@ -701,25 +817,43 @@ def api_discord_guild_channels(guild_id):
             'Authorization': token,
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         }
-        res = requests.get(f'https://discord.com/api/v9/guilds/{guild_id}/channels', headers=headers, timeout=8)
+        res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/channels', headers=headers, timeout=8)
         if res.status_code != 200:
             return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
         raw_chs = res.json() if isinstance(res.json(), list) else []
-        cats = {str(c.get('id')): c.get('name', '') for c in raw_chs if c.get('type') == 4}
+        cats = {}
+        for c in raw_chs:
+            if c.get('type') == 4:
+                cats[str(c.get('id'))] = {
+                    'id': str(c.get('id')),
+                    'name': c.get('name', ''),
+                    'position': int(c.get('position') or 0),
+                }
         chs = []
         for ch in raw_chs:
             ctype = ch.get('type')
             if ctype in (0, 5, 2, 13):  # Text, Announcement, Voice, Stage
+                pid = str(ch.get('parent_id') or '')
+                cinfo = cats.get(pid)
                 chs.append({
                     'id': str(ch.get('id')),
                     'name': ch.get('name', 'channel'),
                     'type': ctype,
                     'is_voice': ctype in (2, 13),
-                    'parent_name': cats.get(str(ch.get('parent_id') or ''), ''),
+                    'parent_id': pid,
+                    'parent_name': cinfo['name'] if cinfo else '',
+                    'parent_position': cinfo['position'] if cinfo else -1,
                     'position': int(ch.get('position') or 0),
                     'last_message_id': ch.get('last_message_id') or '',
                 })
-        chs.sort(key=lambda x: (x['parent_name'], 1 if x['is_voice'] else 0, x['position']))
+        # Sắp xếp chuẩn Discord: không có category lên đầu, rồi theo category.position, text trước voice, rồi channel.position
+        chs.sort(key=lambda x: (
+            0 if not x['parent_id'] else 1,
+            x['parent_position'],
+            x['parent_id'],
+            1 if x['is_voice'] else 0,
+            x['position'],
+        ))
         return jsonify({'success': True, 'channels': chs})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
@@ -747,7 +881,7 @@ def api_discord_channel_messages(channel_id):
             params['before'] = before_id
         elif after_id:
             params['after'] = after_id
-        res = requests.get(f'https://discord.com/api/v9/channels/{channel_id}/messages', headers=headers, params=params, timeout=8)
+        res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/channels/{channel_id}/messages', headers=headers, params=params, timeout=8)
         discord_guard.record_response(token, res.status_code, res.headers, res.text)
         if res.status_code == 200:
             msgs = res.json() if isinstance(res.json(), list) else []
@@ -956,7 +1090,7 @@ def api_discord_profile():
     def _build_available_effects():
         raw = load_effects() or {}
         out = []
-        for k, v in list(raw.items())[:24]:
+        for k, v in raw.items():
             if isinstance(v, dict):
                 out.append({
                     'id': str(k),
@@ -972,7 +1106,7 @@ def api_discord_profile():
         if not token:
             return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
         try:
-            res = requests.get(
+            res = _DISCORD_HTTP.get(
                 'https://discord.com/api/v9/users/@me',
                 headers={**headers_base, 'Authorization': token},
                 timeout=8,
@@ -1128,6 +1262,113 @@ def api_discord_profile():
                     conn.execute('UPDATE discord_accounts SET discord_username = ? WHERE user_id = ? AND token = ?', (disp_name, user_id, token))
                 conn.commit()
         return jsonify({'success': True, 'profile': {'id': uid, 'global_name': disp_name, 'avatar_url': av_url}})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_members/<guild_id>', methods=['GET'])
+@login_required
+def api_discord_guild_members(guild_id):
+    """Lấy danh sách thành viên Server kèm Status & Hoạt động (Game/Spotify) từ Live UserBot."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'members': []})
+    members = []
+    try:
+        from apps.user_discord.core import runtime
+        bot = runtime.get_live(token) if runtime.is_live(token) else None
+        if bot and not bot.is_closed():
+            guild = bot.get_guild(int(guild_id))
+            if guild:
+                pres_map = _get_live_presence_map(token)
+                st_rank = {'online': 0, 'idle': 1, 'dnd': 2, 'offline': 3}
+                raw_m = list(getattr(guild, 'members', []) or [])
+                for m in raw_m:
+                    mid = str(getattr(m, 'id', '') or '')
+                    info = pres_map.get(mid, {'status': 'offline', 'activity': '', 'activity_type': ''})
+                    av = str(m.display_avatar.url) if getattr(m, 'display_avatar', None) else ''
+                    dec = ''
+                    try:
+                        if getattr(m, 'avatar_decoration', None):
+                            dec = str(m.avatar_decoration.url)
+                    except Exception:
+                        pass
+                    members.append({
+                        'id': mid,
+                        'name': getattr(m, 'display_name', '') or getattr(m, 'name', 'User'),
+                        'avatar': av,
+                        'decoration': dec,
+                        'bot': bool(getattr(m, 'bot', False)),
+                        'status': info['status'],
+                        'activity': info['activity'],
+                        'activity_type': info['activity_type'],
+                    })
+                members.sort(key=lambda x: (0 if x['activity'] else 1, st_rank.get(x['status'], 3), x['name'].lower()))
+                members = members[:80]
+    except Exception:
+        pass
+    return jsonify({'success': True, 'members': members})
+
+
+@account_bp.route('/api/discord/create_guild', methods=['POST'])
+@login_required
+def api_discord_create_guild():
+    """Tạo máy chủ Discord mới qua Anti-Ban Guard (hỗ trợ CAPTCHA passthrough nếu Discord yêu cầu)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    name = str(data.get('name') or '').strip()
+    if len(name) < 2 or len(name) > 100:
+        return jsonify({'success': False, 'message': 'Tên Server phải từ 2 đến 100 ký tự'}), 400
+    account_id = data.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    payload = {'name': name}
+    if data.get('icon_data_uri'):
+        payload['icon'] = str(data.get('icon_data_uri'))
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+
+    try:
+        res = _DISCORD_HTTP.post('https://discord.com/api/v9/guilds', headers=headers, json=payload, timeout=10)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        body = res.json() if res.content else {}
+        if res.status_code in (200, 201):
+            gid = str(body.get('id') or '')
+            gicon = body.get('icon')
+            return jsonify({
+                'success': True,
+                'guild': {
+                    'id': gid,
+                    'name': body.get('name', name),
+                    'icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else ''
+                }
+            })
+        if res.status_code == 400 and isinstance(body, dict) and (body.get('captcha_sitekey') or body.get('captcha_key')):
+            return jsonify({
+                'success': False,
+                'captcha_required': True,
+                'captcha_service': body.get('captcha_service') or 'hcaptcha',
+                'captcha_sitekey': body.get('captcha_sitekey') or '',
+                'captcha_rqdata': body.get('captcha_rqdata') or '',
+                'captcha_rqtoken': body.get('captcha_rqtoken') or '',
+                'message': 'Discord yêu cầu xác minh CAPTCHA để tạo Server mới.'
+            }), 400
+        return jsonify({'success': False, 'message': (body.get('message') if isinstance(body, dict) else '') or f'Discord API trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
