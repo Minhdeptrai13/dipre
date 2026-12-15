@@ -3,6 +3,63 @@ import json
 
 EFFECTS_FILE = os.path.join(os.path.dirname(__file__), 'discord_effects_data.json')
 _EFFECTS_CACHE = None
+_LIVE_EFFECTS_CACHE = None
+
+
+def resolve_profile_effect_live(effect_id: str, token: str = None) -> dict:
+    """Resolve effect từ JSON local hoặc nạp trực tiếp từ Discord /user-profile-effects nếu là effect mới."""
+    res = resolve_profile_effect(effect_id)
+    if res or not effect_id:
+        return res
+    global _LIVE_EFFECTS_CACHE
+    eff_id_str = str(effect_id).strip()
+    if _LIVE_EFFECTS_CACHE is None and token:
+        _LIVE_EFFECTS_CACHE = {}
+        try:
+            import requests
+            r = requests.get(
+                'https://discord.com/api/v9/user-profile-effects',
+                headers={
+                    'Authorization': token,
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                },
+                timeout=6,
+            )
+            if r.status_code == 200:
+                body = r.json() or {}
+                configs = body.get('profile_effect_configs') if isinstance(body, dict) else (body if isinstance(body, list) else [])
+                for cfg in (configs or []):
+                    if not isinstance(cfg, dict):
+                        continue
+                    cid = str(cfg.get('id') or '')
+                    sku = str(cfg.get('sku_id') or '')
+                    effs = cfg.get('effects') or []
+                    intro_u = ''
+                    loop_u = ''
+                    for e in effs:
+                        if not isinstance(e, dict):
+                            continue
+                        src = e.get('src') or ''
+                        if src and not intro_u:
+                            intro_u = src
+                        if src and e.get('loop'):
+                            loop_u = src
+                    entry = {
+                        'id': cid or sku,
+                        'title': cfg.get('title') or 'Discord Profile Effect',
+                        'intro': intro_u or loop_u,
+                        'loop': loop_u or intro_u,
+                        'reduced': cfg.get('reduced_motion_src') or intro_u or loop_u,
+                    }
+                    if cid:
+                        _LIVE_EFFECTS_CACHE[cid] = entry
+                    if sku:
+                        _LIVE_EFFECTS_CACHE[sku] = entry
+        except Exception:
+            pass
+    if isinstance(_LIVE_EFFECTS_CACHE, dict) and eff_id_str in _LIVE_EFFECTS_CACHE:
+        return _LIVE_EFFECTS_CACHE[eff_id_str]
+    return None
 
 def load_effects():
     global _EFFECTS_CACHE
