@@ -702,19 +702,21 @@ def api_discord_guild_channels(guild_id):
             return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
         raw_chs = res.json() if isinstance(res.json(), list) else []
         cats = {str(c.get('id')): c.get('name', '') for c in raw_chs if c.get('type') == 4}
-        text_chs = []
+        chs = []
         for ch in raw_chs:
-            if ch.get('type') in (0, 5):  # Text & Announcement channels
-                text_chs.append({
+            ctype = ch.get('type')
+            if ctype in (0, 5, 2, 13):  # Text, Announcement, Voice, Stage
+                chs.append({
                     'id': str(ch.get('id')),
                     'name': ch.get('name', 'channel'),
-                    'type': ch.get('type'),
+                    'type': ctype,
+                    'is_voice': ctype in (2, 13),
                     'parent_name': cats.get(str(ch.get('parent_id') or ''), ''),
                     'position': int(ch.get('position') or 0),
                     'last_message_id': ch.get('last_message_id') or '',
                 })
-        text_chs.sort(key=lambda x: (x['parent_name'], x['position']))
-        return jsonify({'success': True, 'channels': text_chs})
+        chs.sort(key=lambda x: (x['parent_name'], 1 if x['is_voice'] else 0, x['position']))
+        return jsonify({'success': True, 'channels': chs})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
