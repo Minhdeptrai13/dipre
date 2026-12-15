@@ -12,8 +12,16 @@ _DISCORD_HTTP.mount('https://', HTTPAdapter(pool_connections=16, pool_maxsize=32
 
 
 def _get_live_presence_map(token: str) -> dict:
-    """Lấy map trạng thái & hoạt động (Game/Spotify/Custom Status) từ Live UserBot nếu đang chạy."""
+    """Lấy map trạng thái & hoạt động (Game/Spotify/Custom Status) từ Gateway siêu nhẹ + Live UserBot."""
     out = {}
+    try:
+        from modules.account import gateway_presence
+        gateway_presence.ensure_gateway(token)
+        gw_map = gateway_presence.get_presence_map(token)
+        if gw_map:
+            out.update(gw_map)
+    except Exception:
+        pass
     try:
         from apps.user_discord.core import runtime
         bot = runtime.get_live(token) if runtime.is_live(token) else None
@@ -27,8 +35,10 @@ def _get_live_presence_map(token: str) -> dict:
                 st = str(getattr(m, 'status', 'offline') or 'offline').lower()
                 if st not in ('online', 'idle', 'dnd', 'offline'):
                     st = 'online'
+                mobile = bool(getattr(m, 'is_on_mobile', lambda: False)()) if callable(getattr(m, 'is_on_mobile', None)) else False
                 act_text = ''
                 act_type = ''
+                act_emoji = ''
                 acts = getattr(m, 'activities', None) or []
                 for a in acts:
                     atype = str(getattr(a, 'type', '') or '').lower()
@@ -48,8 +58,8 @@ def _get_live_presence_map(token: str) -> dict:
                         act_type = 'playing'
                         break
                 prev = out.get(mid)
-                if not prev or (prev['status'] == 'offline' and st != 'offline') or (not prev['activity'] and act_text):
-                    out[mid] = {'status': st, 'activity': act_text, 'activity_type': act_type}
+                if not prev or (prev.get('status') == 'offline' and st != 'offline') or (not prev.get('activity') and act_text):
+                    out[mid] = {'status': st, 'mobile': mobile, 'activity': act_text, 'activity_type': act_type, 'activity_emoji': act_emoji}
     except Exception:
         pass
     return out
@@ -475,6 +485,9 @@ def api_discord_inbox():
             nameplate_url = ''
             nameplate_video = ''
             clan_tag = ''
+            clan_badge_url = ''
+            is_bot = False
+            is_system = False
             live_info = {}
             if ch_type == 3:
                 name = ch.get('name') or (', '.join([r.get('global_name') or r.get('username', '') for r in recipients[:3]]) or 'Nhóm Chat')
@@ -488,6 +501,8 @@ def api_discord_inbox():
                 if recipients:
                     r0 = recipients[0]
                     rec_id = str(r0.get('id') or '')
+                    is_bot = bool(r0.get('bot'))
+                    is_system = bool(r0.get('system'))
                     av_hash = r0.get('avatar')
                     avatar = f"https://cdn.discordapp.com/avatars/{rec_id}/{av_hash}.png?size=64" if (rec_id and av_hash) else "https://cdn.discordapp.com/embed/avatars/0.png"
                     dec_asset = (r0.get('avatar_decoration_data') or {}).get('asset') or ''
@@ -498,7 +513,12 @@ def api_discord_inbox():
                         np_asset_clean = str(np_asset).lstrip('/')
                         nameplate_url = f"https://cdn.discordapp.com/assets/collectibles/{np_asset_clean}static.png"
                         nameplate_video = f"https://cdn.discordapp.com/assets/collectibles/{np_asset_clean}asset.webm"
-                    clan_tag = ((r0.get('primary_guild') or {}).get('tag')) or ''
+                    pg_obj = r0.get('primary_guild') or {}
+                    clan_tag = pg_obj.get('tag') or ''
+                    c_gid = pg_obj.get('identity_guild_id') or ''
+                    c_badge = pg_obj.get('badge') or ''
+                    if c_gid and c_badge:
+                        clan_badge_url = f"https://cdn.discordapp.com/clan-badges/{c_gid}/{c_badge}.png?size=16"
                     live_info = live_presences.get(rec_id, {})
 
             last_msg_id = ch.get('last_message_id')
@@ -512,9 +532,14 @@ def api_discord_inbox():
                 'nameplate': nameplate_url,
                 'nameplate_video': nameplate_video,
                 'clan_tag': clan_tag,
+                'clan_badge_url': clan_badge_url,
+                'bot': is_bot,
+                'system': is_system,
                 'status': live_info.get('status', 'offline'),
+                'mobile': bool(live_info.get('mobile')),
                 'activity': live_info.get('activity', ''),
                 'activity_type': live_info.get('activity_type', ''),
+                'activity_emoji': live_info.get('activity_emoji', ''),
                 'last_message_id': last_msg_id,
                 'last_time': _snowflake_to_time_str(last_msg_id) if last_msg_id else 'Trống',
                 'type': item_type,
@@ -817,15 +842,56 @@ def _format_discord_message(m: dict) -> dict:
             })
 
     embeds = []
-    for emb in (m.get('embeds') or [])[:4]:
+    for emb in (m.get('embeds') or [])[:6]:
         if isinstance(emb, dict):
-            img_obj = emb.get('image') or emb.get('thumbnail') or {}
+            img_obj = emb.get('image') or {}
+            th_obj = emb.get('thumbnail') or {}
+            raw_color = emb.get('color')
+            hex_color = f"#{int(raw_color):06x}" if isinstance(raw_color, int) and raw_color >= 0 else ''
+            auth_obj = emb.get('author') or {}
+            foot_obj = emb.get('footer') or {}
             embeds.append({
                 'title': emb.get('title') or '',
-                'description': (emb.get('description') or '')[:400],
+                'description': (emb.get('description') or '')[:1800],
                 'url': emb.get('url') or '',
-                'image': img_obj.get('url') or '',
+                'color': hex_color,
+                'author': {'name': auth_obj.get('name') or '', 'icon_url': auth_obj.get('icon_url') or ''} if auth_obj.get('name') else None,
+                'footer': {'text': foot_obj.get('text') or '', 'icon_url': foot_obj.get('icon_url') or ''} if foot_obj.get('text') else None,
+                'fields': [{'name': f.get('name') or '', 'value': f.get('value') or '', 'inline': bool(f.get('inline'))} for f in (emb.get('fields') or [])[:8] if isinstance(f, dict)],
+                'thumbnail': th_obj.get('url') or '',
+                'image': img_obj.get('url') or th_obj.get('url') or '',
             })
+
+    components = []
+    for row in (m.get('components') or [])[:5]:
+        if not isinstance(row, dict):
+            continue
+        row_items = []
+        for c in (row.get('components') or []):
+            if not isinstance(c, dict):
+                continue
+            ctype = c.get('type')
+            if ctype == 2:
+                em = c.get('emoji') or {}
+                em_name = em.get('name') or ''
+                em_id = em.get('id') or ''
+                row_items.append({
+                    'type': 2,
+                    'style': int(c.get('style') or 2),
+                    'label': c.get('label') or '',
+                    'custom_id': c.get('custom_id') or '',
+                    'url': c.get('url') or '',
+                    'disabled': bool(c.get('disabled')),
+                    'emoji': em_name,
+                    'emoji_url': f"https://cdn.discordapp.com/emojis/{em_id}.{'gif' if em.get('animated') else 'png'}?size=32" if em_id else '',
+                })
+        if row_items:
+            components.append(row_items)
+
+    pg_auth = author.get('primary_guild') or {}
+    c_gid = pg_auth.get('identity_guild_id') or ''
+    c_badge = pg_auth.get('badge') or ''
+    clan_badge_url = f"https://cdn.discordapp.com/clan-badges/{c_gid}/{c_badge}.png?size=16" if (c_gid and c_badge) else ''
 
     ref_msg = None
     ref = m.get('referenced_message')
@@ -862,11 +928,15 @@ def _format_discord_message(m: dict) -> dict:
         'author_nameplate': np_url,
         'author_nameplate_video': np_video,
         'author_clan': clan_tag,
+        'author_clan_badge': clan_badge_url,
         'author_bot': bool(author.get('bot')),
+        'author_system': bool(author.get('system')),
+        'application_id': str(m.get('application_id') or a_id or ''),
         'timestamp': m.get('timestamp', ''),
         'edited': bool(m.get('edited_timestamp')),
         'attachments': attachments,
         'embeds': embeds,
+        'components': components,
         'sticker_items': sticker_items,
         'poll': poll_obj,
         'referenced_message': ref_msg,
@@ -958,7 +1028,13 @@ def api_discord_channel_messages(channel_id):
         if res.status_code == 200:
             msgs = res.json() if isinstance(res.json(), list) else []
             formatted = [_format_discord_message(m) for m in reversed(msgs)]
-            return jsonify({'success': True, 'messages': formatted})
+            typers = []
+            try:
+                from modules.account import gateway_presence
+                typers = gateway_presence.get_typers(token, channel_id)
+            except Exception:
+                pass
+            return jsonify({'success': True, 'messages': formatted, 'typers': typers})
         return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
@@ -1678,6 +1754,129 @@ def api_discord_emojis():
         except Exception:
             pass
     return jsonify({'success': True, 'emojis': emojis})
+
+
+@account_bp.route('/api/discord/interact', methods=['POST'])
+@login_required
+def api_discord_component_interact():
+    """Kích hoạt Button/Component Interaction trên tin nhắn Bot Discord thật."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    message_id = str(data.get('message_id') or '').strip()
+    custom_id = str(data.get('custom_id') or '').strip()
+    application_id = str(data.get('application_id') or '').strip()
+    guild_id = str(data.get('guild_id') or '').strip() or None
+    account_id = data.get('account_id')
+    if not channel_id or not message_id or not custom_id:
+        return jsonify({'success': False, 'message': 'Thiếu channel_id, message_id hoặc custom_id'}), 400
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='interact')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason}), 429
+
+    sess_id = uuid.uuid4().hex
+    try:
+        from modules.account import gateway_presence
+        gateway_presence.ensure_gateway(token)
+        gw_sid = gateway_presence.get_session_id(token)
+        if gw_sid:
+            sess_id = gw_sid
+    except Exception:
+        pass
+
+    payload = {
+        'type': 3,
+        'nonce': str(int(uuid.uuid4().int % (10 ** 18))),
+        'guild_id': guild_id,
+        'channel_id': channel_id,
+        'message_id': message_id,
+        'application_id': application_id or message_id,
+        'session_id': sess_id,
+        'data': {
+            'component_type': 2,
+            'custom_id': custom_id,
+        }
+    }
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        res = _DISCORD_HTTP.post('https://discord.com/api/v9/interactions', headers=headers, json=payload, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 204):
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'message': f'Interaction trả về {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/soundboard', methods=['POST'])
+@login_required
+def api_discord_soundboard():
+    """Phát hiệu ứng Soundboard vào phòng Voice hiện tại."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    sound_id = str(data.get('sound_id') or '').strip()
+    source_guild_id = data.get('source_guild_id')
+    account_id = data.get('account_id')
+    if not channel_id or not sound_id:
+        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc sound_id'}), 400
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    payload = {'sound_id': sound_id}
+    if source_guild_id:
+        payload['source_guild_id'] = str(source_guild_id)
+    try:
+        res = _DISCORD_HTTP.post(f'https://discord.com/api/v9/channels/{channel_id}/send-soundboard-sound', headers=headers, json=payload, timeout=6)
+        return jsonify({'success': res.status_code in (200, 204), 'status_code': res.status_code})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/voice_activity', methods=['POST'])
+@login_required
+def api_discord_voice_activity():
+    """Tạo Invite Hoạt động / Trò chơi Discord trong phòng Voice."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    application_id = str(data.get('application_id') or '').strip()
+    account_id = data.get('account_id')
+    if not channel_id or not application_id:
+        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc application_id'}), 400
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        res = _DISCORD_HTTP.post(
+            f'https://discord.com/api/v9/channels/{channel_id}/invites',
+            headers=headers,
+            json={'max_age': 3600, 'max_uses': 0, 'target_application_id': application_id, 'target_type': 2, 'temporary': False},
+            timeout=6,
+        )
+        body = res.json() if res.content else {}
+        if res.status_code in (200, 201) and body.get('code'):
+            return jsonify({'success': True, 'invite_url': f"https://discord.gg/{body['code']}", 'code': body['code']})
+        return jsonify({'success': False, 'message': body.get('message') or f'Discord API {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
 
 
 @account_bp.route('/api/dashboard/stats', methods=['GET'])

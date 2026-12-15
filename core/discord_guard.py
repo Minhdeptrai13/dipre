@@ -91,14 +91,14 @@ class DiscordAntiBanGuard:
             return True, '', 0.0
 
     def wait_if_needed(self, token: str, action: str = 'write') -> Tuple[bool, str]:
-        """Tự động sleep giãn cách nếu an toàn, hoặc trả False nếu đang bị Circuit Breaker khóa."""
+        """Kiểm tra Anti-Ban Guard: không chèn sleep giả tạo vào thao tác người dùng; chỉ giữ jitter cho batch loop."""
         allowed, reason, wait_s = self.can_call(token, action=action)
         if allowed:
-            if self.enabled:
-                time.sleep(random.uniform(0.18, 0.65))
+            if self.enabled and action in ('ack', 'redeem', 'bulk'):
+                time.sleep(random.uniform(0.18, 0.45))
             return True, ''
-        if wait_s <= 2.5 and 'Chạm ngưỡng' not in reason and 'nghỉ bảo vệ' not in reason:
-            time.sleep(wait_s + random.uniform(0.1, 0.35))
+        if wait_s <= 1.2 and 'Chạm ngưỡng' not in reason and 'nghỉ bảo vệ' not in reason:
+            time.sleep(wait_s + 0.05)
             allowed2, reason2, _ = self.can_call(token, action=action)
             return allowed2, reason2
         return False, reason

@@ -476,12 +476,39 @@ def api_voice_members(guild_id, channel_id):
                         })
             except Exception:
                 pass
+        if not members:
+            try:
+                from modules.account import gateway_presence
+                gateway_presence.ensure_gateway(token)
+                gw_vs = gateway_presence.get_voice_states(token, channel_id)
+                if gw_vs:
+                    for item in gw_vs:
+                        members.append({
+                            'id': item['id'],
+                            'name': item['name'],
+                            'avatar': item['avatar'],
+                            'decoration': item['decoration'],
+                            'muted': item.get('mute', False),
+                            'deafened': item.get('deaf', False),
+                        })
+            except Exception:
+                pass
     if not members and voice_worker.is_running and str(voice_worker.channel_id) == str(channel_id):
+        my_av = ''
+        my_dec = ''
+        try:
+            with get_db() as conn:
+                row = conn.execute('SELECT discord_avatar, avatar_decoration FROM users WHERE id = ?', (user_id,)).fetchone()
+                if row:
+                    my_av = row['discord_avatar'] or ''
+                    my_dec = row['avatar_decoration'] or ''
+        except Exception:
+            pass
         members.append({
             'id': 'self',
             'name': acc_name or 'Bạn',
-            'avatar': '',
-            'decoration': '',
+            'avatar': my_av,
+            'decoration': my_dec,
             'muted': bool(voice_worker.self_mute),
             'deafened': bool(voice_worker.self_deaf),
         })
