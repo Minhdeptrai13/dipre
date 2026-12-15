@@ -2269,14 +2269,14 @@ beyond the veil, control returns</textarea>
           <div id="vault-add-form" class="hidden p-3.5 rounded-xl bg-obsidian border border-hairline space-y-3 shrink-0">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="relative">
-                <input id="vault-new-token" type="password" placeholder="Dán Discord User Token..."
+                <input id="vault-new-token" type="password" autocomplete="new-password" placeholder="Dán Discord User Token..."
                   class="studio-input w-full h-9 pl-3 pr-9 rounded-lg font-mono text-[12px]" />
                 <button onclick="toggleTokenMask('vault-new-token')"
                   class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
                   <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
-              <input id="vault-new-label" type="text" placeholder="Tên hiển thị (vd: minh_alt02)"
+              <input id="vault-new-label" type="text" autocomplete="off" placeholder="Tên hiển thị (vd: minh_alt02)"
                 class="studio-input w-full h-9 px-3 rounded-lg text-[12.5px]" />
             </div>
             <div class="flex justify-end gap-2">
@@ -2622,7 +2622,7 @@ beyond the veil, control returns</textarea>
                   </div>
                   <div id="voice-split-chat-msgs" class="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto text-[12px]"></div>
                   <div class="p-2 border-t border-white/10 flex items-center gap-1.5">
-                    <input id="voice-split-chat-input" type="text" onkeydown="if(event.key==='Enter') sendVoiceSplitChatMsg()"
+                    <input id="voice-split-chat-input" type="text" autocomplete="off" onkeydown="if(event.key==='Enter') sendVoiceSplitChatMsg()"
                       placeholder="Nhắn vào kênh thoại..." class="flex-1 bg-black/35 border border-white/10 rounded-lg px-2.5 h-8 text-[12px] text-white focus:outline-none" />
                     <button type="button" onclick="sendVoiceSplitChatMsg()" class="h-8 px-2.5 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white text-[11.5px] font-semibold">Gửi</button>
                   </div>
@@ -2810,7 +2810,7 @@ beyond the veil, control returns</textarea>
                     class="h-8 w-8 rounded-full hover:bg-white/10 flex items-center justify-center text-muted hover:text-ink shrink-0 transition-colors">
                     <i data-lucide="plus" class="w-5 h-5"></i>
                   </button>
-                  <input id="inbox-reply-input" type="text" onkeydown="if(event.key==='Enter') sendInboxReply()"
+                  <input id="inbox-reply-input" type="text" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();sendInboxReply()}"
                     placeholder="Nhắn tin vào kênh..."
                     class="flex-1 min-w-0 bg-transparent text-[13.5px] text-ink placeholder-zinc-400 focus:outline-none h-9 px-1" />
                   <button id="inbox-ai-btn" onclick="runInboxAiAssist()" title="Ask DIPRE AI Gợi ý"
@@ -3050,7 +3050,7 @@ beyond the veil, control returns</textarea>
         <div class="p-3.5 rounded-lg bg-obsidian border border-hairline space-y-2.5">
           <div class="text-[11.5px] font-mono uppercase text-muted">Nạp Token Trực Tiếp</div>
           <div class="relative">
-            <input id="drawer-token-input" type="password" placeholder="MTAxOT... (Lưu cục bộ trên phiên)"
+            <input id="drawer-token-input" type="password" autocomplete="new-password" placeholder="MTAxOT... (Lưu cục bộ trên phiên)"
               class="studio-input w-full h-9 pl-3 pr-9 rounded-md font-mono text-[12px]" />
             <button onclick="toggleTokenMask('drawer-token-input')"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
@@ -3058,7 +3058,7 @@ beyond the veil, control returns</textarea>
             </button>
           </div>
           <div class="flex gap-2">
-            <input id="drawer-label-input" type="text" placeholder="Tên gợi nhớ (tùy chọn)"
+            <input id="drawer-label-input" type="text" autocomplete="off" placeholder="Tên gợi nhớ (tùy chọn)"
               class="studio-input flex-1 h-9 px-3 rounded-md text-[12.5px]" />
             <button onclick="addAccountFromDrawer()"
               class="btn-primary h-9 px-3.5 rounded-md text-[12px] font-semibold shrink-0">Kết Nối</button>
@@ -6718,6 +6718,32 @@ beyond the veil, control returns</textarea>
     }
 
     let _discordEventSource = null;
+    function upsertActiveInboxMessage(msg, pendingId = '') {
+      if (!msg || !msg.id) return;
+      const list = state.activeInboxMessages || [];
+      const messageId = String(msg.id);
+      const existingCount = list.filter(item => String(item.id) === messageId).length;
+      const pending = list.find(item => {
+        if (!String(item.id).startsWith('tmp_') || !item.pending) return false;
+        if (pendingId) return String(item.id) === String(pendingId);
+        const sameAuthor = !item.author_id || !msg.author_id || String(item.author_id) === String(msg.author_id);
+        return sameAuthor && item.content === msg.content;
+      });
+      if (existingCount === 1 && !pending) return;
+
+      const updated = list.filter(item =>
+        String(item.id) !== messageId && (!pending || String(item.id) !== String(pending.id))
+      );
+      updated.push(msg);
+      state.activeInboxMessages = updated.slice(-120);
+      _lruSet(channelMsgCache, String(state.activeInboxId), state.activeInboxMessages, CACHE_MAX_CH);
+      if (pending || existingCount > 1) {
+        renderInboxMessages(state.activeInboxMessages, false);
+      } else {
+        renderInboxMessages([msg], true);
+      }
+    }
+
     function initDiscordRealtimeStream() {
       if (!location.protocol.startsWith('http') || !window.EventSource) return;
       if (_discordEventSource) return;
@@ -6732,10 +6758,9 @@ beyond the veil, control returns</textarea>
           if (!msg || !msg.id) return;
           if (String(msg.channel_id || '') === String(state.activeInboxId || '') || msg.ephemeral) {
             const list = state.activeInboxMessages || [];
-            if (!list.some(x => String(x.id) === String(msg.id))) {
-              const withoutTmp = list.filter(x => !(String(x.id).startsWith('tmp_') && x.content === msg.content));
-              state.activeInboxMessages = [...withoutTmp, msg].slice(-120);
-              renderInboxMessages([msg], true);
+            if (!list.some(x => String(x.id) === String(msg.id)) ||
+                list.some(x => String(x.id).startsWith('tmp_') && x.pending && x.content === msg.content)) {
+              upsertActiveInboxMessage(msg);
               const sp = document.getElementById('voice-split-chat-pane');
               if (sp && !sp.classList.contains('hidden')) renderVoiceSplitChatMsgs();
             }
@@ -7340,7 +7365,7 @@ beyond the veil, control returns</textarea>
               ${(merged.mutual_guilds_count || merged.mutual_friends_count) ? `<div class="mt-2 text-[11px] text-zinc-300">${merged.mutual_friends_count || 0} Bạn Chung • ${merged.mutual_guilds_count || 0} Máy Chủ Chung</div>` : ''}
               ${rolesHtml}
               <div class="mt-2.5 flex items-center gap-1.5">
-                <input type="text" placeholder="Tin nhắn @${escapeHtmlAi(merged.global_name || merged.name)}" onkeydown="if(event.key==='Enter') sendQuickMiniDm('${escapeHtmlAi(merged.id)}', this)" class="flex-1 h-8 px-2.5 rounded-lg bg-[#1E1F22] border border-white/10 text-[11.5px] text-white placeholder-zinc-400 focus:outline-none" />
+                <input type="text" autocomplete="off" placeholder="Tin nhắn @${escapeHtmlAi(merged.global_name || merged.name)}" onkeydown="if(event.key==='Enter') sendQuickMiniDm('${escapeHtmlAi(merged.id)}', this)" class="flex-1 h-8 px-2.5 rounded-lg bg-[#1E1F22] border border-white/10 text-[11.5px] text-white placeholder-zinc-400 focus:outline-none" />
                 <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" class="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white shrink-0">Hồ sơ đầy đủ</button>
               </div>
             </div>
@@ -9333,9 +9358,7 @@ beyond the veil, control returns</textarea>
           const existing = new Set(msgs.map(x => String(x.id)));
           const fresh = mergedIncoming.filter(x => !existing.has(String(x.id)));
           if (fresh.length) {
-            state.activeInboxMessages = [...msgs, ...fresh].slice(-120);
-            _lruSet(channelMsgCache, String(state.activeInboxId), state.activeInboxMessages, CACHE_MAX_CH);
-            renderInboxMessages(fresh, true);
+            fresh.forEach(msg => upsertActiveInboxMessage(msg));
             const sp = document.getElementById('voice-split-chat-pane');
             if (sp && !sp.classList.contains('hidden')) renderVoiceSplitChatMsgs();
           }
@@ -9591,17 +9614,7 @@ beyond the veil, control returns</textarea>
         if (data && data.success) {
           clearInboxFile();
           if (data.data && String(state.activeInboxId) === String(activeId)) {
-            const list = (state.activeInboxMessages || []).filter(x => String(x.id) !== tmpId);
-            list.push(data.data);
-            state.activeInboxMessages = list.slice(-120);
-            _lruSet(channelMsgCache, String(activeId), state.activeInboxMessages, CACHE_MAX_CH);
-            const tmpEl = document.querySelector(`[data-msg-id="${tmpId}"]`);
-            if (tmpEl) {
-              tmpEl.dataset.msgId = data.data.id;
-              tmpEl.classList.remove('opacity-65');
-            } else {
-              renderInboxMessages(state.activeInboxMessages, false);
-            }
+            upsertActiveInboxMessage(data.data, tmpId);
           }
         } else {
           state.activeInboxMessages = (state.activeInboxMessages || []).filter(x => String(x.id) !== tmpId);
