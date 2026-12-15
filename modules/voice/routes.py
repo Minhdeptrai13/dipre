@@ -19,27 +19,34 @@ def _resolve_voice_token(user_id: int, account_id=None):
         cursor = conn.cursor()
         token = ''
         acc_name = ''
+        acc_avatar = ''
+        resolved_key = 'main'
         if account_id and str(account_id) != 'main':
-            cursor.execute('SELECT token, discord_username FROM discord_accounts WHERE id = ? AND user_id = ?', (account_id, user_id))
+            cursor.execute('SELECT id, token, discord_username, discord_avatar FROM discord_accounts WHERE id = ? AND user_id = ?', (account_id, user_id))
             r = cursor.fetchone()
             if r:
                 token = r['token']
                 acc_name = r['discord_username'] or f'Sub-{account_id}'
+                acc_avatar = r['discord_avatar'] or ''
+                resolved_key = str(r['id'])
         if not token:
-            cursor.execute('SELECT token, discord_username FROM discord_accounts WHERE user_id = ? AND is_active = 1 LIMIT 1', (user_id,))
+            cursor.execute('SELECT id, token, discord_username, discord_avatar FROM discord_accounts WHERE user_id = ? AND is_active = 1 LIMIT 1', (user_id,))
             acc_r = cursor.fetchone()
             if acc_r and acc_r['token']:
                 token = acc_r['token']
                 acc_name = acc_r['discord_username'] or 'Main'
+                acc_avatar = acc_r['discord_avatar'] or ''
+                resolved_key = str(acc_r['id'])
         if not token:
-            cursor.execute('SELECT discord_token, discord_username FROM users WHERE id = ?', (user_id,))
+            cursor.execute('SELECT discord_token, discord_username, discord_avatar FROM users WHERE id = ?', (user_id,))
             row = cursor.fetchone()
             if row:
                 token = row['discord_token'] or ''
                 acc_name = row['discord_username'] or session.get('username', 'Main')
+                acc_avatar = row['discord_avatar'] or ''
             if not token:
                 token = session.get('discord_token', '')
-    return token, acc_name
+    return token, acc_name, acc_avatar, resolved_key
 
 
 def _parse_voice_targets(guild_raw: str, channel_raw: str):
@@ -118,7 +125,11 @@ class VoiceAFKWorker:
         self._run_id = 0
         self._lock = threading.Lock()
         self._used_live_bot = False
+        self._used_gw_fast = False
         self._join_event = None
+        self.account_id = ''
+        self.account_name = ''
+        self.account_avatar = ''
 
     def _get_live_userbot(self, token: str):
         try:
@@ -149,7 +160,22 @@ class VoiceAFKWorker:
             self._used_live_bot = False
             self._join_event = join_ev
 
-        # Nếu UserBot đang chạy sẵn trên token này -> dùng luôn WebSocket live của nó để vào Voice tức thì!
+        # 0) Fast-path <80ms nếu Gateway Presence đã kết nối sẵn cho token này
+        try:
+            from modules.account import gateway_presence
+            if gateway_presence.get_session_id(self.token):
+                gw_ok = gateway_presence.send_voice_state(self.token, self.guild_id, self.channel_id, self.self_mute, self.self_deaf)
+                if gw_ok:
+                    with self._lock:
+                        self._used_gw_fast = True
+                        self.confirmed = True
+                    join_ev.set()
+                    log_event(f'Treo Voice 24/7 (Gateway Fast): Đã vào #{self.channel_name} ({self.guild_name})', 'success')
+                    return True
+        except Exception:
+            pass
+
+        # 1) Nếu UserBot đang chạy sẵn trên token này -> dùng luôn WebSocket live của nó để vào Voice tức thì!
         live_bot = self._get_live_userbot(self.token)
         if live_bot and getattr(live_bot, 'loop', None) and live_bot.loop.is_running() and not live_bot.is_closed():
             try:
@@ -202,7 +228,16 @@ class VoiceAFKWorker:
             client = self.client
             loop = self.loop
             used_live = self._used_live_bot
+            used_gw = getattr(self, '_used_gw_fast', False)
             gid = self.guild_id
+            tok = self.token
+
+        if was_running and used_gw and tok:
+            try:
+                from modules.account import gateway_presence
+                gateway_presence.send_voice_state(tok, gid, None, False, False)
+            except Exception:
+                pass
 
         if was_running and client and loop and loop.is_running():
             try:
@@ -239,6 +274,7 @@ class VoiceAFKWorker:
             self.client = None
             self.loop = None
             self._used_live_bot = False
+            self._used_gw_fast = False
             self.connected_at = 0
 
     def _run_thread(self, run_id: int, join_ev: threading.Event):
@@ -326,7 +362,137 @@ class VoiceAFKWorker:
                 pass
 
 
-voice_worker = VoiceAFKWorker()
+class MultiVoiceManager:
+    """Quản lý treo Voice 24/7 đồng thời cho nhiều tài khoản độc lập trên nhiều phòng khác nhau."""
+
+    def __init__(self):
+        self.workers = {}  # account_key -> VoiceAFKWorker
+        self._lock = threading.Lock()
+        self.last_active_key = ''
+
+    def start(self, account_key: str, token: str, guild_id: str, channel_id: str, self_mute: bool = True, self_deaf: bool = True, channel_name: str = '', guild_name: str = '', account_name: str = '', account_avatar: str = ''):
+        key = str(account_key or 'main')
+        with self._lock:
+            worker = self.workers.get(key)
+            if not worker:
+                worker = VoiceAFKWorker()
+                self.workers[key] = worker
+            worker.account_id = key
+            worker.account_name = account_name or key
+            worker.account_avatar = account_avatar or ''
+            self.last_active_key = key
+        ok = worker.start(token, guild_id, channel_id, self_mute, self_deaf, channel_name=channel_name, guild_name=guild_name)
+        return ok, worker
+
+    def stop(self, account_key=None):
+        with self._lock:
+            if account_key and str(account_key) != 'all':
+                targets = [self.workers.get(str(account_key))]
+            else:
+                targets = list(self.workers.values())
+        for w in targets:
+            if w:
+                try:
+                    w.stop()
+                except Exception:
+                    pass
+
+    def get_sessions(self):
+        with self._lock:
+            items = list(self.workers.items())
+        now = time.time()
+        sessions = []
+        for k, w in items:
+            if w.is_running:
+                sessions.append({
+                    'account_id': w.account_id or k,
+                    'account_name': w.account_name or k,
+                    'account_avatar': w.account_avatar or '',
+                    'guild_id': w.guild_id,
+                    'channel_id': w.channel_id,
+                    'channel_name': w.channel_name,
+                    'guild_name': w.guild_name,
+                    'self_mute': bool(w.self_mute),
+                    'self_deaf': bool(w.self_deaf),
+                    'confirmed': bool(w.confirmed),
+                    'elapsed_seconds': int(now - w.connected_at) if w.connected_at else 0,
+                })
+        return sessions
+
+    def _get_live_userbot(self, token: str):
+        try:
+            from apps.user_discord.core import runtime
+            if runtime.is_live(token):
+                return runtime.get_live(token)
+        except Exception:
+            pass
+        return None
+
+    def _primary(self):
+        with self._lock:
+            if self.last_active_key and self.last_active_key in self.workers:
+                w = self.workers[self.last_active_key]
+                if w.is_running:
+                    return w
+            for w in self.workers.values():
+                if w.is_running:
+                    return w
+            if self.last_active_key and self.last_active_key in self.workers:
+                return self.workers[self.last_active_key]
+            return next(iter(self.workers.values()), None)
+
+    @property
+    def is_running(self):
+        return any(w.is_running for w in list(self.workers.values()))
+
+    @property
+    def confirmed(self):
+        p = self._primary()
+        return bool(p.confirmed) if p else False
+
+    @property
+    def last_error(self):
+        p = self._primary()
+        return (p.last_error or '') if p else ''
+
+    @property
+    def guild_id(self):
+        p = self._primary()
+        return p.guild_id if p else ''
+
+    @property
+    def channel_id(self):
+        p = self._primary()
+        return p.channel_id if p else ''
+
+    @property
+    def channel_name(self):
+        p = self._primary()
+        return p.channel_name if p else ''
+
+    @property
+    def guild_name(self):
+        p = self._primary()
+        return p.guild_name if p else ''
+
+    @property
+    def self_mute(self):
+        p = self._primary()
+        return bool(p.self_mute) if p else True
+
+    @property
+    def self_deaf(self):
+        p = self._primary()
+        return bool(p.self_deaf) if p else True
+
+    @property
+    def connected_at(self):
+        p = self._primary()
+        return p.connected_at if p else 0
+
+
+voice_manager = MultiVoiceManager()
+voice_worker = voice_manager  # Backwards-compatible alias for AI & module registry
 
 
 @voice_bp.route('/api/voice/channels', methods=['GET'])
@@ -335,7 +501,7 @@ def api_voice_channels():
     """Lấy danh sách Server & Phòng Voice thật từ Discord của tài khoản đang chọn"""
     user_id = session.get('user_id')
     account_id = request.args.get('account_id')
-    token, acc_name = _resolve_voice_token(user_id, account_id)
+    token, acc_name, _, _ = _resolve_voice_token(user_id, account_id)
     if not token:
         return jsonify({'success': False, 'message': 'Chưa có token Discord'}), 400
 
@@ -378,68 +544,109 @@ def api_voice_start():
     data = request.get_json() or {}
     guild_raw = data.get('guild_id', '')
     channel_raw = data.get('channel_id', '')
+    account_ids = data.get('account_ids')
     account_id = data.get('account_id')
     self_mute = bool(data.get('self_mute', True))
     self_deaf = bool(data.get('self_deaf', True))
-
-    token, acc_name = _resolve_voice_token(user_id, account_id)
-    if not token or len(token) < 20:
-        return jsonify({'success': False, 'message': 'Chưa có Discord User Token hợp lệ cho tài khoản này!'}), 400
 
     parsed_gid, parsed_cid = _parse_voice_targets(guild_raw, channel_raw)
     if not parsed_cid:
         return jsonify({'success': False, 'message': 'Vui lòng nhập Channel ID hoặc dán link phòng Voice Discord!'}), 400
 
-    # Đọc thông tin thật của phòng Voice từ Discord API để tránh sai ID / nhầm kênh chữ
-    real_gid, ch_name, guild_name, err_msg = _inspect_voice_channel(token, parsed_gid, parsed_cid)
-    if err_msg:
-        return jsonify({'success': False, 'message': err_msg}), 400
+    target_acc_ids = account_ids if isinstance(account_ids, list) and account_ids else [account_id]
+    started = []
+    errors = []
 
-    ok = voice_worker.start(token, real_gid, parsed_cid, self_mute, self_deaf, channel_name=ch_name, guild_name=guild_name)
-    if not ok or voice_worker.last_error:
+    for acc_id in target_acc_ids:
+        token, acc_name, acc_av, resolved_key = _resolve_voice_token(user_id, acc_id)
+        if not token or len(token) < 20:
+            errors.append(f'{acc_name or acc_id}: Chưa có Token hợp lệ')
+            continue
+
+        real_gid, ch_name, guild_name, err_msg = _inspect_voice_channel(token, parsed_gid, parsed_cid)
+        if err_msg:
+            errors.append(f'{acc_name}: {err_msg}')
+            continue
+
+        ok, worker = voice_manager.start(
+            resolved_key, token, real_gid, parsed_cid, self_mute, self_deaf,
+            channel_name=ch_name, guild_name=guild_name, account_name=acc_name, account_avatar=acc_av
+        )
+        if ok and not worker.last_error:
+            started.append({
+                'account_id': resolved_key,
+                'account_name': acc_name,
+                'account_avatar': acc_av,
+                'guild_id': real_gid,
+                'channel_id': parsed_cid,
+                'channel_name': ch_name,
+                'guild_name': guild_name,
+                'confirmed': worker.confirmed,
+            })
+            log_event(f'Tài khoản {acc_name} ĐÃ VÀO phòng Voice #{ch_name} ({guild_name})', 'success')
+        else:
+            errors.append(f'{acc_name}: {worker.last_error or "Gateway từ chối kết nối"}')
+
+    if not started:
         return jsonify({
             'success': False,
-            'message': voice_worker.last_error or 'Không thể kết nối vào phòng Voice trên Discord Gateway!'
+            'message': errors[0] if errors else 'Không thể kết nối vào phòng Voice trên Discord Gateway!',
+            'errors': errors
         }), 400
 
     track_feature_use(user_id, 'voice_afk')
-    log_event(f'Tài khoản {acc_name} ĐÃ VÀO phòng Voice #{ch_name} ({guild_name})', 'success')
+    first = started[0]
+    names = ', '.join(x['account_name'] for x in started)
     return jsonify({
         'success': True,
-        'confirmed': voice_worker.confirmed,
-        'guild_id': real_gid,
-        'channel_id': parsed_cid,
-        'channel_name': ch_name,
-        'guild_name': guild_name,
-        'message': f'Đã vào Treo Voice 24/7 tại #{ch_name} ({guild_name}) cho {acc_name}!',
-        'account_name': acc_name
+        'confirmed': first['confirmed'],
+        'guild_id': first['guild_id'],
+        'channel_id': first['channel_id'],
+        'channel_name': first['channel_name'],
+        'guild_name': first['guild_name'],
+        'message': f'Đã vào Treo Voice 24/7 tại #{first["channel_name"]} ({first["guild_name"]}) cho {names}!',
+        'account_name': names,
+        'started': started,
+        'errors': errors,
+        'sessions': voice_manager.get_sessions()
     })
 
 
 @voice_bp.route('/api/voice/stop', methods=['POST'])
 @login_required
 def api_voice_stop():
-    voice_worker.stop()
-    log_event(f'Tài khoản {session.get("username")} đã ngắt kết nối Treo Voice 24/7', 'info')
-    return jsonify({'success': True, 'message': 'Đã ngắt kết nối Treo Voice khỏi phòng thoại'})
+    data = request.get_json(silent=True) or {}
+    account_id = data.get('account_id')
+    stop_all = bool(data.get('all', False)) or not account_id
+    voice_manager.stop(None if stop_all else str(account_id))
+    log_event(f'Đã ngắt kết nối Treo Voice ({"Tất cả" if stop_all else account_id})', 'info')
+    return jsonify({
+        'success': True,
+        'message': 'Đã ngắt kết nối tất cả Treo Voice' if stop_all else 'Đã ngắt kết nối tài khoản khỏi phòng thoại',
+        'sessions': voice_manager.get_sessions()
+    })
 
 
 @voice_bp.route('/api/voice/status', methods=['GET'])
 @login_required
 def api_voice_status():
-    elapsed = int(time.time() - voice_worker.connected_at) if voice_worker.is_running and voice_worker.connected_at else 0
+    p = voice_manager._primary()
+    elapsed = int(time.time() - p.connected_at) if (p and p.is_running and p.connected_at) else 0
+    sessions = voice_manager.get_sessions()
     return jsonify({
         'success': True,
-        'is_running': voice_worker.is_running,
-        'confirmed': voice_worker.confirmed,
-        'last_error': voice_worker.last_error,
-        'guild_id': voice_worker.guild_id,
-        'channel_id': voice_worker.channel_id,
-        'channel_name': voice_worker.channel_name,
-        'guild_name': voice_worker.guild_name,
-        'self_mute': voice_worker.self_mute,
-        'self_deaf': voice_worker.self_deaf,
-        'elapsed_seconds': elapsed
+        'is_running': bool(sessions),
+        'confirmed': voice_manager.confirmed,
+        'last_error': voice_manager.last_error,
+        'guild_id': p.guild_id if p else '',
+        'channel_id': p.channel_id if p else '',
+        'channel_name': p.channel_name if p else '',
+        'guild_name': p.guild_name if p else '',
+        'self_mute': p.self_mute if p else True,
+        'self_deaf': p.self_deaf if p else True,
+        'elapsed_seconds': elapsed,
+        'active_count': len(sessions),
+        'sessions': sessions
     })
 
 
@@ -449,7 +656,7 @@ def api_voice_members(guild_id, channel_id):
     """Lấy danh sách thành viên đang ở trong phòng Voice (từ Live UserBot hoặc trạng thái hiện tại)."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
-    token, acc_name = _resolve_voice_token(user_id, account_id)
+    token, acc_name, _, _ = _resolve_voice_token(user_id, account_id)
     members = []
     if token:
         live_bot = voice_worker._get_live_userbot(token)
@@ -527,7 +734,7 @@ def api_voice_speak():
     if not audio_file or not channel_id:
         return jsonify({'success': False, 'message': 'Thiếu file âm thanh hoặc channel_id'}), 400
 
-    token, _ = _resolve_voice_token(user_id, account_id)
+    token, _, _, _ = _resolve_voice_token(user_id, account_id)
     live_bot = voice_worker._get_live_userbot(token) if token else None
     if not live_bot or not getattr(live_bot, 'loop', None) or not live_bot.loop.is_running() or not shutil.which('ffmpeg'):
         return jsonify({

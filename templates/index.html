@@ -414,11 +414,15 @@
       --dc-rail: #1E1F22;
       --dc-sidebar: #2B2D31;
       --dc-chat: #313338;
-      --dc-topbar: #2E3035;
+      --dc-topbar: #232428;
       --dc-composer: #383A40;
-      --dc-hover: rgba(255, 255, 255, 0.06);
-      --dc-border: rgba(255, 255, 255, 0.07);
+      --dc-hover: rgba(78, 80, 88, 0.35);
+      --dc-border: rgba(255, 255, 255, 0.08);
     }
+    .dc-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .dc-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .dc-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+    .dc-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
 
     html[data-accent="indigo"] {
       --arc-accent: #818CF8;
@@ -1164,14 +1168,18 @@
 
           <!-- SUB-TAB 1: CUSTOM RPC -->
           <div id="ptab-custom" class="surface-carbon rounded-lg p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-hairline pb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
               <div>
                 <h2 class="font-display text-[15px] font-semibold">Custom Rich Presence</h2>
                 <p class="text-[12px] text-muted">Cấu hình thủ công toàn bộ trường hiển thị trên thẻ hồ sơ.</p>
               </div>
-              <span
-                class="font-mono text-[10.5px] text-teal px-2 py-0.5 rounded bg-teal/10 border border-teal/20">REALTIME
-                SYNC</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="applyRpcQuickPreset('coding')" class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-teal/15 hover:text-teal border border-white/10 transition-colors">💻 Coding</button>
+                <button type="button" onclick="applyRpcQuickPreset('valorant')" class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-rose/15 hover:text-rose border border-white/10 transition-colors">🎯 Valorant</button>
+                <button type="button" onclick="applyRpcQuickPreset('spotify')" class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 border border-white/10 transition-colors">🎵 Chill</button>
+                <button type="button" onclick="applyRpcQuickPreset('afk')" class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-amber/15 hover:text-amber border border-white/10 transition-colors">🌙 AFK</button>
+                <span class="font-mono text-[10.5px] text-teal px-2 py-0.5 rounded bg-teal/10 border border-teal/20">REALTIME SYNC</span>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1622,14 +1630,17 @@ beyond the veil, control returns</textarea>
 
       <!-- Quản Lý Độc Lập Từng Tài Khoản -->
       <div class="surface-carbon rounded-lg overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
+        <div class="px-5 py-3.5 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-display text-[14.5px] font-semibold">Quản Lý Độc Lập Từng Tài Khoản</h2>
             <p class="text-[12px] text-muted">Bật/tắt UserBot và đặt tiền tố lệnh riêng biệt. Trạng thái giữ nguyên sau
               khi F5.</p>
           </div>
-          <button onclick="openTokenDrawer()" class="btn-secondary h-8 px-3 rounded-md text-[12px] font-medium">+ Thêm
-            Tài Khoản</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleAllUserbots(true)" class="h-8 px-2.5 rounded-md text-[11.5px] font-medium bg-teal/15 text-teal border border-teal/30 hover:bg-teal/25 transition-colors">Bật Tất Cả</button>
+            <button type="button" onclick="toggleAllUserbots(false)" class="h-8 px-2.5 rounded-md text-[11.5px] font-medium bg-rose/10 text-rose border border-rose/25 hover:bg-rose/20 transition-colors">Tắt Tất Cả</button>
+            <button onclick="openTokenDrawer()" class="btn-secondary h-8 px-3 rounded-md text-[12px] font-medium">+ Thêm Tài Khoản</button>
+          </div>
         </div>
         <div id="ub-account-table" class="divide-y divide-hairline">
           <!-- Rows rendered by JS -->
@@ -1737,15 +1748,28 @@ beyond the veil, control returns</textarea>
             </div>
           </div>
 
-          <!-- Voice Target Accounts Selection Bar with Real Avatars -->
+          <!-- Voice Target Accounts Selection Bar with Multi-Select -->
           <div class="p-3.5 rounded-md bg-obsidian/60 border border-hairline space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11.5px] font-mono uppercase tracking-wider text-muted">Tài Khoản Áp Dụng Treo
-                Voice</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11.5px] font-mono uppercase tracking-wider text-muted">Tài Khoản Áp Dụng Treo Voice (Đa Tài Khoản)</span>
               <span class="text-[11.5px] font-mono text-teal" id="voice-target-count">1 tài khoản đang chọn</span>
             </div>
             <div id="voice-account-chips" class="flex flex-wrap gap-2 pt-1">
               <!-- Rendered by JS with Discord Avatars -->
+            </div>
+          </div>
+
+          <!-- Active Multi-Account Voice Sessions Tracker -->
+          <div id="voice-active-sessions-wrap" class="p-3.5 rounded-md bg-[#1B1C20] border border-hairline space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal animate-pulse"></span>
+                <span class="text-[11.5px] font-mono uppercase tracking-wider text-ink">Phiên Treo Voice Đang Chạy (<span id="voice-active-count">0</span>)</span>
+              </div>
+              <button type="button" onclick="stopVoiceAfk('all')" class="text-[11px] font-mono text-rose hover:underline">Ngắt Tất Cả</button>
+            </div>
+            <div id="voice-active-sessions-list" class="space-y-1.5 text-[12px] text-muted">
+              Chưa có tài khoản nào đang treo Voice.
             </div>
           </div>
 
@@ -3697,7 +3721,11 @@ beyond the veil, control returns</textarea>
         selfDeaf: true,
         seconds: 0,
         timer: null,
+        targetAccountId: '',
+        targetAccountIds: [],
+        sessions: [],
       },
+      guildMemberGroups: [],
 
       // Auto Quest state
       quest: {
@@ -3957,6 +3985,7 @@ beyond the veil, control returns</textarea>
       syncUserbotStatus();
       syncRpcGatewayStatus();
       syncSniperStatus();
+      refreshDiscordLiteVoiceStatus();
       refreshUserbotLogs();
       setInterval(syncUserbotStatus, 5000);
       setInterval(syncRpcGatewayStatus, 5000);
@@ -4705,6 +4734,53 @@ beyond the veil, control returns</textarea>
       }
     }
 
+    async function toggleAllUserbots(turnOn) {
+      if (!state.accounts.length) {
+        showToast('Chưa có tài khoản nào trong Vault.');
+        return;
+      }
+      const targets = state.accounts.filter(a => Boolean(a.botOn) !== Boolean(turnOn));
+      if (!targets.length) {
+        showToast(turnOn ? 'Tất cả tài khoản đã bật sẵn.' : 'Tất cả tài khoản đã tắt sẵn.');
+        return;
+      }
+      showToast(`Đang ${turnOn ? 'bật' : 'tắt'} ${targets.length} UserBot...`);
+      for (const acc of targets) {
+        const targetId = acc.main ? 'main' : (acc.db_id || acc.id);
+        try {
+          const res = await fetch('/api/userbot/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ account_id: targetId, prefix: acc.prefix !== undefined ? acc.prefix : '' })
+          });
+          const data = await res.json();
+          if (data && data.success) acc.botOn = Boolean(data.is_running);
+        } catch (e) {}
+      }
+      await syncUserbotStatus();
+      await refreshUserbotLogs();
+      showToast(`Đã ${turnOn ? 'bật' : 'tắt'} xong UserBot cho ${targets.length} tài khoản!`);
+    }
+
+    function applyRpcQuickPreset(preset) {
+      const presets = {
+        coding: { name: 'Visual Studio Code', type: 'Playing', details: 'Editing DIPRE Studio v12', state: 'Python + Flask • Workspace', art: 'vscode' },
+        valorant: { name: 'VALORANT', type: 'Competing in', details: 'Competitive • Ascendant III', state: 'In Party (3 of 5)', art: 'dipre' },
+        spotify: { name: 'Spotify Chill Mix', type: 'Listening to', details: 'Lo-fi Beats for Late Night', state: 'Streaming lossless audio', art: 'dipre' },
+        afk: { name: 'AFK Stealth Mode', type: 'Watching', details: 'Idle • Do Not Disturb', state: 'Away from keyboard', art: 'terminal' },
+      };
+      const p = presets[preset];
+      if (!p) return;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('rpc-name', p.name);
+      setVal('rpc-type', p.type);
+      setVal('rpc-details', p.details);
+      setVal('rpc-state', p.state);
+      setVal('rpc-art', p.art);
+      if (typeof renderPresencePreview === 'function') renderPresencePreview();
+      showToast(`Đã nạp nhanh Preset: ${p.name}`);
+    }
+
     async function updateGlobalPrefix(val) {
       const selId = document.getElementById('ub-account-select')?.value;
       const acc = state.accounts.find((a) => a.id === selId) || getMainAccount();
@@ -4884,10 +4960,15 @@ beyond the veil, control returns</textarea>
       state.voice.guildId = guildId;
       state.voice.channelId = channelId;
 
-      const targetId = state.voice.targetAccountId || getMainAccount()?.id || 'main';
-      const acc = state.accounts.find(a => a.id === targetId) || getMainAccount();
+      const selectedIds = (Array.isArray(state.voice.targetAccountIds) && state.voice.targetAccountIds.length)
+        ? state.voice.targetAccountIds
+        : [state.voice.targetAccountId || getMainAccount()?.id || 'main'];
+      const mappedAccountIds = selectedIds.map(id => {
+        const a = state.accounts.find(x => x.id === id);
+        return a?.main ? 'main' : (a?.db_id || id);
+      });
 
-      showToast(`Đang kiểm tra kênh & kết nối Voice Gateway cho ${acc ? acc.name : 'tài khoản'}...`);
+      showToast(`Đang kết nối Voice Gateway cho ${mappedAccountIds.length} tài khoản...`);
       try {
         const res = await fetch('/api/voice/start', {
           method: 'POST',
@@ -4895,7 +4976,8 @@ beyond the veil, control returns</textarea>
           body: JSON.stringify({
             guild_id: guildId,
             channel_id: channelId,
-            account_id: acc?.main ? 'main' : (acc?.db_id || targetId),
+            account_id: mappedAccountIds[0],
+            account_ids: mappedAccountIds,
             self_mute: state.voice.selfMute,
             self_deaf: state.voice.selfDeaf
           })
@@ -4907,6 +4989,7 @@ beyond the veil, control returns</textarea>
           state.voice.channelId = data.channel_id || channelId;
           state.voice.channelName = data.channel_name || '';
           state.voice.guildName = data.guild_name || '';
+          if (Array.isArray(data.sessions)) state.voice.sessions = data.sessions;
           document.getElementById('voice-guild-id').value = state.voice.guildId;
           document.getElementById('voice-channel-id').value = state.voice.channelId;
           state.voice.seconds = 0;
@@ -4917,29 +5000,44 @@ beyond the veil, control returns</textarea>
             updateVoiceUptimeDisplay();
           }, 1000);
           renderAll();
+          updateDiscordLiteVoiceDock(data);
           showToast(data.message || `Đã kết nối Treo Voice 24/7!`);
         } else {
-          state.voice.connected = false;
+          state.voice.connected = Boolean(state.voice.sessions && state.voice.sessions.length);
           renderAll();
           showToast(data.message || 'Không thể kết nối phòng Voice. Kiểm tra lại ID!');
         }
       } catch (err) {
         console.error('Voice start err:', err);
-        state.voice.connected = false;
         renderAll();
         showToast('Lỗi gửi lệnh kết nối Voice tới máy chủ');
       }
     }
 
-    async function stopVoiceAfk() {
-      state.voice.connected = false;
-      if (state.voice.timer) clearInterval(state.voice.timer);
-      state.voice.seconds = 0;
-      updateVoiceUptimeDisplay();
-      renderAll();
+    async function stopVoiceAfk(accountId = 'all') {
+      const stopAll = !accountId || accountId === 'all';
       try {
-        await fetch('/api/voice/stop', { method: 'POST' });
-        showToast('Đã ngắt kết nối phòng Voice trên Discord');
+        const res = await fetch('/api/voice/stop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(stopAll ? { all: true } : { account_id: String(accountId) })
+        });
+        const data = await res.json();
+        if (data && Array.isArray(data.sessions)) {
+          state.voice.sessions = data.sessions;
+          state.voice.connected = data.sessions.length > 0;
+        } else if (stopAll) {
+          state.voice.sessions = [];
+          state.voice.connected = false;
+        }
+        if (!state.voice.connected) {
+          if (state.voice.timer) clearInterval(state.voice.timer);
+          state.voice.seconds = 0;
+          updateVoiceUptimeDisplay();
+        }
+        renderAll();
+        updateDiscordLiteVoiceDock(state.voice.connected ? (state.voice.sessions[0] ? { ...state.voice.sessions[0], is_running: true } : { is_running: true }) : { is_running: false });
+        showToast(stopAll ? 'Đã ngắt kết nối toàn bộ Treo Voice' : 'Đã ngắt kết nối tài khoản khỏi phòng Voice');
       } catch (e) {
         showToast('Đã ngắt kết nối phòng Voice');
       }
@@ -5766,6 +5864,8 @@ beyond the veil, control returns</textarea>
       const specEl = document.getElementById('inbox-special-view');
       const detEl = document.getElementById('inbox-detail');
       const compEl = document.getElementById('inbox-composer-area');
+      const callBtn = document.getElementById('inbox-call-voice-btn');
+      if (callBtn) callBtn.classList.toggle('hidden', Boolean(state.activeGuildId));
       if (specEl) specEl.classList.add('hidden');
       if (detEl) detEl.classList.remove('hidden');
       if (compEl) compEl.classList.remove('hidden');
@@ -5774,6 +5874,7 @@ beyond the veil, control returns</textarea>
       const filterGrp = document.getElementById('inbox-filter-group');
       if (filterGrp) filterGrp.classList.toggle('hidden', Boolean(state.activeGuildId));
       if (!state.activeGuildId) {
+        state.guildMemberGroups = [];
         if (listTitle) listTitle.textContent = 'Direct Messages';
         renderInbox();
         renderInboxMembersPanel(state.activeInboxMessages || []);
@@ -5789,8 +5890,11 @@ beyond the veil, control returns</textarea>
 
       // 0ms SWR Cache Hit
       const cachedChs = guildChCache.get(state.activeGuildId);
+      let firstTextCh = '';
       if (cachedChs) {
         state.guildChannels = cachedChs;
+        const firstChObj = cachedChs.find(c => Number(c.type) !== 4 && Number(c.type) !== 2 && Number(c.type) !== 13);
+        if (firstChObj) firstTextCh = String(firstChObj.id);
         renderGuildChannelsList();
       } else {
         const listEl = document.getElementById('inbox-list');
@@ -5800,23 +5904,26 @@ beyond the veil, control returns</textarea>
       const mainAcc = getMainAccount();
       const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
       try {
-        const [chRes, memRes] = await Promise.all([
-          fetch(`/api/discord/guild_channels/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`),
-          fetch(`/api/discord/guild_members/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`).catch(() => null)
-        ]);
-        const data = await chRes.json();
-        if (data && data.success && Array.isArray(data.channels)) {
-          _lruSet(guildChCache, state.activeGuildId, data.channels, CACHE_MAX_GUILDS);
-          state.guildChannels = data.channels;
+        const chData = await fetch(`/api/discord/guild_channels/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`).then(r => r.json());
+        if (chData && chData.success && Array.isArray(chData.channels)) {
+          _lruSet(guildChCache, state.activeGuildId, chData.channels, CACHE_MAX_GUILDS);
+          state.guildChannels = chData.channels;
           renderGuildChannelsList();
+          if (!firstTextCh) {
+            const fc = chData.channels.find(c => Number(c.type) !== 4 && Number(c.type) !== 2 && Number(c.type) !== 13);
+            if (fc) firstTextCh = String(fc.id);
+          }
         } else if (!cachedChs) {
           const listEl = document.getElementById('inbox-list');
-          if (listEl) listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-rose">${escapeHtmlAi((data && data.message) || 'Không tải được kênh')}</div>`;
+          if (listEl) listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-rose">${escapeHtmlAi((chData && chData.message) || 'Không tải được kênh')}</div>`;
         }
+        const mUrl = `/api/discord/guild_members/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}${firstTextCh ? '&channel_id=' + encodeURIComponent(firstTextCh) : ''}`;
+        const memRes = await fetch(mUrl).catch(() => null);
         if (memRes) {
           const mdata = await memRes.json();
-          if (mdata && mdata.success && Array.isArray(mdata.members) && mdata.members.length) {
+          if (mdata && mdata.success && Array.isArray(mdata.members)) {
             state.guildMembers = mdata.members;
+            state.guildMemberGroups = Array.isArray(mdata.groups) ? mdata.groups : [];
             renderInboxMembersPanel(state.activeInboxMessages || []);
           }
         }
@@ -5937,6 +6044,20 @@ beyond the veil, control returns</textarea>
       renderGuildChannelsList();
       await selectInboxThread(channelId);
       renderGuildChannelsList();
+      // Đồng bộ danh sách thành viên Opcode 14 cho đúng kênh này (nếu chưa đủ hoặc vừa chuyển kênh)
+      if (state.activeGuildId) {
+        const mainAcc = getMainAccount();
+        const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+        fetch(`/api/discord/guild_members/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}&channel_id=${encodeURIComponent(String(channelId))}`)
+          .then(r => r.json())
+          .then(mdata => {
+            if (mdata && mdata.success && Array.isArray(mdata.members) && mdata.members.length) {
+              state.guildMembers = mdata.members;
+              state.guildMemberGroups = Array.isArray(mdata.groups) ? mdata.groups : [];
+              renderInboxMembersPanel(state.activeInboxMessages || []);
+            }
+          }).catch(() => {});
+      }
     }
 
     async function joinDiscordLiteVoice(channelId, channelName) {
@@ -6051,6 +6172,11 @@ beyond the veil, control returns</textarea>
       try {
         const res = await fetch('/api/voice/status');
         const data = await res.json();
+        if (data && Array.isArray(data.sessions)) {
+          state.voice.sessions = data.sessions;
+          state.voice.connected = data.sessions.length > 0;
+          if (typeof renderVoiceView === 'function') renderVoiceView();
+        }
         updateDiscordLiteVoiceDock(data);
       } catch (e) {}
     }
@@ -6183,8 +6309,23 @@ beyond the veil, control returns</textarea>
           })
         });
         const d = await res.json();
-        if (!d || !d.success) showToast((d && d.message) || 'Bot không phản hồi nút này');
-        else setTimeout(pollActiveInboxChannel, 350);
+        if (!d || !d.success) {
+          showToast((d && d.message) || 'Bot không phản hồi nút này');
+        } else {
+          if (d.modal && typeof openDiscordBotModal === 'function') {
+            openDiscordBotModal(d.modal);
+          }
+          if (Array.isArray(d.ephemeral_messages) && d.ephemeral_messages.length) {
+            const cur = state.activeInboxMessages || [];
+            const seen = new Set(cur.map(x => String(x.id)));
+            const freshEphs = d.ephemeral_messages.filter(x => !seen.has(String(x.id)));
+            if (freshEphs.length) {
+              state.activeInboxMessages = [...cur, ...freshEphs].slice(-120);
+              renderInboxMessages(freshEphs, true);
+            }
+          }
+          setTimeout(pollActiveInboxChannel, 300);
+        }
       } catch (e) {
       } finally {
         if (btnEl) {
@@ -6442,7 +6583,7 @@ beyond the veil, control returns</textarea>
           ? `<div class="flex flex-wrap gap-1 mt-1.5">${m.reactions.map(r => `<button data-msg-id="${escapeHtmlAi(m.id)}" data-emoji="${escapeHtmlAi(r.key || r.emoji)}" data-me="${r.me ? '1' : '0'}" onclick="reactInboxMessage(this.dataset.msgId, this.dataset.emoji, this.dataset.me==='1')" class="px-1.5 py-0.5 rounded text-[10.5px] border ${r.me ? 'bg-teal/15 border-teal/40 text-teal' : 'bg-obsidian border-hairline text-zinc-300 hover:border-zinc-500'}">${escapeHtmlAi(r.emoji)} ${r.count}</button>`).join('')}</div>`
           : '';
         const stkHtml = (m.sticker_items || []).length
-          ? `<div class="flex flex-wrap gap-2 mt-1.5">${m.sticker_items.map(s => `<img src="${s.url}" title="${escapeHtmlAi(s.name)}" class="w-28 h-28 object-contain rounded-xl" loading="lazy" />`).join('')}</div>`
+          ? `<div class="flex flex-wrap gap-2 mt-1.5">${m.sticker_items.map(s => `<div class="inline-flex items-center justify-center"><img src="${s.url}" title="${escapeHtmlAi(s.name)}" class="w-28 h-28 object-contain rounded-xl bg-white/[0.03]" loading="lazy" onerror="this.onerror=null; this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200\\'><span>✨</span><span>${escapeHtmlAi(s.name || 'Sticker')}</span></div>';" /></div>`).join('')}</div>`
           : '';
         const pollHtml = m.poll
           ? `<div class="mt-2 p-3 rounded-xl bg-obsidian/90 border border-white/10 max-w-sm space-y-2">
@@ -6496,9 +6637,13 @@ beyond the veil, control returns</textarea>
 
       let welcomeHtml = '';
       if (!append) {
-        const chName = (state.activeGuildId && state.activeGuildChannelName)
-          ? `# ${state.activeGuildChannelName}`
-          : (document.getElementById('inbox-active-title')?.textContent?.trim() || 'kênh này');
+        let chName = 'kênh này';
+        if (state.activeGuildId && state.activeGuildChannelName) {
+          chName = `# ${state.activeGuildChannelName}`;
+        } else if (state.activeInboxId) {
+          const dmThread = (state.inbox || []).find(t => String(t.id) === String(state.activeInboxId));
+          chName = dmThread ? `@${dmThread.from}` : 'cuộc trò chuyện này';
+        }
         welcomeHtml = `
           <div class="dc-channel-welcome px-4 pt-5 pb-4 mb-3 border-b border-white/[0.07]">
             <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center text-2xl font-bold text-white mb-3">#</div>
@@ -6654,7 +6799,7 @@ beyond the veil, control returns</textarea>
 
       const renderRow = (mb) => `
         <button type="button" data-uid="${escapeHtmlAi(mb.id)}" onclick="openUserInspectModal(this.dataset.uid)"
-          class="group w-full text-left flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors">
+          class="group w-full text-left flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-white/5 transition-colors ${mb.status === 'offline' ? 'opacity-50 hover:opacity-95' : ''}">
           <div class="relative shrink-0 w-8 h-8">
             <img src="${mb.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-8 h-8 rounded-full object-cover border border-white/10" loading="lazy" />
             ${mb.decoration ? `<img src="${mb.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24]" loading="lazy" />` : ''}
@@ -6662,7 +6807,7 @@ beyond the veil, control returns</textarea>
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1">
-              <span class="text-[12.5px] font-medium text-ink truncate">${escapeHtmlAi(mb.name)}</span>
+              <span class="text-[12.5px] font-medium truncate" style="color:${escapeHtmlAi(mb.role_color || 'var(--arc-ink)')}">${escapeHtmlAi(mb.name)}</span>
               ${mb.bot ? '<span class="px-1 rounded text-[8.5px] font-bold bg-[#5865F2] text-white shrink-0">APP</span>' : ''}
             </div>
             ${mb.activity ? `<div class="text-[10.5px] text-teal truncate">${escapeHtmlAi(mb.activity)}</div>` : ''}
@@ -6670,24 +6815,46 @@ beyond the veil, control returns</textarea>
         </button>
       `;
 
-      const humans = members.filter(m => !m.bot);
-      const bots = members.filter(m => Boolean(m.bot));
-      const withActivity = humans.filter(m => Boolean(m.activity));
-      const onlineNoAct = humans.filter(m => !m.activity && m.status !== 'offline');
-      const offline = humans.filter(m => !m.activity && m.status === 'offline');
-
       let html = '';
-      if (withActivity.length) {
-        html += `<div class="px-2 pt-1 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Hoạt động — ${withActivity.length}</div>` + withActivity.map(renderRow).join('');
-      }
-      if (onlineNoAct.length) {
-        html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Trực tuyến — ${onlineNoAct.length}</div>` + onlineNoAct.map(renderRow).join('');
-      }
-      if (bots.length) {
-        html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Ứng dụng — ${bots.length}</div>` + bots.map(renderRow).join('');
-      }
-      if (offline.length) {
-        html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Ngoại tuyến — ${offline.length}</div>` + offline.map(renderRow).join('');
+      const rawGroups = Array.isArray(state.guildMemberGroups) ? state.guildMemberGroups : [];
+      if (state.activeGuildId && rawGroups.length && members.some(m => m.group_id)) {
+        const byGroup = new Map();
+        members.forEach(m => {
+          const gid = String(m.group_id || 'online');
+          if (!byGroup.has(gid)) byGroup.set(gid, []);
+          byGroup.get(gid).push(m);
+        });
+        const labelMap = { online: 'TRỰC TUYẾN', offline: 'NGOẠI TUYẾN' };
+        rawGroups.forEach(g => {
+          const gMembers = byGroup.get(String(g.id)) || [];
+          if (!gMembers.length) return;
+          const gTitle = g.name || labelMap[String(g.id)] || 'THÀNH VIÊN';
+          html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">${escapeHtmlAi(gTitle)} — ${g.count || gMembers.length}</div>` + gMembers.map(renderRow).join('');
+          byGroup.delete(String(g.id));
+        });
+        byGroup.forEach((leftover, gid) => {
+          if (!leftover.length) return;
+          html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">${escapeHtmlAi(labelMap[gid] || gid)} — ${leftover.length}</div>` + leftover.map(renderRow).join('');
+        });
+      } else {
+        const humans = members.filter(m => !m.bot);
+        const bots = members.filter(m => Boolean(m.bot));
+        const withActivity = humans.filter(m => Boolean(m.activity));
+        const onlineNoAct = humans.filter(m => !m.activity && m.status !== 'offline');
+        const offline = humans.filter(m => !m.activity && m.status === 'offline');
+
+        if (withActivity.length) {
+          html += `<div class="px-2 pt-1 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Hoạt động — ${withActivity.length}</div>` + withActivity.map(renderRow).join('');
+        }
+        if (onlineNoAct.length) {
+          html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Trực tuyến — ${onlineNoAct.length}</div>` + onlineNoAct.map(renderRow).join('');
+        }
+        if (bots.length) {
+          html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Ứng dụng — ${bots.length}</div>` + bots.map(renderRow).join('');
+        }
+        if (offline.length) {
+          html += `<div class="px-2 pt-2.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">Ngoại tuyến — ${offline.length}</div>` + offline.map(renderRow).join('');
+        }
       }
       listEl.innerHTML = html || members.map(renderRow).join('');
     }
@@ -8369,9 +8536,13 @@ beyond the veil, control returns</textarea>
             typingEl.classList.add('hidden');
           }
         }
-        if (data && data.success && Array.isArray(data.messages) && data.messages.length) {
+        const mergedIncoming = [
+          ...(data && Array.isArray(data.messages) ? data.messages : []),
+          ...(data && Array.isArray(data.ephemeral_messages) ? data.ephemeral_messages : [])
+        ];
+        if (data && data.success && mergedIncoming.length) {
           const existing = new Set(msgs.map(x => String(x.id)));
-          const fresh = data.messages.filter(x => !existing.has(String(x.id)));
+          const fresh = mergedIncoming.filter(x => !existing.has(String(x.id)));
           if (fresh.length) {
             state.activeInboxMessages = [...msgs, ...fresh].slice(-120);
             _lruSet(channelMsgCache, String(state.activeInboxId), state.activeInboxMessages, CACHE_MAX_CH);
@@ -8512,7 +8683,10 @@ beyond the veil, control returns</textarea>
         const res = await fetch(`/api/discord/channel_messages/${strId}?account_id=${encodeURIComponent(accIdParam)}`);
         const data = await res.json();
         if (data && data.success && Array.isArray(data.messages)) {
-          const capped = data.messages.slice(-120);
+          const ephs = Array.isArray(data.ephemeral_messages) ? data.ephemeral_messages : [];
+          const seenIds = new Set(data.messages.map(m => String(m.id)));
+          const merged = [...data.messages, ...ephs.filter(e => !seenIds.has(String(e.id)))];
+          const capped = merged.slice(-120);
           _lruSet(channelMsgCache, strId, capped, CACHE_MAX_CH);
           state.activeInboxMessages = capped;
           const aiPanel = document.getElementById('inbox-ai-panel');
@@ -9088,9 +9262,14 @@ beyond the veil, control returns</textarea>
 
     function selectVoiceAccount(id) {
       state.voice.targetAccountId = id;
+      if (!Array.isArray(state.voice.targetAccountIds)) state.voice.targetAccountIds = [];
+      const idx = state.voice.targetAccountIds.indexOf(id);
+      if (idx >= 0) {
+        if (state.voice.targetAccountIds.length > 1) state.voice.targetAccountIds.splice(idx, 1);
+      } else {
+        state.voice.targetAccountIds.push(id);
+      }
       renderVoiceAccountChips();
-      const a = state.accounts.find(acc => acc.id === id);
-      if (a) showToast(`Treo Voice: Đã chọn tài khoản ${a.name}`);
     }
 
     function renderVoiceAccountChips() {
@@ -9102,16 +9281,18 @@ beyond the veil, control returns</textarea>
         if (tc) tc.textContent = '0 tài khoản';
         return;
       }
-      if (!state.voice.targetAccountId) {
-        state.voice.targetAccountId = getMainAccount()?.id || state.accounts[0]?.id;
+      if (!Array.isArray(state.voice.targetAccountIds) || !state.voice.targetAccountIds.length) {
+        const defId = state.voice.targetAccountId || getMainAccount()?.id || state.accounts[0]?.id;
+        state.voice.targetAccountId = defId;
+        state.voice.targetAccountIds = defId ? [defId] : [];
       }
-      const activeAcc = state.accounts.find(a => a.id === state.voice.targetAccountId) || state.accounts[0];
+      const selectedSet = new Set(state.voice.targetAccountIds);
       const tc = document.getElementById('voice-target-count');
-      if (tc) tc.textContent = activeAcc ? `Đang chọn: ${activeAcc.name}` : 'Chưa chọn';
+      if (tc) tc.textContent = `${selectedSet.size} tài khoản đang chọn`;
 
       wrap.innerHTML = state.accounts
         .map((a) => {
-          const isSelected = a.id === state.voice.targetAccountId;
+          const isSelected = selectedSet.has(a.id);
           const hasAvt = a.avatar && a.avatar.startsWith('http');
           const hasDecor = a.avatar_decoration && a.avatar_decoration.startsWith('http');
           return `
@@ -9340,6 +9521,29 @@ beyond the veil, control returns</textarea>
         ? 'w-10 h-10 rounded-md bg-teal/15 border border-teal/35 flex items-center justify-center text-teal'
         : 'w-10 h-10 rounded-md bg-panel border border-hairline flex items-center justify-center text-muted';
       iconWrap.innerHTML = `<i data-lucide="${on ? 'mic' : 'mic-off'}" class="w-5 h-5"></i>`;
+
+      const sessions = Array.isArray(state.voice.sessions) ? state.voice.sessions : [];
+      const cntEl = document.getElementById('voice-active-count');
+      const listEl = document.getElementById('voice-active-sessions-list');
+      if (cntEl) cntEl.textContent = String(sessions.length);
+      if (listEl) {
+        if (!sessions.length) {
+          listEl.innerHTML = `<div class="text-[11.5px] text-muted">Chưa có tài khoản nào đang treo Voice.</div>`;
+        } else {
+          listEl.innerHTML = sessions.map(s => `
+            <div class="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-md bg-obsidian/70 border border-white/10">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="${s.account_avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-6 h-6 rounded-full object-cover shrink-0 border border-white/15" />
+                <div class="min-w-0">
+                  <div class="text-[12px] font-semibold text-ink truncate">${escapeHtmlAi(s.account_name || s.account_id)}</div>
+                  <div class="text-[10.5px] font-mono text-teal truncate">#${escapeHtmlAi(s.channel_name || s.channel_id)} • ${escapeHtmlAi(s.guild_name || '')}</div>
+                </div>
+              </div>
+              <button type="button" onclick="stopVoiceAfk('${escapeHtmlAi(s.account_id)}')" class="px-2 py-1 rounded text-[10.5px] font-medium bg-rose/15 text-rose hover:bg-rose/25 shrink-0">Ngắt</button>
+            </div>
+          `).join('');
+        }
+      }
     }
 
     function renderQuestView() {

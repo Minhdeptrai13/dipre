@@ -5,7 +5,7 @@ import queue
 import threading
 import time
 from collections import deque
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import aiohttp
 
@@ -17,7 +17,7 @@ def _tok_hash(token: str) -> str:
     return hashlib.sha256(t.encode('utf-8')).hexdigest()[:16] if t else 'empty'
 
 
-def _extract_activity(acts: list) -> tuple[str, str, str]:
+def _extract_activity(acts: list) -> Tuple[str, str, str]:
     """Trích xuất (activity_text, activity_type, activity_emoji) từ danh sách activities."""
     if not isinstance(acts, list):
         return '', '', ''
@@ -49,17 +49,25 @@ def _extract_activity(acts: list) -> tuple[str, str, str]:
 
 
 class _DiscordGatewayHub:
-    """Worker Gateway siêu nhẹ qua aiohttp: giữ kết nối WSS theo từng Token để đọc Presence, Typing, Voice State, Message theo thời gian thực."""
+    """Worker Gateway chuẩn Discord Web: giữ WS theo Token để chạy Opcode 14 Member List, Opcode 4 Voice, Presence, Ephemeral & Modal."""
 
     def __init__(self):
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._loop = None
         self._thread = None
         self._workers: Dict[str, str] = {}
+        self._ws: Dict[str, Any] = {}
         self._sessions: Dict[str, str] = {}
+        self._ready_events: Dict[str, threading.Event] = {}
         self._presences: Dict[str, Dict[str, Dict[str, Any]]] = {}
-        self._typers: Dict[str, Dict[str, Dict[str, float]]] = {}
+        self._typers: Dict[str, Dict[str, Dict[str, Tuple[str, float]]]] = {}
         self._voice_states: Dict[str, Dict[str, Dict[str, Dict[str, Any]]]] = {}
+        self._guild_roles: Dict[str, Dict[str, Dict[str, Dict[str, Any]]]] = {}
+        self._guild_member_lists: Dict[str, Dict[str, Dict[str, Any]]] = {}
+        self._guild_list_events: Dict[str, Dict[str, threading.Event]] = {}
+        self._ephemeral_msgs: Dict[str, Dict[str, deque]] = {}
+        self._pending_modals: Dict[str, deque] = {}
+        self._interact_events: Dict[str, threading.Event] = {}
         self._events: Dict[str, deque] = {}
         self._subscribers: Dict[str, Set[queue.Queue]] = {}
 
@@ -85,16 +93,34 @@ class _DiscordGatewayHub:
             return
         th = _tok_hash(t)
         with self._lock:
-            if th in self._workers or len(self._workers) >= 4:
+            if th in self._workers or len(self._workers) >= 8:
                 return
             self._workers[th] = t
+            self._ready_events.setdefault(th, threading.Event())
+            self._interact_events.setdefault(th, threading.Event())
             self._presences.setdefault(th, {})
             self._typers.setdefault(th, {})
             self._voice_states.setdefault(th, {})
+            self._guild_roles.setdefault(th, {})
+            self._guild_member_lists.setdefault(th, {})
+            self._guild_list_events.setdefault(th, {})
+            self._ephemeral_msgs.setdefault(th, {})
+            self._pending_modals.setdefault(th, deque(maxlen=5))
             self._events.setdefault(th, deque(maxlen=60))
         self._ensure_loop()
         if self._loop and not self._loop.is_closed():
             asyncio.run_coroutine_threadsafe(self._run_token_gateway(th, t), self._loop)
+
+    def wait_ready(self, token: str, timeout: float = 2.0) -> str:
+        t = (token or '').strip()
+        if not t or t.startswith('fake_'):
+            return ''
+        self.ensure_gateway(t)
+        th = _tok_hash(t)
+        ev = self._ready_events.get(th)
+        if ev and not self._sessions.get(th):
+            ev.wait(timeout=timeout)
+        return self.get_session_id(t)
 
     def _apply_presence(self, th: str, p: dict):
         if not isinstance(p, dict):
@@ -118,6 +144,113 @@ class _DiscordGatewayHub:
                 'activity_emoji': act_emoji,
             }
 
+    def _parse_member_entry(self, th: str, gid: str, m: dict) -> Dict[str, Any]:
+        u = m.get('user') or {}
+        uid = str(u.get('id') or m.get('user_id') or '')
+        av = u.get('avatar') or ''
+        av_ext = 'gif' if str(av).startswith('a_') else 'png'
+        dec = (u.get('avatar_decoration_data') or {}).get('asset') or ''
+        pres = m.get('presence') or {}
+        st = str(pres.get('status') or 'offline').lower()
+        if st not in ('online', 'idle', 'dnd', 'offline'):
+            st = 'offline'
+        cs = pres.get('client_status') or {}
+        mobile = bool(cs.get('mobile')) and not bool(cs.get('desktop')) and not bool(cs.get('web'))
+        act_txt, act_type, _ = _extract_activity(pres.get('activities') or [])
+        role_color = ''
+        with self._lock:
+            rmap = self._guild_roles.get(th, {}).get(gid, {})
+        best_pos = -1
+        for rid in (m.get('roles') or []):
+            rinfo = rmap.get(str(rid))
+            if rinfo and rinfo.get('color'):
+                if rinfo.get('position', 0) >= best_pos:
+                    best_pos = rinfo.get('position', 0)
+                    role_color = f"#{int(rinfo['color']):06x}"
+        pg = u.get('primary_guild') or {}
+        return {
+            'id': uid,
+            'name': m.get('nick') or u.get('global_name') or u.get('username') or 'User',
+            'avatar': f"https://cdn.discordapp.com/avatars/{uid}/{av}.{av_ext}?size=64" if (uid and av) else "https://cdn.discordapp.com/embed/avatars/0.png",
+            'decoration': f"https://cdn.discordapp.com/avatar-decoration-presets/{dec}.png?size=96&passthrough=true" if dec else '',
+            'bot': bool(u.get('bot')),
+            'status': st,
+            'mobile': mobile,
+            'activity': act_txt,
+            'activity_type': act_type,
+            'role_color': role_color,
+            'clan_tag': pg.get('tag') or '',
+        }
+
+    def _apply_guild_member_list_update(self, th: str, d: dict):
+        gid = str(d.get('guild_id') or '')
+        if not gid:
+            return
+        raw_groups = d.get('groups') or []
+        ops = d.get('ops') or []
+        with self._lock:
+            roles_map = self._guild_roles.get(th, {}).get(gid, {})
+            cur = self._guild_member_lists.setdefault(th, {}).setdefault(gid, {'groups': [], 'items': [], 'members': [], 'ts': 0.0})
+            if raw_groups:
+                parsed_groups = []
+                for g in raw_groups:
+                    if not isinstance(g, dict):
+                        continue
+                    g_id = str(g.get('id') or '')
+                    if g_id == 'online':
+                        g_name = 'Trực tuyến'
+                    elif g_id == 'offline':
+                        g_name = 'Ngoại tuyến'
+                    else:
+                        g_name = (roles_map.get(g_id) or {}).get('name') or 'Thành viên'
+                    parsed_groups.append({'id': g_id, 'name': g_name, 'count': int(g.get('count') or 0)})
+                cur['groups'] = parsed_groups
+
+            items = list(cur.get('items') or [])
+            for op in ops:
+                if not isinstance(op, dict):
+                    continue
+                op_name = op.get('op')
+                if op_name == 'SYNC' and isinstance(op.get('items'), list):
+                    rng = op.get('range') or [0, 99]
+                    start = int(rng[0]) if rng else 0
+                    if start == 0:
+                        items = list(op['items'])
+                    else:
+                        while len(items) < start:
+                            items.append({})
+                        items[start:start + len(op['items'])] = op['items']
+                elif op_name == 'INSERT' and isinstance(op.get('item'), dict):
+                    idx = int(op.get('index') or 0)
+                    items.insert(max(0, min(len(items), idx)), op['item'])
+                elif op_name == 'UPDATE' and isinstance(op.get('item'), dict):
+                    idx = int(op.get('index') or 0)
+                    if 0 <= idx < len(items):
+                        items[idx] = op['item']
+                elif op_name == 'DELETE':
+                    idx = int(op.get('index') or 0)
+                    if 0 <= idx < len(items):
+                        items.pop(idx)
+            cur['items'] = items[:150]
+
+            # Xây danh sách members + gắn group_id hiện tại
+            members_out = []
+            cur_group = 'online'
+            for it in cur['items']:
+                if not isinstance(it, dict):
+                    continue
+                if 'group' in it and isinstance(it['group'], dict):
+                    cur_group = str(it['group'].get('id') or 'online')
+                elif 'member' in it and isinstance(it['member'], dict):
+                    mb = self._parse_member_entry(th, gid, it['member'])
+                    mb['group_id'] = cur_group
+                    members_out.append(mb)
+            cur['members'] = members_out
+            cur['ts'] = time.time()
+            ev = self._guild_list_events.get(th, {}).get(gid)
+            if ev:
+                ev.set()
+
     async def _run_token_gateway(self, th: str, token: str):
         backoff = 2.0
         while True:
@@ -126,6 +259,8 @@ class _DiscordGatewayHub:
                 timeout = aiohttp.ClientTimeout(total=None, sock_connect=10)
                 async with aiohttp.ClientSession(timeout=timeout) as sess:
                     async with sess.ws_connect(_GATEWAY_URL, max_msg_size=16 * 1024 * 1024) as ws:
+                        with self._lock:
+                            self._ws[th] = ws
                         seq = [None]
 
                         async def _heartbeat(interval_sec: float):
@@ -158,22 +293,36 @@ class _DiscordGatewayHub:
                                     'op': 2,
                                     'd': {
                                         'token': token,
-                                        'capabilities': 16381,
+                                        'capabilities': 30717,
                                         'properties': {
                                             'os': 'Windows',
                                             'browser': 'Chrome',
                                             'device': '',
                                         },
+                                        'presence': {'status': 'unknown', 'since': 0, 'activities': [], 'afk': False},
                                         'compress': False,
+                                        'client_state': {'guild_versions': {}},
                                     }
                                 })
-                            elif op == 11:
-                                pass
                             elif op == 0 and t_evt:
                                 if t_evt == 'READY' and isinstance(d, dict):
                                     with self._lock:
                                         if d.get('session_id'):
                                             self._sessions[th] = str(d['session_id'])
+                                        ev = self._ready_events.get(th)
+                                        if ev:
+                                            ev.set()
+                                        for g in (d.get('guilds') or []):
+                                            gid = str(g.get('id') or '')
+                                            if gid:
+                                                self._guild_roles.setdefault(th, {})[gid] = {
+                                                    str(r.get('id')): {
+                                                        'name': r.get('name') or '',
+                                                        'color': int(r.get('color') or 0),
+                                                        'position': int(r.get('position') or 0),
+                                                    }
+                                                    for r in (g.get('roles') or []) if isinstance(r, dict) and r.get('id')
+                                                }
                                     for p in (d.get('presences') or []):
                                         self._apply_presence(th, p)
                                     mp = d.get('merged_presences') or {}
@@ -193,6 +342,8 @@ class _DiscordGatewayHub:
                                             self._update_voice_state(th, gid, vs)
                                 elif t_evt == 'PRESENCE_UPDATE':
                                     self._apply_presence(th, d)
+                                elif t_evt == 'GUILD_MEMBER_LIST_UPDATE' and isinstance(d, dict):
+                                    self._apply_guild_member_list_update(th, d)
                                 elif t_evt == 'TYPING_START' and isinstance(d, dict):
                                     cid = str(d.get('channel_id') or '')
                                     uid = str(d.get('user_id') or '')
@@ -213,16 +364,27 @@ class _DiscordGatewayHub:
                                 elif t_evt == 'CHANNEL_DELETE' and isinstance(d, dict):
                                     self._broadcast(th, 'channel_delete', d)
                                 elif t_evt == 'INTERACTION_MODAL_CREATE' and isinstance(d, dict):
+                                    with self._lock:
+                                        self._pending_modals.setdefault(th, deque(maxlen=5)).append(d)
+                                        iev = self._interact_events.get(th)
+                                        if iev:
+                                            iev.set()
                                     self._broadcast(th, 'interaction_modal', d)
                                 elif t_evt == 'MESSAGE_UPDATE' and isinstance(d, dict):
                                     self._broadcast(th, 'message_update', d)
                                 elif t_evt == 'MESSAGE_DELETE' and isinstance(d, dict):
                                     self._broadcast(th, 'message_delete', d)
                                 elif t_evt == 'MESSAGE_CREATE' and isinstance(d, dict):
+                                    cid = str(d.get('channel_id') or '')
+                                    is_ephem = bool(int(d.get('flags') or 0) & 64)
                                     with self._lock:
                                         self._events.setdefault(th, deque(maxlen=60)).append({'t': t_evt, 'd': d, 'ts': time.time()})
+                                        if is_ephem and cid:
+                                            self._ephemeral_msgs.setdefault(th, {}).setdefault(cid, deque(maxlen=20)).append((d, time.time() + 600.0))
+                                            iev = self._interact_events.get(th)
+                                            if iev:
+                                                iev.set()
                                     self._broadcast(th, 'message_create', d)
-                                    cid = str(d.get('channel_id') or '')
                                     uid = str((d.get('author') or {}).get('id') or '')
                                     if cid and uid:
                                         with self._lock:
@@ -232,10 +394,110 @@ class _DiscordGatewayHub:
             except Exception:
                 pass
             finally:
+                with self._lock:
+                    if th in self._ws:
+                        self._ws.pop(th, None)
                 if hb_task:
                     hb_task.cancel()
             await asyncio.sleep(backoff)
             backoff = min(30.0, backoff * 1.6)
+
+    def subscribe_guild(self, token: str, guild_id: str, channel_id: str = '', wait_sec: float = 1.2) -> Dict[str, Any]:
+        gid = str(guild_id or '').strip()
+        cid = str(channel_id or '').strip()
+        if not gid:
+            return {'groups': [], 'members': []}
+        self.wait_ready(token, timeout=1.5)
+        th = _tok_hash(token)
+        with self._lock:
+            cached = self._guild_member_lists.get(th, {}).get(gid)
+            if cached and cached.get('members') and (time.time() - cached.get('ts', 0)) < 25.0:
+                return {'groups': list(cached.get('groups') or []), 'members': list(cached.get('members') or [])}
+            ws = self._ws.get(th)
+            ev = self._guild_list_events.setdefault(th, {}).setdefault(gid, threading.Event())
+            ev.clear()
+
+        if ws and self._loop and not self._loop.is_closed() and cid:
+            sub_payload = {
+                'op': 14,
+                'd': {
+                    'guild_id': gid,
+                    'typing': True,
+                    'threads': True,
+                    'activities': True,
+                    'members': [],
+                    'channels': {cid: [[0, 99]]},
+                }
+            }
+            try:
+                asyncio.run_coroutine_threadsafe(ws.send_json(sub_payload), self._loop)
+                ev.wait(timeout=wait_sec)
+            except Exception:
+                pass
+
+        with self._lock:
+            cur = self._guild_member_lists.get(th, {}).get(gid) or {}
+            return {'groups': list(cur.get('groups') or []), 'members': list(cur.get('members') or [])}
+
+    def send_voice_state(self, token: str, guild_id: str, channel_id: Optional[str], self_mute: bool = True, self_deaf: bool = True) -> bool:
+        th = _tok_hash(token)
+        with self._lock:
+            ws = self._ws.get(th)
+        if not ws or not self._loop or self._loop.is_closed():
+            return False
+        payload = {
+            'op': 4,
+            'd': {
+                'guild_id': str(guild_id) if guild_id else None,
+                'channel_id': str(channel_id) if channel_id else None,
+                'self_mute': bool(self_mute),
+                'self_deaf': bool(self_deaf),
+                'self_video': False,
+            }
+        }
+        try:
+            fut = asyncio.run_coroutine_threadsafe(ws.send_json(payload), self._loop)
+            fut.result(timeout=1.5)
+            return True
+        except Exception:
+            return False
+
+    def clear_interact_signal(self, token: str) -> None:
+        th = _tok_hash(token)
+        with self._lock:
+            ev = self._interact_events.setdefault(th, threading.Event())
+            ev.clear()
+
+    def pop_ephemeral_and_modal(self, token: str, channel_id: str, wait_sec: float = 0.0) -> Tuple[List[dict], Optional[dict]]:
+        th = _tok_hash(token)
+        cid = str(channel_id or '')
+        if wait_sec > 0:
+            ev = self._interact_events.setdefault(th, threading.Event())
+            ev.wait(timeout=wait_sec)
+        now = time.time()
+        ephs = []
+        modal = None
+        with self._lock:
+            dq = self._ephemeral_msgs.get(th, {}).get(cid)
+            if dq:
+                while dq:
+                    m_obj, exp = dq.popleft()
+                    if exp > now:
+                        ephs.append(m_obj)
+            mdq = self._pending_modals.get(th)
+            if mdq:
+                modal = mdq.popleft()
+        return ephs, modal
+
+    def get_ephemeral_messages(self, token: str, channel_id: str) -> List[dict]:
+        th = _tok_hash(token)
+        cid = str(channel_id or '')
+        now = time.time()
+        with self._lock:
+            dq = self._ephemeral_msgs.get(th, {}).get(cid)
+            if not dq:
+                return []
+            return [m_obj for (m_obj, exp) in list(dq) if exp > now]
 
     def _broadcast(self, th: str, event_type: str, payload: Any) -> None:
         with self._lock:
@@ -315,13 +577,22 @@ class _DiscordGatewayHub:
                 subs.discard(q)
 
     def push_event(self, token: str, event_type: str, payload: Any) -> None:
-        self._broadcast(_tok_hash(token), event_type, payload)
-
-    def get_guild_voice_map(self, token: str) -> Dict[str, List[Dict[str, Any]]]:
         th = _tok_hash(token)
-        with self._lock:
-            th_vs = self._voice_states.get(th, {})
-            return {cid: list(mmap.values()) for cid, mmap in th_vs.items() if mmap}
+        if event_type == 'message_create' and isinstance(payload, dict):
+            cid = str(payload.get('channel_id') or '')
+            if bool(int(payload.get('flags') or 0) & 64) and cid:
+                with self._lock:
+                    self._ephemeral_msgs.setdefault(th, {}).setdefault(cid, deque(maxlen=20)).append((payload, time.time() + 600.0))
+                    iev = self._interact_events.get(th)
+                    if iev:
+                        iev.set()
+        elif event_type == 'interaction_modal' and isinstance(payload, dict):
+            with self._lock:
+                self._pending_modals.setdefault(th, deque(maxlen=5)).append(payload)
+                iev = self._interact_events.get(th)
+                if iev:
+                    iev.set()
+        self._broadcast(th, event_type, payload)
 
     def get_presence_map(self, token: str) -> Dict[str, Dict[str, Any]]:
         th = _tok_hash(token)
@@ -359,12 +630,42 @@ class _DiscordGatewayHub:
         with self._lock:
             return list((self._voice_states.get(th, {}).get(cid) or {}).values())
 
+    def get_guild_voice_map(self, token: str) -> Dict[str, List[Dict[str, Any]]]:
+        th = _tok_hash(token)
+        with self._lock:
+            th_vs = self._voice_states.get(th, {})
+            return {cid: list(mmap.values()) for cid, mmap in th_vs.items() if mmap}
+
 
 _HUB = _DiscordGatewayHub()
 
 
 def ensure_gateway(token: str) -> None:
     _HUB.ensure_gateway(token)
+
+
+def wait_ready(token: str, timeout: float = 2.0) -> str:
+    return _HUB.wait_ready(token, timeout=timeout)
+
+
+def subscribe_guild(token: str, guild_id: str, channel_id: str = '', wait_sec: float = 1.2) -> Dict[str, Any]:
+    return _HUB.subscribe_guild(token, guild_id, channel_id, wait_sec=wait_sec)
+
+
+def send_voice_state(token: str, guild_id: str, channel_id: Optional[str], self_mute: bool = True, self_deaf: bool = True) -> bool:
+    return _HUB.send_voice_state(token, guild_id, channel_id, self_mute=self_mute, self_deaf=self_deaf)
+
+
+def clear_interact_signal(token: str) -> None:
+    _HUB.clear_interact_signal(token)
+
+
+def pop_ephemeral_and_modal(token: str, channel_id: str, wait_sec: float = 0.0) -> Tuple[List[dict], Optional[dict]]:
+    return _HUB.pop_ephemeral_and_modal(token, channel_id, wait_sec=wait_sec)
+
+
+def get_ephemeral_messages(token: str, channel_id: str) -> List[dict]:
+    return _HUB.get_ephemeral_messages(token, channel_id)
 
 
 def get_presence_map(token: str) -> Dict[str, Dict[str, Any]]:

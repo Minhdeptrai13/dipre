@@ -799,11 +799,13 @@ def _format_discord_message(m: dict) -> dict:
         if isinstance(st, dict) and st.get('id'):
             sid = str(st.get('id'))
             fmt = int(st.get('format_type') or 1)
-            ext = 'png' if fmt == 1 or fmt == 2 else 'webp'
+            # Discord Lottie/APNG/PNG stickers (format 1, 2, 3) render reliably on .png CDN endpoint
+            ext = 'png' if fmt in (1, 2, 3) else 'webp'
             sticker_items.append({
                 'id': sid,
                 'name': st.get('name') or 'Sticker',
                 'format_type': fmt,
+                'is_lottie': fmt == 3,
                 'url': f"https://media.discordapp.net/stickers/{sid}.{ext}?size=160"
             })
 
@@ -1042,12 +1044,14 @@ def api_discord_channel_messages(channel_id):
             msgs = res.json() if isinstance(res.json(), list) else []
             formatted = [_format_discord_message(m) for m in reversed(msgs)]
             typers = []
+            ephemeral_messages = []
             try:
                 from modules.account import gateway_presence
                 typers = gateway_presence.get_typers(token, channel_id)
+                ephemeral_messages = [_format_discord_message(e) for e in gateway_presence.get_ephemeral_messages(token, channel_id)]
             except Exception:
                 pass
-            return jsonify({'success': True, 'messages': formatted, 'typers': typers})
+            return jsonify({'success': True, 'messages': formatted, 'typers': typers, 'ephemeral_messages': ephemeral_messages})
         return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
@@ -1461,47 +1465,66 @@ def api_discord_profile():
 @account_bp.route('/api/discord/guild_members/<guild_id>', methods=['GET'])
 @login_required
 def api_discord_guild_members(guild_id):
-    """Lấy danh sách thành viên Server kèm Status & Hoạt động (Game/Spotify) từ Live UserBot."""
+    """Lấy danh sách thành viên Server đầy đủ (Role Groups, Online, Apps, Offline) qua Gateway Opcode 14 + UserBot."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
+    channel_id = (request.args.get('channel_id') or '').strip()
     token = _resolve_active_token(user_id, account_id)
     if not token:
-        return jsonify({'success': False, 'members': []})
+        return jsonify({'success': False, 'members': [], 'groups': []})
+
     members = []
+    groups = []
+    # 1) Primary: Discord Gateway Opcode 14 lazy guild subscription (full online + offline + role groups)
     try:
-        from apps.user_discord.core import runtime
-        bot = runtime.get_live(token) if runtime.is_live(token) else None
-        if bot and not bot.is_closed():
-            guild = bot.get_guild(int(guild_id))
-            if guild:
-                pres_map = _get_live_presence_map(token)
-                st_rank = {'online': 0, 'idle': 1, 'dnd': 2, 'offline': 3}
-                raw_m = list(getattr(guild, 'members', []) or [])
-                for m in raw_m:
-                    mid = str(getattr(m, 'id', '') or '')
-                    info = pres_map.get(mid, {'status': 'offline', 'activity': '', 'activity_type': ''})
-                    av = str(m.display_avatar.url) if getattr(m, 'display_avatar', None) else ''
-                    dec = ''
-                    try:
-                        if getattr(m, 'avatar_decoration', None):
-                            dec = str(m.avatar_decoration.url)
-                    except Exception:
-                        pass
-                    members.append({
-                        'id': mid,
-                        'name': getattr(m, 'display_name', '') or getattr(m, 'name', 'User'),
-                        'avatar': av,
-                        'decoration': dec,
-                        'bot': bool(getattr(m, 'bot', False)),
-                        'status': info['status'],
-                        'activity': info['activity'],
-                        'activity_type': info['activity_type'],
-                    })
-                members.sort(key=lambda x: (0 if x['activity'] else 1, st_rank.get(x['status'], 3), x['name'].lower()))
-                members = members[:80]
+        from modules.account import gateway_presence
+        sub = gateway_presence.subscribe_guild(token, guild_id, channel_id=channel_id, wait_sec=1.35)
+        if sub and isinstance(sub, dict):
+            members = sub.get('members') or []
+            groups = sub.get('groups') or []
     except Exception:
         pass
-    return jsonify({'success': True, 'members': members})
+
+    # 2) Fallback: Live UserBot cache nếu Gateway vừa khởi tạo
+    if not members:
+        try:
+            from apps.user_discord.core import runtime
+            bot = runtime.get_live(token) if runtime.is_live(token) else None
+            if bot and not bot.is_closed():
+                guild = bot.get_guild(int(guild_id))
+                if guild:
+                    pres_map = _get_live_presence_map(token)
+                    st_rank = {'online': 0, 'idle': 1, 'dnd': 2, 'offline': 3}
+                    raw_m = list(getattr(guild, 'members', []) or [])
+                    for m in raw_m:
+                        mid = str(getattr(m, 'id', '') or '')
+                        info = pres_map.get(mid, {'status': 'offline', 'activity': '', 'activity_type': ''})
+                        av = str(m.display_avatar.url) if getattr(m, 'display_avatar', None) else ''
+                        dec = ''
+                        try:
+                            if getattr(m, 'avatar_decoration', None):
+                                dec = str(m.avatar_decoration.url)
+                        except Exception:
+                            pass
+                        top_role = getattr(m, 'top_role', None)
+                        role_color = f"#{top_role.color.value:06x}" if (top_role and getattr(top_role, 'color', None) and top_role.color.value) else ''
+                        members.append({
+                            'id': mid,
+                            'name': getattr(m, 'display_name', '') or getattr(m, 'name', 'User'),
+                            'avatar': av,
+                            'decoration': dec,
+                            'bot': bool(getattr(m, 'bot', False)),
+                            'status': info['status'],
+                            'activity': info['activity'],
+                            'activity_type': info['activity_type'],
+                            'role_color': role_color,
+                            'group_id': 'offline' if info['status'] == 'offline' else 'online',
+                        })
+                    members.sort(key=lambda x: (0 if x['activity'] else 1, st_rank.get(x['status'], 3), x['name'].lower()))
+                    members = members[:150]
+        except Exception:
+            pass
+    return jsonify({'success': True, 'members': members, 'groups': groups})
 
 
 @account_bp.route('/api/discord/create_guild', methods=['POST'])
@@ -1765,7 +1788,7 @@ def api_discord_stickers():
                         {
                             'id': str(s.get('id')),
                             'name': s.get('name') or 'Sticker',
-                            'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2) else 'webp'}?size=160",
+                            'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp'}?size=160",
                             'available': bool(s.get('available', True))
                         }
                         for s in rg.json()[:24] if s.get('id')
@@ -1780,7 +1803,7 @@ def api_discord_stickers():
                     {
                         'id': str(s.get('id')),
                         'name': s.get('name') or 'Sticker',
-                        'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2) else 'webp'}?size=160",
+                        'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp'}?size=160",
                         'available': True
                     }
                     for s in (pk.get('stickers') or [])[:16] if s.get('id')
@@ -1992,10 +2015,14 @@ def api_discord_component_interact():
         return jsonify({'success': False, 'message': guard_reason}), 429
 
     sess_id = uuid.uuid4().hex
+    gw = None
     try:
         from modules.account import gateway_presence
-        gateway_presence.ensure_gateway(token)
-        gw_sid = gateway_presence.get_session_id(token)
+        gw = gateway_presence
+        gw.ensure_gateway(token)
+        gw.wait_ready(token, timeout=2.0)
+        gw.clear_interact_signal(token)
+        gw_sid = gw.get_session_id(token)
         if gw_sid:
             sess_id = gw_sid
     except Exception:
@@ -2023,7 +2050,15 @@ def api_discord_component_interact():
         res = _DISCORD_HTTP.post('https://discord.com/api/v9/interactions', headers=headers, json=payload, timeout=8)
         discord_guard.record_response(token, res.status_code, res.headers, res.text)
         if res.status_code in (200, 204):
-            return jsonify({'success': True})
+            ephemeral_messages = []
+            modal = None
+            if gw:
+                try:
+                    raw_ephs, modal = gw.pop_ephemeral_and_modal(token, channel_id, wait_sec=1.25)
+                    ephemeral_messages = [_format_discord_message(e) for e in raw_ephs]
+                except Exception:
+                    pass
+            return jsonify({'success': True, 'ephemeral_messages': ephemeral_messages, 'modal': modal})
         return jsonify({'success': False, 'message': f'Interaction trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
