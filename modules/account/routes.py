@@ -449,13 +449,15 @@ def api_discord_inbox():
         def _fetch(url):
             return _DISCORD_HTTP.get(url, headers=headers, timeout=8)
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
             f_ch = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me/channels')
             f_gd = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me/guilds')
             f_st = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me/settings')
+            f_me = pool.submit(_fetch, 'https://discord.com/api/v9/users/@me')
             res = f_ch.result()
             g_res = f_gd.result()
             st_res = f_st.result()
+            me_res = f_me.result()
 
         if res.status_code != 200:
             return jsonify({'success': False, 'message': f'Lỗi Discord API ({res.status_code})'}), 400
@@ -471,6 +473,7 @@ def api_discord_inbox():
             rec_id = ''
             dec_url = ''
             nameplate_url = ''
+            nameplate_video = ''
             clan_tag = ''
             live_info = {}
             if ch_type == 3:
@@ -494,6 +497,7 @@ def api_discord_inbox():
                     if np_asset:
                         np_asset_clean = str(np_asset).lstrip('/')
                         nameplate_url = f"https://cdn.discordapp.com/assets/collectibles/{np_asset_clean}static.png"
+                        nameplate_video = f"https://cdn.discordapp.com/assets/collectibles/{np_asset_clean}asset.webm"
                     clan_tag = ((r0.get('primary_guild') or {}).get('tag')) or ''
                     live_info = live_presences.get(rec_id, {})
 
@@ -506,6 +510,7 @@ def api_discord_inbox():
                 'avatar': avatar,
                 'decoration': dec_url,
                 'nameplate': nameplate_url,
+                'nameplate_video': nameplate_video,
                 'clan_tag': clan_tag,
                 'status': live_info.get('status', 'offline'),
                 'activity': live_info.get('activity', ''),
@@ -517,6 +522,32 @@ def api_discord_inbox():
                 'recipients_count': len(recipients) + (1 if ch_type == 3 else 0),
                 'unread': bool(last_msg_id)
             })
+
+        me_data = {}
+        try:
+            me_raw = me_res.json() if (me_res and me_res.status_code == 200 and isinstance(me_res.json(), dict)) else {}
+            if me_raw:
+                my_id = str(me_raw.get('id') or '')
+                my_av = me_raw.get('avatar') or ''
+                my_av_ext = 'gif' if str(my_av).startswith('a_') else 'png'
+                my_dec = (me_raw.get('avatar_decoration_data') or {}).get('asset') or ''
+                my_np = ((me_raw.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+                my_np_clean = str(my_np).lstrip('/') if my_np else ''
+                my_banner = me_raw.get('banner') or ''
+                my_banner_ext = 'gif' if str(my_banner).startswith('a_') else 'png'
+                me_data = {
+                    'id': my_id,
+                    'username': me_raw.get('username') or '',
+                    'global_name': me_raw.get('global_name') or '',
+                    'avatar': f"https://cdn.discordapp.com/avatars/{my_id}/{my_av}.{my_av_ext}?size=128" if (my_id and my_av) else '',
+                    'decoration': f"https://cdn.discordapp.com/avatar-decoration-presets/{my_dec}.png?size=96&passthrough=true" if my_dec else '',
+                    'nameplate': f"https://cdn.discordapp.com/assets/collectibles/{my_np_clean}static.png" if my_np_clean else '',
+                    'nameplate_video': f"https://cdn.discordapp.com/assets/collectibles/{my_np_clean}asset.webm" if my_np_clean else '',
+                    'banner': f"https://cdn.discordapp.com/banners/{my_id}/{my_banner}.{my_banner_ext}?size=480" if (my_id and my_banner) else '',
+                    'clan_tag': ((me_raw.get('primary_guild') or {}).get('tag')) or '',
+                }
+        except Exception:
+            me_data = {}
 
         settings_json = st_res.json() if (st_res and st_res.status_code == 200 and isinstance(st_res.json(), dict)) else {}
         guild_positions = [str(gid) for gid in (settings_json.get('guild_positions') or [])]
@@ -568,7 +599,8 @@ def api_discord_inbox():
             'conversations': formatted,
             'guilds': guilds_list,
             'guild_folders': guild_folders,
-            'guilds_count': len(guilds_list)
+            'guilds_count': len(guilds_list),
+            'me': me_data
         })
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
@@ -732,8 +764,45 @@ def _format_discord_message(m: dict) -> dict:
     dec_asset = (author.get('avatar_decoration_data') or {}).get('asset') or ''
     dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=96&passthrough=true" if dec_asset else ''
     np_asset = ((author.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
-    np_url = f"https://cdn.discordapp.com/assets/collectibles/{str(np_asset).lstrip('/')}static.png" if np_asset else ''
+    np_clean = str(np_asset).lstrip('/') if np_asset else ''
+    np_url = f"https://cdn.discordapp.com/assets/collectibles/{np_clean}static.png" if np_clean else ''
+    np_video = f"https://cdn.discordapp.com/assets/collectibles/{np_clean}asset.webm" if np_clean else ''
     clan_tag = ((author.get('primary_guild') or {}).get('tag')) or ''
+
+    sticker_items = []
+    for st in (m.get('sticker_items') or m.get('stickers') or []):
+        if isinstance(st, dict) and st.get('id'):
+            sid = str(st.get('id'))
+            fmt = int(st.get('format_type') or 1)
+            ext = 'png' if fmt == 1 or fmt == 2 else 'webp'
+            sticker_items.append({
+                'id': sid,
+                'name': st.get('name') or 'Sticker',
+                'format_type': fmt,
+                'url': f"https://media.discordapp.net/stickers/{sid}.{ext}?size=160"
+            })
+
+    poll_obj = None
+    raw_poll = m.get('poll')
+    if isinstance(raw_poll, dict):
+        q_text = (raw_poll.get('question') or {}).get('text') or ''
+        ans_list = []
+        counts_map = {str(c.get('id')): int(c.get('count') or 0) for c in ((raw_poll.get('results') or {}).get('answer_counts') or []) if isinstance(c, dict)}
+        for ans in (raw_poll.get('answers') or []):
+            if not isinstance(ans, dict):
+                continue
+            aid = str(ans.get('answer_id') or '')
+            ans_list.append({
+                'id': aid,
+                'text': ((ans.get('poll_media') or {}).get('text')) or '',
+                'count': counts_map.get(aid, 0),
+            })
+        if q_text:
+            poll_obj = {
+                'question': q_text,
+                'answers': ans_list,
+                'allow_multiselect': bool(raw_poll.get('allow_multiselect')),
+            }
 
     attachments = []
     for att in (m.get('attachments') or []):
@@ -791,12 +860,15 @@ def _format_discord_message(m: dict) -> dict:
         'author_avatar': av_url,
         'author_decoration': dec_url,
         'author_nameplate': np_url,
+        'author_nameplate_video': np_video,
         'author_clan': clan_tag,
         'author_bot': bool(author.get('bot')),
         'timestamp': m.get('timestamp', ''),
         'edited': bool(m.get('edited_timestamp')),
         'attachments': attachments,
         'embeds': embeds,
+        'sticker_items': sticker_items,
+        'poll': poll_obj,
         'referenced_message': ref_msg,
         'reactions': reactions,
     }
@@ -903,6 +975,8 @@ def api_discord_send_message():
         content = (request.form.get('content') or '').strip()
         account_id = request.form.get('account_id')
         reply_to_id = (request.form.get('reply_to_id') or '').strip()
+        sticker_ids = []
+        poll_data = None
         up_file = request.files.get('file')
     else:
         data = request.get_json(silent=True) or {}
@@ -910,10 +984,13 @@ def api_discord_send_message():
         content = str(data.get('content') or '').strip()
         account_id = data.get('account_id')
         reply_to_id = str(data.get('reply_to_id') or '').strip()
+        raw_stickers = data.get('sticker_ids')
+        sticker_ids = [str(s).strip() for s in raw_stickers if s] if isinstance(raw_stickers, list) else []
+        poll_data = data.get('poll') if isinstance(data.get('poll'), dict) else None
         up_file = None
 
-    if not channel_id or (not content and not up_file):
-        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc nội dung/file gửi'}), 400
+    if not channel_id or (not content and not up_file and not sticker_ids and not poll_data):
+        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc nội dung/file/sticker/poll gửi'}), 400
 
     token = _resolve_active_token(user_id, account_id)
     if not token:
@@ -931,6 +1008,10 @@ def api_discord_send_message():
         payload = {}
         if content:
             payload['content'] = content
+        if sticker_ids:
+            payload['sticker_ids'] = sticker_ids[:3]
+        if poll_data:
+            payload['poll'] = poll_data
         if reply_to_id:
             payload['message_reference'] = {
                 'message_id': reply_to_id,
@@ -942,7 +1023,7 @@ def api_discord_send_message():
             files = {
                 'files[0]': (up_file.filename, up_file.read(), up_file.mimetype or 'application/octet-stream')
             }
-            res = requests.post(
+            res = _DISCORD_HTTP.post(
                 f'https://discord.com/api/v9/channels/{channel_id}/messages',
                 headers=headers,
                 data={'payload_json': json.dumps(payload)},
@@ -951,7 +1032,7 @@ def api_discord_send_message():
             )
         else:
             headers['Content-Type'] = 'application/json'
-            res = requests.post(
+            res = _DISCORD_HTTP.post(
                 f'https://discord.com/api/v9/channels/{channel_id}/messages',
                 headers=headers,
                 json=payload,
@@ -1126,7 +1207,7 @@ def api_discord_profile():
 
             user_prof = {}
             try:
-                rp = requests.get(
+                rp = _DISCORD_HTTP.get(
                     f'https://discord.com/api/v9/users/{uid}/profile',
                     headers={**headers_base, 'Authorization': token},
                     timeout=6,
@@ -1140,6 +1221,9 @@ def api_discord_profile():
             eff_obj = user_prof.get('profile_effect') or {}
             eff_id = str(eff_obj.get('id') or '') if isinstance(eff_obj, dict) else ''
             eff_data = resolve_profile_effect(eff_id) if eff_id else None
+            my_np_asset = ((u.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+            my_np_clean = str(my_np_asset).lstrip('/') if my_np_asset else ''
+            my_clan = u.get('primary_guild') or {}
 
             return jsonify({
                 'success': True,
@@ -1161,6 +1245,11 @@ def api_discord_profile():
                     'banner_url': banner_url,
                     'avatar_decoration_url': dec_url,
                     'avatar_decoration_asset': dec_asset,
+                    'nameplate_static': f"https://cdn.discordapp.com/assets/collectibles/{my_np_clean}static.png" if my_np_clean else '',
+                    'nameplate_video': f"https://cdn.discordapp.com/assets/collectibles/{my_np_clean}asset.webm" if my_np_clean else '',
+                    'clan_tag': my_clan.get('tag') or '',
+                    'clan_badge': my_clan.get('badge') or '',
+                    'public_flags': int(u.get('public_flags') or 0),
                     'profile_effect_id': eff_id,
                     'profile_effect_data': eff_data,
                 },
@@ -1371,6 +1460,224 @@ def api_discord_create_guild():
         return jsonify({'success': False, 'message': (body.get('message') if isinstance(body, dict) else '') or f'Discord API trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/user_profile/<target_id>', methods=['GET'])
+@login_required
+def api_discord_target_user_profile(target_id):
+    """Lấy đầy đủ Profile (Avatar Decor, Banner, Profile Effect APNG, Nameplate WebM, Bio, Clan, Mutuals) của 1 người dùng Discord."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    u_data = {}
+    u_prof = {}
+    mutual_guilds = []
+    mutual_friends_cnt = None
+    try:
+        rp = _DISCORD_HTTP.get(
+            f'https://discord.com/api/v9/users/{target_id}/profile?with_mutual_guilds=true&with_mutual_friends_count=true',
+            headers=headers,
+            timeout=6,
+        )
+        if rp.status_code == 200:
+            pdata = rp.json() or {}
+            u_data = pdata.get('user') or {}
+            u_prof = pdata.get('user_profile') or {}
+            mutual_guilds = pdata.get('mutual_guilds') or []
+            mutual_friends_cnt = pdata.get('mutual_friends_count')
+        else:
+            ru = _DISCORD_HTTP.get(f'https://discord.com/api/v9/users/{target_id}', headers=headers, timeout=6)
+            if ru.status_code == 200:
+                u_data = ru.json() or {}
+            else:
+                return jsonify({'success': False, 'message': f'Discord API trả về {ru.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+    uid = str(u_data.get('id') or target_id)
+    av = u_data.get('avatar') or ''
+    av_ext = 'gif' if str(av).startswith('a_') else 'png'
+    av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.{av_ext}?size=256" if (uid and av) else "https://cdn.discordapp.com/embed/avatars/0.png"
+    dec_asset = (u_data.get('avatar_decoration_data') or {}).get('asset') or ''
+    dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=160&passthrough=true" if dec_asset else ''
+    banner_hash = u_data.get('banner') or u_prof.get('banner') or ''
+    banner_ext = 'gif' if str(banner_hash).startswith('a_') else 'png'
+    banner_url = f"https://cdn.discordapp.com/banners/{uid}/{banner_hash}.{banner_ext}?size=600" if (uid and banner_hash) else ''
+    np_asset = ((u_data.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+    np_clean = str(np_asset).lstrip('/') if np_asset else ''
+    eff_obj = u_prof.get('profile_effect') or {}
+    eff_id = str(eff_obj.get('id') or '') if isinstance(eff_obj, dict) else ''
+    eff_data = resolve_profile_effect(eff_id) if eff_id else None
+
+    created_at = ''
+    try:
+        from datetime import datetime
+        ts_ms = (int(uid) >> 22) + 1420070400000
+        created_at = datetime.fromtimestamp(ts_ms / 1000.0).strftime('%d/%m/%Y')
+    except Exception:
+        created_at = ''
+
+    return jsonify({
+        'success': True,
+        'profile': {
+            'id': uid,
+            'username': u_data.get('username') or '',
+            'global_name': u_data.get('global_name') or u_data.get('username') or 'Discord User',
+            'avatar_url': av_url,
+            'avatar_decoration_url': dec_url,
+            'banner_url': banner_url,
+            'banner_color': u_data.get('banner_color') or '',
+            'accent_color': u_prof.get('accent_color') or u_data.get('accent_color'),
+            'theme_colors': u_prof.get('theme_colors') or [],
+            'bio': u_prof.get('bio') if u_prof.get('bio') is not None else (u_data.get('bio') or ''),
+            'pronouns': u_prof.get('pronouns') or '',
+            'clan_tag': ((u_data.get('primary_guild') or {}).get('tag')) or '',
+            'nameplate_static': f"https://cdn.discordapp.com/assets/collectibles/{np_clean}static.png" if np_clean else '',
+            'nameplate_video': f"https://cdn.discordapp.com/assets/collectibles/{np_clean}asset.webm" if np_clean else '',
+            'profile_effect_id': eff_id,
+            'profile_effect_data': eff_data,
+            'mutual_guilds_count': len(mutual_guilds),
+            'mutual_friends_count': mutual_friends_cnt,
+            'created_at': created_at,
+        }
+    })
+
+
+@account_bp.route('/api/discord/gifs', methods=['GET'])
+@login_required
+def api_discord_gifs():
+    """Tìm kiếm hoặc lấy GIF thịnh hành từ Discord/Tenor cho Discord Lite Picker."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    q = str(request.args.get('q') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'gifs': []})
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    gifs = []
+    try:
+        if q:
+            enc_q = urllib.parse.quote(q)
+            url = f'https://discord.com/api/v9/gifs/search?q={enc_q}&media_format=gif&provider=tenor&locale=vi&limit=24'
+            res = _DISCORD_HTTP.get(url, headers=headers, timeout=6)
+            if res.status_code == 200 and isinstance(res.json(), list):
+                for g in res.json()[:24]:
+                    gif_src = g.get('gif_src') or g.get('src') or g.get('url') or ''
+                    if gif_src:
+                        gifs.append({'id': str(g.get('id') or ''), 'title': g.get('title') or q, 'url': g.get('url') or gif_src, 'preview': gif_src})
+        else:
+            url = 'https://discord.com/api/v9/gifs/trending?provider=tenor&locale=vi&media_format=gif'
+            res = _DISCORD_HTTP.get(url, headers=headers, timeout=6)
+            if res.status_code == 200:
+                body = res.json()
+                raw_gifs = body.get('gifs') if isinstance(body, dict) else (body if isinstance(body, list) else [])
+                for g in (raw_gifs or [])[:24]:
+                    gif_src = g.get('gif_src') or g.get('src') or g.get('url') or ''
+                    if gif_src:
+                        gifs.append({'id': str(g.get('id') or ''), 'title': g.get('title') or 'Trending', 'url': g.get('url') or gif_src, 'preview': gif_src})
+    except Exception:
+        pass
+    return jsonify({'success': True, 'gifs': gifs})
+
+
+@account_bp.route('/api/discord/stickers', methods=['GET'])
+@login_required
+def api_discord_stickers():
+    """Lấy Sticker Server hiện tại và Standard Discord Sticker Packs."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    guild_id = str(request.args.get('guild_id') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'packs': []})
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    packs = []
+    try:
+        if guild_id:
+            rg = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/stickers', headers=headers, timeout=6)
+            if rg.status_code == 200 and isinstance(rg.json(), list) and rg.json():
+                packs.append({
+                    'id': f'guild_{guild_id}',
+                    'name': 'Server Stickers',
+                    'stickers': [
+                        {
+                            'id': str(s.get('id')),
+                            'name': s.get('name') or 'Sticker',
+                            'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2) else 'webp'}?size=160",
+                            'available': bool(s.get('available', True))
+                        }
+                        for s in rg.json()[:24] if s.get('id')
+                    ]
+                })
+        rp = _DISCORD_HTTP.get('https://discord.com/api/v9/sticker-packs', headers=headers, timeout=6)
+        if rp.status_code == 200:
+            body = rp.json() or {}
+            raw_packs = body.get('sticker_packs') if isinstance(body, dict) else (body if isinstance(body, list) else [])
+            for pk in (raw_packs or [])[:8]:
+                stks = [
+                    {
+                        'id': str(s.get('id')),
+                        'name': s.get('name') or 'Sticker',
+                        'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'png' if int(s.get('format_type') or 1) in (1, 2) else 'webp'}?size=160",
+                        'available': True
+                    }
+                    for s in (pk.get('stickers') or [])[:16] if s.get('id')
+                ]
+                if stks:
+                    packs.append({'id': str(pk.get('id') or ''), 'name': pk.get('name') or 'Discord Pack', 'stickers': stks})
+    except Exception:
+        pass
+    return jsonify({'success': True, 'packs': packs})
+
+
+@account_bp.route('/api/discord/emojis', methods=['GET'])
+@login_required
+def api_discord_emojis():
+    """Lấy Custom Emojis của Server hiện tại."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    guild_id = str(request.args.get('guild_id') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'emojis': []})
+    emojis = []
+    if guild_id:
+        headers = {
+            'Authorization': token,
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        try:
+            res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/emojis', headers=headers, timeout=6)
+            if res.status_code == 200 and isinstance(res.json(), list):
+                for em in res.json()[:80]:
+                    eid = str(em.get('id') or '')
+                    ename = em.get('name') or 'emoji'
+                    if not eid:
+                        continue
+                    anim = bool(em.get('animated'))
+                    emojis.append({
+                        'id': eid,
+                        'name': ename,
+                        'animated': anim,
+                        'url': f"https://cdn.discordapp.com/emojis/{eid}.{'gif' if anim else 'webp'}?size=48",
+                        'code': f"<{'a' if anim else ''}:{ename}:{eid}>"
+                    })
+        except Exception:
+            pass
+    return jsonify({'success': True, 'emojis': emojis})
 
 
 @account_bp.route('/api/dashboard/stats', methods=['GET'])
