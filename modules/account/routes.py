@@ -901,6 +901,44 @@ def api_discord_react_message(channel_id, message_id):
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
+@account_bp.route('/api/discord/set_status', methods=['POST'])
+@login_required
+def api_discord_set_status():
+    """Đổi trạng thái hoạt động Discord (online, idle, dnd, invisible) qua Anti-Ban Guard."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    status = str(data.get('status') or '').strip().lower()
+    if status not in ('online', 'idle', 'dnd', 'invisible'):
+        return jsonify({'success': False, 'message': 'Trạng thái không hợp lệ'}), 400
+    account_id = data.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        res = requests.patch(
+            'https://discord.com/api/v9/users/@me/settings',
+            headers=headers,
+            json={'status': status},
+            timeout=8,
+        )
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code == 200:
+            return jsonify({'success': True, 'status': status})
+        return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
 @account_bp.route('/api/dashboard/stats', methods=['GET'])
 @login_required
 def api_dashboard_stats():
