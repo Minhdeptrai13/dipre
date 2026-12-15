@@ -2269,7 +2269,7 @@ beyond the veil, control returns</textarea>
           <div id="vault-add-form" class="hidden p-3.5 rounded-xl bg-obsidian border border-hairline space-y-3 shrink-0">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="relative">
-                <input id="vault-new-token" type="password" autocomplete="new-password" placeholder="Dán Discord User Token..."
+                <input id="vault-new-token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="Dán Discord User Token..."
                   class="studio-input w-full h-9 pl-3 pr-9 rounded-lg font-mono text-[12px]" />
                 <button onclick="toggleTokenMask('vault-new-token')"
                   class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
@@ -3050,7 +3050,7 @@ beyond the veil, control returns</textarea>
         <div class="p-3.5 rounded-lg bg-obsidian border border-hairline space-y-2.5">
           <div class="text-[11.5px] font-mono uppercase text-muted">Nạp Token Trực Tiếp</div>
           <div class="relative">
-            <input id="drawer-token-input" type="password" autocomplete="new-password" placeholder="MTAxOT... (Lưu cục bộ trên phiên)"
+            <input id="drawer-token-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="MTAxOT... (Lưu cục bộ trên phiên)"
               class="studio-input w-full h-9 pl-3 pr-9 rounded-md font-mono text-[12px]" />
             <button onclick="toggleTokenMask('drawer-token-input')"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
@@ -5775,7 +5775,8 @@ beyond the veil, control returns</textarea>
 
     function toggleTokenMask(inputId) {
       const inp = document.getElementById(inputId);
-      inp.type = inp.type === 'password' ? 'text' : 'password';
+      if (!inp) return;
+      inp.style.webkitTextSecurity = inp.style.webkitTextSecurity === 'disc' ? 'none' : 'disc';
     }
 
     function toggleInlineAddToken(force) {
@@ -6851,6 +6852,13 @@ beyond the veil, control returns</textarea>
       return `<span title="Trực tuyến" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full z-20" style="background:#23A55A; border:2px solid ${ringColor};"></span>`;
     }
 
+    function renderInboxReactionButtons(msgId, reactions) {
+      const buttons = (reactions || []).map(reaction =>
+        `<button type="button" data-msg-id="${escapeHtmlAi(msgId)}" data-emoji="${escapeHtmlAi(reaction.key || reaction.emoji)}" data-me="${reaction.me ? '1' : '0'}" onclick="reactInboxMessage(this.dataset.msgId, this.dataset.emoji, this.dataset.me==='1')" class="px-1.5 py-0.5 rounded text-[10.5px] border ${reaction.me ? 'bg-teal/15 border-teal/40 text-teal' : 'bg-obsidian border-hairline text-zinc-300 hover:border-zinc-500'}">${escapeHtmlAi(reaction.emoji)} ${reaction.count}</button>`
+      ).join('');
+      return `<div data-msg-reactions class="${buttons ? 'flex flex-wrap gap-1 mt-1.5' : ''}">${buttons}</div>`;
+    }
+
     function renderInboxMessages(msgs, append = false) {
       const detailEl = document.getElementById('inbox-detail');
       if (!detailEl) return;
@@ -6924,14 +6932,12 @@ beyond the veil, control returns</textarea>
               return `<button type="button" ${b.disabled ? 'disabled' : ''} data-msg-id="${escapeHtmlAi(m.id)}" data-app-id="${escapeHtmlAi(m.application_id || m.author_id || '')}" data-custom-id="${escapeHtmlAi(b.custom_id || '')}" onclick="triggerDiscordComponentInteraction(this.dataset.msgId, this.dataset.appId, this.dataset.customId, this)" class="${cls}">${ico}<span>${escapeHtmlAi(b.label || '')}</span></button>`;
             }).join('')}</div>`).join('')}</div>`
           : '';
-        const rxHtml = (m.reactions || []).length
-          ? `<div class="flex flex-wrap gap-1 mt-1.5">${m.reactions.map(r => `<button data-msg-id="${escapeHtmlAi(m.id)}" data-emoji="${escapeHtmlAi(r.key || r.emoji)}" data-me="${r.me ? '1' : '0'}" onclick="reactInboxMessage(this.dataset.msgId, this.dataset.emoji, this.dataset.me==='1')" class="px-1.5 py-0.5 rounded text-[10.5px] border ${r.me ? 'bg-teal/15 border-teal/40 text-teal' : 'bg-obsidian border-hairline text-zinc-300 hover:border-zinc-500'}">${escapeHtmlAi(r.emoji)} ${r.count}</button>`).join('')}</div>`
-          : '';
+        const rxHtml = renderInboxReactionButtons(m.id, m.reactions || []);
         const stkHtml = (m.sticker_items || []).length
           ? `<div class="flex flex-wrap gap-2 mt-1.5">${m.sticker_items.map(s => {
               const isLottie = Boolean(s.is_lottie || Number(s.format_type) === 3);
               if (isLottie) {
-                return `<div class="dc-lottie-sticker w-32 h-32 rounded-xl overflow-hidden flex items-center justify-center bg-white/[0.02]" data-sticker-id="${escapeHtmlAi(s.id)}" data-sticker-name="${escapeHtmlAi(s.name || 'Sticker')}"></div>`;
+                return `<div class="dc-lottie-sticker w-32 h-32 rounded-xl overflow-hidden flex items-center justify-center bg-white/[0.02]" data-sticker-id="${escapeHtmlAi(s.id)}" data-sticker-name="${escapeHtmlAi(s.name || 'Sticker')}" data-sticker-preview="${escapeHtmlAi(s.url)}"><img src="${s.url}" alt="${escapeHtmlAi(s.name || 'Sticker')}" class="w-full h-full object-contain" loading="lazy" decoding="async" /></div>`;
               }
               return `<div class="inline-flex items-center justify-center"><img src="${s.url}" title="${escapeHtmlAi(s.name)}" class="w-28 h-28 object-contain rounded-xl bg-white/[0.03]" loading="lazy" onerror="this.onerror=null; this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200\\'><span>✨</span><span>${escapeHtmlAi(s.name || 'Sticker')}</span></div>';" /></div>`;
             }).join('')}</div>`
@@ -6975,12 +6981,20 @@ beyond the veil, control returns</textarea>
               ${ephemHtml}
             </div>
             <!-- Discord Floating Hover Action Bar -->
-            <div class="hidden group-hover:flex items-center gap-0.5 absolute -top-3 right-3 px-1.5 py-0.5 rounded-lg bg-[#1E1F22] border border-white/15 shadow-lg z-10 text-[11px]">
-              <button data-msg-id="${escapeHtmlAi(m.id)}" data-author="${escapeHtmlAi(m.author_name)}" onclick="setInboxReplyTarget(this.dataset.msgId, this.dataset.author)" title="Trả lời" class="px-1.5 py-1 rounded hover:bg-white/10 text-zinc-300 hover:text-teal">Reply</button>
-              <button data-msg-id="${escapeHtmlAi(m.id)}" onclick="reactInboxMessage(this.dataset.msgId, '👍', false)" title="Thả 👍" class="px-1.5 py-1 rounded hover:bg-white/10">👍</button>
-              <button data-msg-id="${escapeHtmlAi(m.id)}" onclick="reactInboxMessage(this.dataset.msgId, '🔥', false)" title="Thả 🔥" class="px-1.5 py-1 rounded hover:bg-white/10">🔥</button>
-              ${isMe ? `<button data-msg-id="${escapeHtmlAi(m.id)}" data-content="${escapeHtmlAi(m.content || '')}" onclick="editInboxMessage(this.dataset.msgId, this.dataset.content)" title="Sửa" class="px-1.5 py-1 rounded hover:bg-white/10 text-zinc-300 hover:text-sky-400">Sửa</button>` : ''}
-              ${isMe ? `<button data-msg-id="${escapeHtmlAi(m.id)}" onclick="deleteInboxMessage(this.dataset.msgId)" title="Xoá" class="px-1.5 py-1 rounded hover:bg-white/10 text-zinc-300 hover:text-rose">Xoá</button>` : ''}
+            <div class="dc-msg-actions hidden group-hover:flex group-focus-within:flex items-center gap-0.5 absolute -top-3 right-3 px-1.5 py-0.5 rounded-lg bg-[#1E1F22] border border-white/15 shadow-lg z-10 text-[11px]">
+              <button type="button" data-message-id="${escapeHtmlAi(m.id)}" onclick="copyInboxMessageId(this.dataset.messageId)" title="Sao chép ID tin nhắn" aria-label="Sao chép ID tin nhắn" class="w-7 h-7 rounded-md hover:bg-white/10 text-zinc-300 flex items-center justify-center"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-message-id="${escapeHtmlAi(m.id)}" onclick="copyInboxMessageLink(this.dataset.messageId)" title="Sao chép liên kết tin nhắn" aria-label="Sao chép liên kết tin nhắn" class="w-7 h-7 rounded-md hover:bg-white/10 text-zinc-300 flex items-center justify-center"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-msg-id="${escapeHtmlAi(m.id)}" onclick="reactInboxMessage(this.dataset.msgId, '😂', false)" title="Thả 😂" aria-label="Thả 😂" class="w-7 h-7 rounded-md hover:bg-white/10 flex items-center justify-center">😂</button>
+              <button type="button" data-msg-id="${escapeHtmlAi(m.id)}" onclick="reactInboxMessage(this.dataset.msgId, '👍', false)" title="Thả 👍" aria-label="Thả 👍" class="w-7 h-7 rounded-md hover:bg-white/10 flex items-center justify-center">👍</button>
+              <div class="relative">
+                <button type="button" onclick="toggleInboxReactionPicker(this)" title="Thêm biểu cảm" aria-label="Thêm biểu cảm" class="w-7 h-7 rounded-md hover:bg-white/10 text-zinc-300 flex items-center justify-center"><i data-lucide="smile-plus" class="w-3.5 h-3.5"></i></button>
+                <div class="dc-msg-reaction-menu hidden absolute right-0 bottom-full mb-1 p-1 rounded-lg bg-[#1E1F22] border border-white/15 shadow-xl grid grid-cols-4 gap-0.5">
+                  ${['❤️', '🔥', '🎉', '😮', '😢', '✅', '🚀', '👀'].map(emoji => `<button type="button" data-msg-id="${escapeHtmlAi(m.id)}" data-emoji="${emoji}" onclick="reactInboxMessage(this.dataset.msgId, this.dataset.emoji, false)" class="w-7 h-7 rounded hover:bg-white/10" aria-label="Thả ${emoji}">${emoji}</button>`).join('')}
+                </div>
+              </div>
+              <button type="button" data-msg-id="${escapeHtmlAi(m.id)}" data-author="${escapeHtmlAi(m.author_name)}" onclick="setInboxReplyTarget(this.dataset.msgId, this.dataset.author)" title="Trả lời" aria-label="Trả lời" class="w-7 h-7 rounded-md hover:bg-white/10 text-zinc-300 flex items-center justify-center"><i data-lucide="reply" class="w-3.5 h-3.5"></i></button>
+              ${isMe ? `<button type="button" data-msg-id="${escapeHtmlAi(m.id)}" data-content="${escapeHtmlAi(m.content || '')}" onclick="editInboxMessage(this.dataset.msgId, this.dataset.content)" title="Sửa tin nhắn" aria-label="Sửa tin nhắn" class="w-7 h-7 rounded-md hover:bg-white/10 text-zinc-300 hover:text-sky-400 flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+              ${isMe ? `<button type="button" data-msg-id="${escapeHtmlAi(m.id)}" onclick="deleteInboxMessage(this.dataset.msgId)" title="Xoá tin nhắn" aria-label="Xoá tin nhắn" class="w-7 h-7 rounded-md hover:bg-white/10 text-zinc-300 hover:text-rose flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
             </div>
           </div>
         `;
@@ -7018,44 +7032,107 @@ beyond the veil, control returns</textarea>
     }
 
     const lottieJsonCache = new Map();
-    async function hydrateLottieStickers(rootEl, retry = 0) {
-      const scope = rootEl || document;
-      const nodes = Array.from(scope.querySelectorAll('.dc-lottie-sticker:not([data-lottie-done])'));
-      if (!nodes.length) return;
-      if (!window.lottie) {
-        if (retry < 8) setTimeout(() => hydrateLottieStickers(scope, retry + 1), 250);
-        return;
+    const lottieJsonRequests = new Map();
+    const lottieStickerInstances = new Map();
+    let lottieStickerObserver = null;
+    async function getLottieStickerData(stickerId) {
+      if (lottieJsonCache.has(stickerId)) return lottieJsonCache.get(stickerId);
+      if (!lottieJsonRequests.has(stickerId)) {
+        const request = fetch(`/api/discord/sticker_lottie/${encodeURIComponent(stickerId)}`)
+          .then(res => {
+            if (!res.ok) throw new Error(`Lottie request failed (${res.status})`);
+            return res.json();
+          })
+          .then(data => {
+            if (!data || typeof data !== 'object' || !data.layers) throw new Error('Invalid Lottie data');
+            if (lottieJsonCache.size >= 80) lottieJsonCache.delete(lottieJsonCache.keys().next().value);
+            lottieJsonCache.set(stickerId, data);
+            return data;
+          })
+          .finally(() => lottieJsonRequests.delete(stickerId));
+        lottieJsonRequests.set(stickerId, request);
       }
-      for (const el of nodes) {
-        if (el.dataset.lottieLoading === '1') continue;
-        el.dataset.lottieLoading = '1';
-        const sid = el.dataset.stickerId || '';
-        const sname = el.dataset.stickerName || 'Sticker';
-        if (!sid) continue;
-        try {
-          let animData = lottieJsonCache.get(sid);
-          if (!animData) {
-            const res = await fetch(`/api/discord/sticker_lottie/${encodeURIComponent(sid)}`);
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            animData = await res.json();
-            if (!animData || typeof animData !== 'object' || !animData.layers) throw new Error('Invalid Lottie');
-            if (lottieJsonCache.size >= 150) lottieJsonCache.delete(lottieJsonCache.keys().next().value);
-            lottieJsonCache.set(sid, animData);
-          }
-          el.innerHTML = '';
-          window.lottie.loadAnimation({
-            container: el,
-            renderer: 'svg',
-            loop: true,
-            autoplay: true,
-            animationData: JSON.parse(JSON.stringify(animData)),
-          });
-          el.dataset.lottieDone = '1';
-        } catch (err) {
-          el.dataset.lottieDone = '1';
-          el.outerHTML = `<div class="px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200"><span>✨</span><span>${escapeHtmlAi(sname)}</span></div>`;
+      return lottieJsonRequests.get(stickerId);
+    }
+
+    function cleanupDetachedLottieStickers() {
+      for (const [el, animation] of lottieStickerInstances) {
+        if (!el.isConnected) {
+          if (lottieStickerObserver) lottieStickerObserver.unobserve(el);
+          animation.destroy();
+          lottieStickerInstances.delete(el);
         }
       }
+    }
+
+    async function loadVisibleLottieSticker(el) {
+      if (el.dataset.lottieLoading === '1' || el.dataset.lottieDone === '1') return;
+      const stickerId = el.dataset.stickerId || '';
+      if (!stickerId) return;
+      el.dataset.lottieLoading = '1';
+      try {
+        const animationData = await getLottieStickerData(stickerId);
+        if (!el.isConnected || el.dataset.lottieVisible !== '1') return;
+        el.innerHTML = '';
+        const animation = window.lottie.loadAnimation({
+          container: el,
+          renderer: 'svg',
+          loop: true,
+          autoplay: true,
+          animationData: JSON.parse(JSON.stringify(animationData)),
+        });
+        lottieStickerInstances.set(el, animation);
+        el.dataset.lottieDone = '1';
+      } catch (err) {
+        if (el.isConnected) {
+          const preview = el.dataset.stickerPreview || '';
+          el.innerHTML = preview
+            ? `<img src="${preview}" alt="${escapeHtmlAi(el.dataset.stickerName || 'Sticker')}" class="w-full h-full object-contain" />`
+            : `<span class="text-[12px] text-zinc-400">Sticker không tải được</span>`;
+          el.dataset.lottieDone = '1';
+        }
+      } finally {
+        delete el.dataset.lottieLoading;
+      }
+    }
+
+    function hydrateLottieStickers(rootEl) {
+      const scope = rootEl || document;
+      if (!window.lottie || !window.IntersectionObserver) return;
+      if (!lottieStickerObserver) {
+        lottieStickerObserver = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            const el = entry.target;
+            const animation = lottieStickerInstances.get(el);
+            if (!el.isConnected) {
+              lottieStickerObserver.unobserve(el);
+              if (animation) {
+                animation.destroy();
+                lottieStickerInstances.delete(el);
+              }
+            } else if (entry.isIntersecting) {
+              el.dataset.lottieVisible = '1';
+              if (animation) animation.play();
+              else loadVisibleLottieSticker(el);
+            } else {
+              delete el.dataset.lottieVisible;
+              if (animation) {
+                animation.destroy();
+                lottieStickerInstances.delete(el);
+                el.innerHTML = '';
+                delete el.dataset.lottieDone;
+              }
+            }
+          });
+        }, { root: document.getElementById('inbox-detail'), rootMargin: '120px 0px' });
+      }
+      scope.querySelectorAll('.dc-lottie-sticker:not([data-lottie-done])').forEach(el => {
+        if (el.dataset.lottieObserved !== '1') {
+          el.dataset.lottieObserved = '1';
+          lottieStickerObserver.observe(el);
+        }
+      });
+      cleanupDetachedLottieStickers();
     }
 
     function _buildUserProfileCardHtml(p, isModal = false) {
@@ -8355,8 +8432,13 @@ beyond the veil, control returns</textarea>
     const QUICK_EMOJIS = DISCORD_EMOJI_CATALOG[0].emojis;
     let activeMediaTab = 'emoji';
     let mpSearchTimer = null;
-    let cachedStickerPacks = null;
     let cachedAllEmojiGroups = null;
+    const mediaPickerStickerCache = new Map();
+    const mediaPickerEmojiCache = new Map();
+    const mediaPickerGifCache = new Map();
+    let mediaPickerRenderId = 0;
+    let mediaPickerResultLimit = 48;
+    let mediaPickerLastQuery = '';
     const GIF_CATEGORY_TILES = [
       { label: '⭐ Ưa thích', query: '__fav__', bg: 'from-[#5865F2] to-[#3B449E]' },
       { label: '📈 Xu hướng', query: '__trending__', bg: 'from-zinc-700 to-zinc-900' },
@@ -8385,7 +8467,10 @@ beyond the veil, control returns</textarea>
     }
 
     function switchMediaPickerTab(tab) {
+      clearTimeout(mpSearchTimer);
       activeMediaTab = tab || 'emoji';
+      mediaPickerResultLimit = 48;
+      mediaPickerLastQuery = '';
       document.querySelectorAll('#dc-media-picker .mp-tab').forEach(btn => {
         const on = btn.dataset.mpTab === activeMediaTab;
         btn.className = on
@@ -8402,36 +8487,85 @@ beyond the veil, control returns</textarea>
 
     function onMediaPickerSearch(q) {
       clearTimeout(mpSearchTimer);
+      mediaPickerResultLimit = 48;
+      mediaPickerLastQuery = q || '';
       mpSearchTimer = setTimeout(() => renderMediaPickerBody(q), activeMediaTab === 'gif' ? 250 : 90);
     }
 
+    async function fetchMediaPickerData(cache, key, url, field) {
+      if (!cache.has(key)) {
+        const request = fetch(url)
+          .then(res => {
+            if (!res.ok) throw new Error(`Media request failed (${res.status})`);
+            return res.json();
+          })
+          .then(data => data && Array.isArray(data[field]) ? data[field] : [])
+          .catch(err => {
+            cache.delete(key);
+            throw err;
+          });
+        if (cache.size >= 24) cache.delete(cache.keys().next().value);
+        cache.set(key, request);
+      }
+      return cache.get(key);
+    }
+
+    function loadMoreMediaPickerItems() {
+      mediaPickerResultLimit += 48;
+      renderMediaPickerBody(mediaPickerLastQuery);
+    }
+
     function _renderGifItemTile(g) {
-      const src = g.preview || g.url || '';
-      const isVid = /\.(mp4|webm)(\?|$)/i.test(src);
+      const videoUrl = g.video || (/\.(mp4|webm)(\?|$)/i.test(g.url || '') ? g.url : '');
+      const poster = g.preview && !/\.(mp4|webm)(\?|$)/i.test(g.preview) && g.preview !== g.url ? g.preview : '';
       return `
-        <button type="button" data-gif-url="${escapeHtmlAi(g.url)}" data-gif-prev="${escapeHtmlAi(src)}"
+        <button type="button" data-gif-url="${escapeHtmlAi(g.url)}" data-gif-prev="${escapeHtmlAi(poster)}" data-gif-video="${escapeHtmlAi(videoUrl)}"
           onmouseenter="document.getElementById('dc-mp-hover-label').textContent='${escapeHtmlAi(g.title || 'GIF')}'"
-          onclick="sendMediaGif(this.dataset.gifUrl, this.dataset.gifPrev)"
+          onclick="sendMediaGif(this.dataset.gifUrl, this.dataset.gifPrev, this.dataset.gifVideo)"
           class="group relative rounded-xl overflow-hidden bg-black/40 border border-white/10 hover:border-[#5865F2] transition-all">
-          ${isVid
-            ? `<video src="${src}" autoplay loop muted playsinline class="w-full h-24 object-cover"></video>`
-            : `<img src="${src}" alt="${escapeHtmlAi(g.title || 'GIF')}" class="w-full h-24 object-cover" loading="lazy" />`}
+          ${poster && !videoUrl ? `<img src="${escapeHtmlAi(poster)}" alt="${escapeHtmlAi(g.title || 'GIF')}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" fetchpriority="low" />` : !poster ? `<span class="${videoUrl ? 'absolute inset-0' : 'relative'} w-full h-24 flex items-center justify-center text-zinc-400"><i data-lucide="film" class="w-5 h-5"></i></span>` : ''}
+          ${videoUrl ? `<video data-src="${escapeHtmlAi(videoUrl)}" ${poster ? `poster="${escapeHtmlAi(poster)}"` : ''} loop muted playsinline preload="none" onmouseenter="startGifPreview(this)" onmouseleave="stopGifPreview(this)" class="relative w-full h-24 object-cover"></video>` : ''}
         </button>`;
+    }
+
+    function startGifPreview(video) {
+      const source = video.dataset.src || '';
+      if (!source) return;
+      if (video.getAttribute('src') !== source) {
+        video.src = source;
+        video.load();
+      }
+      video.play().catch(() => {});
+    }
+
+    function stopGifPreview(video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
     }
 
     async function renderMediaPickerBody(q) {
       const body = document.getElementById('dc-mp-body');
       if (!body) return;
       const needle = (q || '').trim().toLowerCase();
+      mediaPickerLastQuery = q || '';
+      const renderId = ++mediaPickerRenderId;
+      const expectedSearch = needle === '__trending__' ? '' : needle;
+      const isCurrentRender = () =>
+        renderId === mediaPickerRenderId &&
+        activeMediaTab === renderedTab &&
+        (document.getElementById('dc-mp-search')?.value || '').trim().toLowerCase() === expectedSearch;
+      const renderedTab = activeMediaTab;
       const mainAcc = getMainAccount();
       const accParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      const accCacheKey = mainAcc ? (mainAcc.db_id || mainAcc.id || accParam) : accParam;
 
       if (activeMediaTab === 'gif') {
         if (needle === '__fav__') {
           let favs = [];
           try { favs = JSON.parse(localStorage.getItem('dipre_fav_gifs') || '[]'); } catch (e) {}
           body.innerHTML = favs.length
-            ? `<div class="w-full p-2.5 grid grid-cols-2 gap-2 overflow-y-auto content-start">${favs.map(_renderGifItemTile).join('')}</div>`
+            ? `<div class="w-full p-2.5 grid grid-cols-2 gap-2 overflow-y-auto content-start">${favs.slice(0, mediaPickerResultLimit).map(_renderGifItemTile).join('')}</div>`
             : `<div class="w-full flex items-center justify-center text-[12px] text-zinc-400">Chưa có GIF ưa thích. Gửi 1 GIF bất kỳ để tự động lưu vào đây!</div>`;
           return;
         }
@@ -8451,31 +8585,34 @@ beyond the veil, control returns</textarea>
               </div>
             </div>`;
           try {
-            const res = await fetch(`/api/discord/gifs?account_id=${encodeURIComponent(accParam)}`);
-            const data = await res.json();
-            const gifs = (data && data.gifs) || [];
+            const gifs = await fetchMediaPickerData(mediaPickerGifCache, `${accCacheKey}:trending`,
+              `/api/discord/gifs?account_id=${encodeURIComponent(accParam)}`, 'gifs');
+            if (!isCurrentRender()) return;
             const box = document.getElementById('dc-gif-trending-inline');
             if (box && activeMediaTab === 'gif') {
               box.innerHTML = gifs.length
-                ? `<div class="text-[10.5px] font-mono uppercase text-zinc-400">GIF Đang Thịnh Hành (${gifs.length})</div><div class="grid grid-cols-2 gap-2">${gifs.slice(0, 10).map(_renderGifItemTile).join('')}</div>`
+                ? `<div class="text-[10.5px] font-mono uppercase text-zinc-400">GIF Đang Thịnh Hành (${Math.min(gifs.length, 8)})</div><div class="grid grid-cols-2 gap-2">${gifs.slice(0, 8).map(_renderGifItemTile).join('')}</div>`
                 : `<div class="text-[11.5px] text-zinc-400">Nhập từ khóa ở ô tìm kiếm phía trên để tìm GIF.</div>`;
             }
-          } catch (e) {}
+          } catch (e) {
+            const box = document.getElementById('dc-gif-trending-inline');
+            if (box && isCurrentRender()) box.innerHTML = `<div class="text-[11.5px] text-rose">Không tải được GIF xu hướng.</div>`;
+          }
           return;
         }
         const searchTerm = needle === '__trending__' ? '' : needle;
         body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-zinc-400">Đang tìm GIF...</div>`;
         try {
-          const res = await fetch(`/api/discord/gifs?q=${encodeURIComponent(searchTerm)}&account_id=${encodeURIComponent(accParam)}`);
-          const data = await res.json();
-          const gifs = (data && data.gifs) || [];
+          const gifs = await fetchMediaPickerData(mediaPickerGifCache, `${accCacheKey}:${searchTerm}`,
+            `/api/discord/gifs?q=${encodeURIComponent(searchTerm)}&account_id=${encodeURIComponent(accParam)}`, 'gifs');
+          if (!isCurrentRender()) return;
           if (!gifs.length) {
             body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-zinc-400">Không tìm thấy GIF nào cho "${escapeHtmlAi(searchTerm)}".</div>`;
             return;
           }
-          body.innerHTML = `<div class="w-full p-2.5 grid grid-cols-2 gap-2 overflow-y-auto content-start">${gifs.map(_renderGifItemTile).join('')}</div>`;
+          body.innerHTML = `<div class="w-full p-2.5 grid grid-cols-2 gap-2 overflow-y-auto content-start">${gifs.slice(0, 12).map(_renderGifItemTile).join('')}</div>`;
         } catch (e) {
-          body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-rose">Lỗi tải GIF.</div>`;
+          if (isCurrentRender()) body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-rose">Lỗi tải GIF.</div>`;
         }
         return;
       }
@@ -8483,51 +8620,63 @@ beyond the veil, control returns</textarea>
       if (activeMediaTab === 'sticker') {
         body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-zinc-400">Đang tải Sticker...</div>`;
         try {
-          if (!cachedStickerPacks || state.activeGuildId) {
-            const gq = state.activeGuildId ? `&guild_id=${encodeURIComponent(state.activeGuildId)}` : '';
-            const res = await fetch(`/api/discord/stickers?account_id=${encodeURIComponent(accParam)}${gq}`);
-            const data = await res.json();
-            cachedStickerPacks = (data && data.packs) || [];
-          }
-          const packs = cachedStickerPacks || [];
+          const guildId = state.activeGuildId || '';
+          const cacheKey = `${accCacheKey}:${guildId}`;
+          const gq = guildId ? `&guild_id=${encodeURIComponent(guildId)}` : '';
+          const packs = await fetchMediaPickerData(mediaPickerStickerCache, cacheKey,
+            `/api/discord/stickers?account_id=${encodeURIComponent(accParam)}${gq}`, 'packs');
+          if (!isCurrentRender()) return;
+          let remaining = mediaPickerResultLimit;
+          const filteredStickerCount = packs.reduce((count, pk) =>
+            count + (pk.stickers || []).filter(s => !needle || (s.name || '').toLowerCase().includes(needle)).length, 0);
           const packSections = packs.map(pk => {
             const stks = (pk.stickers || []).filter(s => !needle || (s.name || '').toLowerCase().includes(needle));
-            if (!stks.length) return '';
+            if (!stks.length || remaining <= 0) return '';
+            const visibleStickers = stks.slice(0, remaining);
+            remaining = Math.max(0, remaining - visibleStickers.length);
             return `
               <div class="space-y-1.5">
                 <div class="text-[10.5px] font-mono uppercase text-zinc-400">${escapeHtmlAi(pk.name)}</div>
-                <div class="grid grid-cols-3 gap-2">${stks.slice(0, 18).map(s => {
-                  const isL = Boolean(s.is_lottie || Number(s.format_type) === 3);
+                <div class="grid grid-cols-3 gap-2">${visibleStickers.map(s => {
                   return `
                   <button type="button" data-stk-id="${escapeHtmlAi(s.id)}" data-stk-name="${escapeHtmlAi(s.name)}"
                     onmouseenter="document.getElementById('dc-mp-hover-label').textContent='Sticker: ' + this.dataset.stkName"
                     onclick="sendMediaSticker(this.dataset.stkId)"
                     class="p-2 rounded-xl bg-white/[0.04] hover:bg-white/15 border border-white/10 flex flex-col items-center justify-center">
-                    ${isL ? `<div class="dc-lottie-sticker w-16 h-16 flex items-center justify-center" data-sticker-id="${escapeHtmlAi(s.id)}" data-sticker-name="${escapeHtmlAi(s.name)}"></div>` : `<img src="${s.url}" alt="${escapeHtmlAi(s.name)}" class="w-16 h-16 object-contain" loading="lazy" />`}
+                    <img src="${s.url}" alt="${escapeHtmlAi(s.name)}" class="w-16 h-16 object-contain" loading="lazy" decoding="async" fetchpriority="low" />
                   </button>`;
                 }).join('')}
                 </div>
               </div>`;
           }).filter(Boolean).join('');
           body.innerHTML = packSections
-            ? `<div class="w-full p-2.5 overflow-y-auto space-y-3">${packSections}</div>`
+            ? `<div class="w-full p-2.5 overflow-y-auto space-y-3">${packSections}${filteredStickerCount > mediaPickerResultLimit ? '<button type="button" onclick="loadMoreMediaPickerItems()" class="w-full h-8 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-zinc-300">Tải thêm sticker</button>' : ''}</div>`
             : `<div class="w-full flex items-center justify-center text-[12px] text-zinc-400">Không có Sticker khả dụng.</div>`;
-          if (packSections) hydrateLottieStickers(body);
         } catch (e) {
-          body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-rose">Lỗi tải Sticker.</div>`;
+          if (isCurrentRender()) body.innerHTML = `<div class="w-full flex items-center justify-center text-[12px] text-rose">Lỗi tải Sticker.</div>`;
         }
         return;
       }
 
       // Tab Emoji: Full Unicode Categorized + Multi-Server Custom Emojis
-      if (!cachedAllEmojiGroups) {
+      const guildId = state.activeGuildId || '';
+      const emojiCacheKey = `${accCacheKey}:${guildId}`;
+      if (!mediaPickerEmojiCache.has(emojiCacheKey)) {
         try {
-          const gq = state.activeGuildId ? `guild_id=${encodeURIComponent(state.activeGuildId)}&` : '';
-          const res = await fetch(`/api/discord/all_emojis?${gq}account_id=${encodeURIComponent(accParam)}`);
-          const data = await res.json();
-          cachedAllEmojiGroups = (data && data.groups) || [];
-        } catch (e) { cachedAllEmojiGroups = []; }
+            const gq = guildId ? `guild_id=${encodeURIComponent(guildId)}&` : '';
+            const groups = await fetchMediaPickerData(mediaPickerEmojiCache, emojiCacheKey,
+              `/api/discord/all_emojis?${gq}account_id=${encodeURIComponent(accParam)}`, 'groups');
+            if (!isCurrentRender()) return;
+            cachedAllEmojiGroups = groups;
+        } catch (e) {
+            if (!isCurrentRender()) return;
+            cachedAllEmojiGroups = [];
+        }
+      } else {
+        try { cachedAllEmojiGroups = await mediaPickerEmojiCache.get(emojiCacheKey); }
+        catch (e) { cachedAllEmojiGroups = []; }
       }
+      if (!isCurrentRender()) return;
       const railCats = DISCORD_EMOJI_CATALOG.map(c => `
         <button type="button" onclick="document.getElementById('emp-cat-${c.id}')?.scrollIntoView({behavior:'smooth'})" title="${escapeHtmlAi(c.label)}"
           class="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center text-[14px] shrink-0">${c.icon}</button>`).join('');
@@ -8539,15 +8688,16 @@ beyond the veil, control returns</textarea>
       const serverSections = (cachedAllEmojiGroups || []).map(grp => {
         const ems = (grp.emojis || []).filter(em => !needle || (em.name || '').toLowerCase().includes(needle));
         if (!ems.length) return '';
+        const visibleEmojis = ems.slice(0, mediaPickerResultLimit);
         return `
           <div id="emp-srv-${escapeHtmlAi(grp.guild_id)}">
-            <div class="text-[10px] font-mono uppercase text-zinc-400 mb-1.5 flex items-center gap-1.5">${escapeHtmlAi(grp.guild_name)} (${ems.length})</div>
-            <div class="grid grid-cols-7 gap-1">${ems.map(em => `
+            <div class="text-[10px] font-mono uppercase text-zinc-400 mb-1.5 flex items-center gap-1.5">${escapeHtmlAi(grp.guild_name)} (${visibleEmojis.length}${ems.length > visibleEmojis.length ? '+' : ''})</div>
+            <div class="grid grid-cols-7 gap-1">${visibleEmojis.map(em => `
               <button type="button" data-code="${escapeHtmlAi(em.code)}" data-name="${escapeHtmlAi(em.name)}"
                 onmouseenter="document.getElementById('dc-mp-hover-label').textContent=':' + this.dataset.name + ':'"
                 onclick="insertInboxText(this.dataset.code + ' ')"
                 class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center p-1">
-                <img src="${em.url}" alt="${escapeHtmlAi(em.name)}" class="w-7 h-7 object-contain" loading="lazy" />
+                <img src="${em.url}" alt="${escapeHtmlAi(em.name)}" class="w-7 h-7 object-contain" loading="lazy" decoding="async" fetchpriority="low" />
               </button>`).join('')}
             </div>
           </div>`;
@@ -8574,15 +8724,17 @@ beyond the veil, control returns</textarea>
         <div class="flex-1 min-w-0 p-2.5 overflow-y-auto space-y-3">
           ${serverSections}
           ${uniSections}
+          ${(cachedAllEmojiGroups || []).some(grp => (grp.emojis || []).filter(em => !needle || (em.name || '').toLowerCase().includes(needle)).length > mediaPickerResultLimit)
+            ? '<button type="button" onclick="loadMoreMediaPickerItems()" class="w-full h-8 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-zinc-300">Tải thêm emoji</button>' : ''}
         </div>`;
     }
 
-    async function sendMediaGif(url, prev = '') {
+    async function sendMediaGif(url, prev = '', videoUrl = '') {
       if (!url || !state.activeInboxId) return showToast('Chọn kênh hoặc DM trước khi gửi GIF');
       document.getElementById('dc-media-picker').classList.add('hidden');
       try {
         const favs = JSON.parse(localStorage.getItem('dipre_fav_gifs') || '[]').filter(x => x.url !== url);
-        favs.unshift({ id: String(Date.now()), title: 'Ưa thích', url, preview: prev || url });
+        favs.unshift({ id: String(Date.now()), title: 'Ưa thích', url, preview: prev, video: videoUrl });
         localStorage.setItem('dipre_fav_gifs', JSON.stringify(favs.slice(0, 16)));
       } catch (e) {}
       const inp = document.getElementById('inbox-reply-input');
@@ -8601,10 +8753,11 @@ beyond the veil, control returns</textarea>
         });
         const d = await res.json();
         if (d && d.success && d.data) {
-          state.activeInboxMessages = [...(state.activeInboxMessages || []), d.data].slice(-120);
-          renderInboxMessages(state.activeInboxMessages, false);
+          upsertActiveInboxMessage(d.data);
         } else showToast((d && d.message) || 'Không thể gửi Sticker');
-      } catch (e) {}
+      } catch (e) {
+        showToast('Lỗi kết nối khi gửi Sticker', 'error');
+      }
     }
 
     async function openDiscordSpecialView(viewName) {
@@ -9366,6 +9519,33 @@ beyond the veil, control returns</textarea>
       } catch (e) {}
     }
 
+    function toggleInboxReactionPicker(button) {
+      const menu = button.closest('.relative')?.querySelector('.dc-msg-reaction-menu');
+      if (!menu) return;
+      const opening = menu.classList.contains('hidden');
+      document.querySelectorAll('.dc-msg-reaction-menu').forEach(item => item.classList.add('hidden'));
+      if (opening) menu.classList.remove('hidden');
+    }
+
+    async function copyInboxMessageValue(value, label) {
+      try {
+        await navigator.clipboard.writeText(value);
+        showToast(`${label} đã được sao chép.`);
+      } catch (err) {
+        showToast(`Không thể sao chép ${label.toLowerCase()}.`, 'error');
+      }
+    }
+
+    function copyInboxMessageId(msgId) {
+      return copyInboxMessageValue(String(msgId), 'ID tin nhắn');
+    }
+
+    function copyInboxMessageLink(msgId) {
+      const guildId = state.activeGuildId || '@me';
+      const url = `https://discord.com/channels/${encodeURIComponent(guildId)}/${encodeURIComponent(state.activeInboxId)}/${encodeURIComponent(msgId)}`;
+      return copyInboxMessageValue(url, 'Liên kết tin nhắn');
+    }
+
     async function reactInboxMessage(msgId, emoji, isMe) {
       const chId = state.activeInboxId;
       if (!chId) return;
@@ -9392,7 +9572,10 @@ beyond the veil, control returns</textarea>
               if (ex) { ex.count += 1; ex.me = true; }
               else tgt.reactions.push({ emoji, key: emoji, count: 1, me: true });
             }
-            renderInboxMessages(msgs, false);
+            const row = Array.from(document.querySelectorAll('.dc-msg-row'))
+              .find(item => String(item.dataset.msgId) === String(msgId));
+            const reactionEl = row && row.querySelector('[data-msg-reactions]');
+            if (reactionEl) reactionEl.outerHTML = renderInboxReactionButtons(msgId, tgt.reactions);
           }
         } else showToast(data.message || 'Không thả reaction được');
       } catch (e) {}

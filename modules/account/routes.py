@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -1956,20 +1957,40 @@ def api_discord_gifs():
         'Authorization': token,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
+
+    def _media_url(value):
+        if isinstance(value, dict):
+            return str(value.get('url') or '')
+        return str(value or '')
+
+    def _video_url(item):
+        for key in ('nanomp4', 'tinymp4', 'mp4', 'loopedmp4', 'webm', 'mp4_src', 'webm_src', 'video', 'src', 'gif_src'):
+            candidate = _media_url(item.get(key))
+            if candidate.lower().split('?')[0].endswith(('.mp4', '.webm')):
+                return candidate
+        return ''
+
     gifs = []
     # 1. Thử Discord GIF Endpoint trước (ưu tiên .gif/.webp để render mượt)
     try:
         if q:
             enc_q = urllib.parse.quote(q)
-            url = f'https://discord.com/api/v9/gifs/search?q={enc_q}&media_format=gif&provider=tenor&locale=vi&limit=24'
+            url = f'https://discord.com/api/v9/gifs/search?q={enc_q}&media_format=mp4&provider=tenor&locale=vi&limit=24'
             res = _DISCORD_HTTP.get(url, headers=headers, timeout=5)
             if res.status_code == 200 and isinstance(res.json(), list):
                 for g in res.json()[:24]:
                     gif_src = g.get('gif_src') or g.get('src') or g.get('url') or ''
                     if gif_src:
-                        gifs.append({'id': str(g.get('id') or ''), 'title': g.get('title') or q, 'url': g.get('url') or gif_src, 'preview': gif_src})
+                        preview_src = _media_url(g.get('preview') or g.get('preview_src'))
+                        gifs.append({
+                            'id': str(g.get('id') or ''),
+                            'title': g.get('title') or q,
+                            'url': g.get('url') or gif_src,
+                            'preview': preview_src,
+                            'video': _video_url(g),
+                        })
         else:
-            url = 'https://discord.com/api/v9/gifs/trending?provider=tenor&locale=vi&media_format=gif'
+            url = 'https://discord.com/api/v9/gifs/trending?provider=tenor&locale=vi&media_format=mp4'
             res = _DISCORD_HTTP.get(url, headers=headers, timeout=5)
             if res.status_code == 200:
                 body = res.json()
@@ -1977,7 +1998,14 @@ def api_discord_gifs():
                 for g in (raw_gifs or [])[:24]:
                     gif_src = g.get('gif_src') or g.get('src') or g.get('url') or ''
                     if gif_src:
-                        gifs.append({'id': str(g.get('id') or ''), 'title': g.get('title') or 'Trending', 'url': g.get('url') or gif_src, 'preview': gif_src})
+                        preview_src = _media_url(g.get('preview') or g.get('preview_src'))
+                        gifs.append({
+                            'id': str(g.get('id') or ''),
+                            'title': g.get('title') or 'Trending',
+                            'url': g.get('url') or gif_src,
+                            'preview': preview_src,
+                            'video': _video_url(g),
+                        })
     except Exception:
         pass
 
@@ -1995,11 +2023,18 @@ def api_discord_gifs():
                 for item in results[:24]:
                     media = (item.get('media') or [{}])[0]
                     gif_obj = media.get('gif') or {}
-                    tiny_obj = media.get('tinygif') or gif_obj
-                    prev_url = tiny_obj.get('url') or gif_obj.get('url') or ''
-                    full_url = item.get('itemurl') or gif_obj.get('url') or prev_url
-                    if prev_url:
-                        gifs.append({'id': str(item.get('id') or ''), 'title': item.get('title') or q or 'GIF', 'url': full_url, 'preview': prev_url})
+                    preview_obj = media.get('preview') or media.get('nanogif') or media.get('tinygif') or gif_obj
+                    preview_url = _media_url(preview_obj)
+                    gif_url = _media_url(gif_obj)
+                    video_url = _video_url(media)
+                    if preview_url or gif_url or video_url:
+                        gifs.append({
+                            'id': str(item.get('id') or ''),
+                            'title': item.get('title') or q or 'GIF',
+                            'url': item.get('itemurl') or gif_url or video_url or preview_url,
+                            'preview': preview_url,
+                            'video': video_url if video_url.lower().split('?')[0].endswith(('.mp4', '.webm')) else '',
+                        })
         except Exception:
             pass
     return jsonify({'success': True, 'gifs': gifs})
@@ -2019,48 +2054,77 @@ def api_discord_stickers():
         'Authorization': token,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
-    packs = []
-    try:
-        if guild_id:
-            rg = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/stickers', headers=headers, timeout=6)
-            if rg.status_code == 200 and isinstance(rg.json(), list) and rg.json():
+
+    def _format_sticker(sticker, include_availability=False):
+        sticker_id = str(sticker.get('id') or '')
+        format_type = int(sticker.get('format_type') or 1)
+        extension = 'gif' if format_type == 4 else ('png' if format_type in (1, 2, 3) else 'webp')
+        return {
+            'id': sticker_id,
+            'name': sticker.get('name') or 'Sticker',
+            'format_type': format_type,
+            'is_lottie': format_type == 3,
+            'lottie_url': f"/api/discord/sticker_lottie/{sticker_id}" if format_type == 3 else '',
+            'url': f"https://media.discordapp.net/stickers/{sticker_id}.{extension}?size=160",
+            'available': bool(sticker.get('available', True)) if include_availability else True,
+        }
+
+    def _get_guild_sticker_pack():
+        if not guild_id:
+            return None
+        response = _DISCORD_HTTP.get(
+            f'https://discord.com/api/v9/guilds/{guild_id}/stickers',
+            headers=headers,
+            timeout=6,
+        )
+        stickers = response.json() if response.status_code == 200 else []
+        if not isinstance(stickers, list) or not stickers:
+            return None
+        return {
+            'id': f'guild_{guild_id}',
+            'name': 'Server Stickers',
+            'stickers': [_format_sticker(sticker, include_availability=True) for sticker in stickers[:24] if sticker.get('id')],
+        }
+
+    def _get_standard_sticker_packs():
+        response = _DISCORD_HTTP.get(
+            'https://discord.com/api/v9/sticker-packs',
+            headers=headers,
+            timeout=6,
+        )
+        if response.status_code != 200:
+            return []
+        body = response.json() or {}
+        raw_packs = body.get('sticker_packs') if isinstance(body, dict) else (body if isinstance(body, list) else [])
+        packs = []
+        for pack in (raw_packs or [])[:12]:
+            stickers = [
+                _format_sticker(sticker)
+                for sticker in (pack.get('stickers') or [])[:16]
+                if sticker.get('id')
+            ]
+            if stickers:
                 packs.append({
-                    'id': f'guild_{guild_id}',
-                    'name': 'Server Stickers',
-                    'stickers': [
-                        {
-                            'id': str(s.get('id')),
-                            'name': s.get('name') or 'Sticker',
-                            'format_type': int(s.get('format_type') or 1),
-                            'is_lottie': int(s.get('format_type') or 1) == 3,
-                            'lottie_url': f"/api/discord/sticker_lottie/{s.get('id')}" if int(s.get('format_type') or 1) == 3 else '',
-                            'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'gif' if int(s.get('format_type') or 1) == 4 else ('png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp')}?size=160",
-                            'available': bool(s.get('available', True))
-                        }
-                        for s in rg.json()[:24] if s.get('id')
-                    ]
+                    'id': str(pack.get('id') or ''),
+                    'name': pack.get('name') or 'Discord Pack',
+                    'stickers': stickers,
                 })
-        rp = _DISCORD_HTTP.get('https://discord.com/api/v9/sticker-packs', headers=headers, timeout=6)
-        if rp.status_code == 200:
-            body = rp.json() or {}
-            raw_packs = body.get('sticker_packs') if isinstance(body, dict) else (body if isinstance(body, list) else [])
-            for pk in (raw_packs or [])[:12]:
-                stks = [
-                    {
-                        'id': str(s.get('id')),
-                        'name': s.get('name') or 'Sticker',
-                        'format_type': int(s.get('format_type') or 1),
-                        'is_lottie': int(s.get('format_type') or 1) == 3,
-                        'lottie_url': f"/api/discord/sticker_lottie/{s.get('id')}" if int(s.get('format_type') or 1) == 3 else '',
-                        'url': f"https://media.discordapp.net/stickers/{s.get('id')}.{'gif' if int(s.get('format_type') or 1) == 4 else ('png' if int(s.get('format_type') or 1) in (1, 2, 3) else 'webp')}?size=160",
-                        'available': True
-                    }
-                    for s in (pk.get('stickers') or [])[:16] if s.get('id')
-                ]
-                if stks:
-                    packs.append({'id': str(pk.get('id') or ''), 'name': pk.get('name') or 'Discord Pack', 'stickers': stks})
-    except Exception:
-        pass
+        return packs
+
+    packs = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        guild_future = pool.submit(_get_guild_sticker_pack)
+        standard_future = pool.submit(_get_standard_sticker_packs)
+        try:
+            guild_pack = guild_future.result()
+            if guild_pack:
+                packs.append(guild_pack)
+        except Exception:
+            logging.getLogger(__name__).exception('Failed to load guild stickers')
+        try:
+            packs.extend(standard_future.result())
+        except Exception:
+            logging.getLogger(__name__).exception('Failed to load standard Discord sticker packs')
     return jsonify({'success': True, 'packs': packs})
 
 
