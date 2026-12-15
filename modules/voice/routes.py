@@ -443,6 +443,113 @@ def api_voice_status():
     })
 
 
+@voice_bp.route('/api/voice/members/<guild_id>/<channel_id>', methods=['GET'])
+@login_required
+def api_voice_members(guild_id, channel_id):
+    """Lấy danh sách thành viên đang ở trong phòng Voice (từ Live UserBot hoặc trạng thái hiện tại)."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    token, acc_name = _resolve_voice_token(user_id, account_id)
+    members = []
+    if token:
+        live_bot = voice_worker._get_live_userbot(token)
+        if live_bot and not live_bot.is_closed():
+            try:
+                ch = live_bot.get_channel(int(channel_id))
+                if ch and getattr(ch, 'members', None):
+                    for m in ch.members:
+                        av = str(m.display_avatar.url) if getattr(m, 'display_avatar', None) else ''
+                        dec = ''
+                        try:
+                            if getattr(m, 'avatar_decoration', None):
+                                dec = str(m.avatar_decoration.url)
+                        except Exception:
+                            pass
+                        vs = getattr(m, 'voice', None)
+                        members.append({
+                            'id': str(m.id),
+                            'name': getattr(m, 'display_name', '') or getattr(m, 'name', 'User'),
+                            'avatar': av,
+                            'decoration': dec,
+                            'muted': bool(vs and (vs.self_mute or vs.mute)),
+                            'deafened': bool(vs and (vs.self_deaf or vs.deaf)),
+                        })
+            except Exception:
+                pass
+    if not members and voice_worker.is_running and str(voice_worker.channel_id) == str(channel_id):
+        members.append({
+            'id': 'self',
+            'name': acc_name or 'Bạn',
+            'avatar': '',
+            'decoration': '',
+            'muted': bool(voice_worker.self_mute),
+            'deafened': bool(voice_worker.self_deaf),
+        })
+    return jsonify({'success': True, 'members': members})
+
+
+@voice_bp.route('/api/voice/speak', methods=['POST'])
+@login_required
+def api_voice_speak():
+    """Nhận đoạn ghi âm từ trình duyệt và phát vào phòng Voice qua Live UserBot (nếu server hỗ trợ FFmpeg/PyNaCl)."""
+    import os, tempfile, shutil
+    user_id = session['user_id']
+    account_id = request.form.get('account_id')
+    channel_id = (request.form.get('channel_id') or voice_worker.channel_id or '').strip()
+    audio_file = request.files.get('audio')
+    if not audio_file or not channel_id:
+        return jsonify({'success': False, 'message': 'Thiếu file âm thanh hoặc channel_id'}), 400
+
+    token, _ = _resolve_voice_token(user_id, account_id)
+    live_bot = voice_worker._get_live_userbot(token) if token else None
+    if not live_bot or not getattr(live_bot, 'loop', None) or not live_bot.loop.is_running() or not shutil.which('ffmpeg'):
+        return jsonify({
+            'success': False,
+            'fallback_discord': True,
+            'message': 'Server chưa bật cầu nối PCM/FFmpeg — bạn có thể nói trực tiếp qua nút Mở Discord Voice.'
+        }), 200
+
+    fd, tmp_path = tempfile.mkstemp(suffix='.webm')
+    os.close(fd)
+    audio_file.save(tmp_path)
+    try:
+        async def _play_clip():
+            import discord
+            ch = live_bot.get_channel(int(channel_id))
+            if not ch:
+                return False, 'Không tìm thấy kênh voice trên live client'
+            vc = ch.guild.voice_client if getattr(ch, 'guild', None) else None
+            if not vc or not vc.is_connected() or str(vc.channel.id) != str(channel_id):
+                if vc and vc.is_connected():
+                    await vc.move_to(ch)
+                else:
+                    vc = await ch.connect(reconnect=False, timeout=8.0)
+            if vc.is_playing():
+                vc.stop()
+            done_ev = asyncio.Event()
+            def _after(err):
+                try:
+                    os.remove(tmp_path)
+                except Exception:
+                    pass
+                live_bot.loop.call_soon_threadsafe(done_ev.set)
+            vc.play(discord.FFmpegPCMAudio(tmp_path), after=_after)
+            return True, 'Đã phát đoạn thoại vào phòng Voice!'
+
+        ok, msg = asyncio.run_coroutine_threadsafe(_play_clip(), live_bot.loop).result(timeout=10.0)
+        return jsonify({'success': ok, 'fallback_discord': not ok, 'message': msg})
+    except Exception as e:
+        try:
+            os.remove(tmp_path)
+        except Exception:
+            pass
+        return jsonify({
+            'success': False,
+            'fallback_discord': True,
+            'message': f'Server chưa hỗ trợ truyền thoại trực tiếp ({e}) — dùng nút Mở Discord Voice để nói trực tiếp.'
+        }), 200
+
+
 registry.register_module(SubModule(
     key='voice_afk',
     category_key='voice',

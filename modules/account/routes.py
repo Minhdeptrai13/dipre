@@ -12,7 +12,7 @@ from core.security import clear_failed_attempts, get_client_ip
 from core.registry import registry, SubModule
 from modules.auth.helpers import login_required
 from modules.account.services import fetch_discord_profile
-from modules.account.discord_effects import resolve_profile_effect
+from modules.account.discord_effects import load_effects, resolve_profile_effect
 
 account_bp = Blueprint('account', __name__)
 
@@ -618,6 +618,8 @@ def _format_discord_message(m: dict) -> dict:
     a_id = author.get('id')
     a_av = author.get('avatar')
     av_url = f"https://cdn.discordapp.com/avatars/{a_id}/{a_av}.png?size=64" if (a_id and a_av) else "https://cdn.discordapp.com/embed/avatars/0.png"
+    dec_asset = (author.get('avatar_decoration_data') or {}).get('asset') or ''
+    dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=96&passthrough=true" if dec_asset else ''
 
     attachments = []
     for att in (m.get('attachments') or []):
@@ -673,6 +675,8 @@ def _format_discord_message(m: dict) -> dict:
         'author_name': author.get('global_name') or author.get('username', 'User'),
         'author_id': a_id,
         'author_avatar': av_url,
+        'author_decoration': dec_url,
+        'author_bot': bool(author.get('bot')),
         'timestamp': m.get('timestamp', ''),
         'edited': bool(m.get('edited_timestamp')),
         'attachments': attachments,
@@ -942,12 +946,25 @@ def api_discord_set_status():
 @account_bp.route('/api/discord/profile', methods=['GET', 'PATCH'])
 @login_required
 def api_discord_profile():
-    """Đọc hoặc cập nhật hồ sơ Discord (@me): tên hiển thị, bio, pronouns, màu, avatar.
-    Nếu Discord yêu cầu CAPTCHA, trả nguyên captcha_sitekey + metadata về client để người dùng tự giải."""
+    """Đọc hoặc cập nhật đầy đủ hồ sơ Discord (@me & @me/profile): avatar, banner,
+    avatar decoration, profile effect, theme_colors, bio, pronouns. Trả CAPTCHA về client nếu cần."""
     user_id = session['user_id']
     headers_base = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
+
+    def _build_available_effects():
+        raw = load_effects() or {}
+        out = []
+        for k, v in list(raw.items())[:24]:
+            if isinstance(v, dict):
+                out.append({
+                    'id': str(k),
+                    'title': v.get('title') or f'Effect {k}',
+                    'loop': v.get('loop') or v.get('intro') or '',
+                    'reduced': v.get('reduced') or v.get('loop') or ''
+                })
+        return out
 
     if request.method == 'GET':
         account_id = request.args.get('account_id')
@@ -966,18 +983,54 @@ def api_discord_profile():
             u = res.json() or {}
             uid = str(u.get('id') or '')
             av = u.get('avatar')
-            av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=128" if (uid and av) else ''
+            av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=256" if (uid and av) else ''
+            dec_asset = (u.get('avatar_decoration_data') or {}).get('asset') or ''
+            dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=160&passthrough=true" if dec_asset else ''
+            banner_hash = u.get('banner') or ''
+            banner_ext = 'gif' if str(banner_hash).startswith('a_') else 'png'
+            banner_url = f"https://cdn.discordapp.com/banners/{uid}/{banner_hash}.{banner_ext}?size=600" if (uid and banner_hash) else ''
+
+            user_prof = {}
+            try:
+                rp = requests.get(
+                    f'https://discord.com/api/v9/users/{uid}/profile',
+                    headers={**headers_base, 'Authorization': token},
+                    timeout=6,
+                )
+                if rp.status_code == 200:
+                    pdata = rp.json() or {}
+                    user_prof = pdata.get('user_profile') or {}
+            except Exception:
+                pass
+
+            eff_obj = user_prof.get('profile_effect') or {}
+            eff_id = str(eff_obj.get('id') or '') if isinstance(eff_obj, dict) else ''
+            eff_data = resolve_profile_effect(eff_id) if eff_id else None
+
             return jsonify({
                 'success': True,
                 'profile': {
                     'id': uid,
                     'username': u.get('username') or '',
                     'global_name': u.get('global_name') or '',
-                    'bio': u.get('bio') or '',
-                    'pronouns': u.get('pronouns') or '',
-                    'accent_color': u.get('accent_color'),
+                    'email': u.get('email') or '',
+                    'phone': u.get('phone') or '',
+                    'mfa_enabled': bool(u.get('mfa_enabled')),
+                    'verified': bool(u.get('verified')),
+                    'premium_type': int(u.get('premium_type') or 0),
+                    'bio': user_prof.get('bio') if user_prof.get('bio') is not None else (u.get('bio') or ''),
+                    'pronouns': user_prof.get('pronouns') if user_prof.get('pronouns') is not None else (u.get('pronouns') or ''),
+                    'accent_color': user_prof.get('accent_color') or u.get('accent_color'),
+                    'banner_color': u.get('banner_color') or '',
+                    'theme_colors': user_prof.get('theme_colors') or [],
                     'avatar_url': av_url,
-                }
+                    'banner_url': banner_url,
+                    'avatar_decoration_url': dec_url,
+                    'avatar_decoration_asset': dec_asset,
+                    'profile_effect_id': eff_id,
+                    'profile_effect_data': eff_data,
+                },
+                'available_effects': _build_available_effects(),
             })
         except Exception as e:
             return jsonify({'success': False, 'message': str(e)}), 500
@@ -992,20 +1045,32 @@ def api_discord_profile():
     if not allowed:
         return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
 
-    payload = {}
+    me_payload = {}
     if 'global_name' in data and data.get('global_name') is not None:
-        payload['global_name'] = str(data.get('global_name')).strip()
-    if 'bio' in data and data.get('bio') is not None:
-        payload['bio'] = str(data.get('bio'))
-    if 'pronouns' in data and data.get('pronouns') is not None:
-        payload['pronouns'] = str(data.get('pronouns')).strip()
+        me_payload['global_name'] = str(data.get('global_name')).strip()
     if data.get('accent_color') is not None and data.get('accent_color') != '':
         try:
-            payload['accent_color'] = int(data.get('accent_color'))
+            me_payload['accent_color'] = int(data.get('accent_color'))
         except Exception:
             pass
     if data.get('avatar_data_uri'):
-        payload['avatar'] = str(data.get('avatar_data_uri'))
+        me_payload['avatar'] = str(data.get('avatar_data_uri'))
+    if data.get('banner_data_uri'):
+        me_payload['banner'] = str(data.get('banner_data_uri'))
+
+    prof_payload = {}
+    if 'bio' in data and data.get('bio') is not None:
+        prof_payload['bio'] = str(data.get('bio'))
+    if 'pronouns' in data and data.get('pronouns') is not None:
+        prof_payload['pronouns'] = str(data.get('pronouns')).strip()
+    if isinstance(data.get('theme_colors'), list) and len(data.get('theme_colors')) == 2:
+        try:
+            prof_payload['theme_colors'] = [int(data['theme_colors'][0]), int(data['theme_colors'][1])]
+        except Exception:
+            pass
+    if 'profile_effect_id' in data and data.get('profile_effect_id') is not None:
+        eff_val = str(data.get('profile_effect_id')).strip()
+        prof_payload['profile_effect_id'] = eff_val if eff_val else None
 
     req_headers = {
         **headers_base,
@@ -1017,60 +1082,52 @@ def api_discord_profile():
     if data.get('captcha_rqtoken'):
         req_headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
 
+    def _captcha_resp(body_dict):
+        return jsonify({
+            'success': False,
+            'captcha_required': True,
+            'captcha_service': body_dict.get('captcha_service') or 'hcaptcha',
+            'captcha_sitekey': body_dict.get('captcha_sitekey') or '',
+            'captcha_rqdata': body_dict.get('captcha_rqdata') or '',
+            'captcha_rqtoken': body_dict.get('captcha_rqtoken') or '',
+            'message': 'Discord yêu cầu bạn xác minh CAPTCHA để lưu thay đổi.'
+        }), 400
+
     try:
-        res = requests.patch(
-            'https://discord.com/api/v9/users/@me',
-            headers=req_headers,
-            json=payload,
-            timeout=10,
-        )
-        discord_guard.record_response(token, res.status_code, res.headers, res.text)
-        body = {}
-        try:
-            body = res.json() or {}
-        except Exception:
-            body = {}
+        latest_me = {}
+        if me_payload:
+            res = requests.patch('https://discord.com/api/v9/users/@me', headers=req_headers, json=me_payload, timeout=10)
+            discord_guard.record_response(token, res.status_code, res.headers, res.text)
+            body = res.json() if res.content else {}
+            if res.status_code == 400 and isinstance(body, dict) and (body.get('captcha_sitekey') or body.get('captcha_key')):
+                return _captcha_resp(body)
+            if res.status_code != 200:
+                return jsonify({'success': False, 'message': (body.get('message') if isinstance(body, dict) else '') or f'Discord API trả về {res.status_code}'}), 400
+            latest_me = body if isinstance(body, dict) else {}
 
-        if res.status_code == 200:
-            uid = str(body.get('id') or '')
-            av = body.get('avatar')
-            av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=128" if (uid and av) else ''
-            disp_name = body.get('global_name') or body.get('username') or ''
-            if disp_name or av_url:
-                with get_db() as conn:
-                    if av_url and disp_name:
-                        conn.execute('UPDATE users SET discord_username = ?, discord_avatar = ? WHERE id = ? AND discord_token = ?', (disp_name, av_url, user_id, token))
-                        conn.execute('UPDATE discord_accounts SET discord_username = ?, discord_avatar = ? WHERE user_id = ? AND token = ?', (disp_name, av_url, user_id, token))
-                    elif disp_name:
-                        conn.execute('UPDATE users SET discord_username = ? WHERE id = ? AND discord_token = ?', (disp_name, user_id, token))
-                        conn.execute('UPDATE discord_accounts SET discord_username = ? WHERE user_id = ? AND token = ?', (disp_name, user_id, token))
-                    conn.commit()
-            return jsonify({
-                'success': True,
-                'profile': {
-                    'id': uid,
-                    'username': body.get('username') or '',
-                    'global_name': body.get('global_name') or '',
-                    'bio': body.get('bio') or '',
-                    'pronouns': body.get('pronouns') or '',
-                    'accent_color': body.get('accent_color'),
-                    'avatar_url': av_url,
-                }
-            })
+        if prof_payload:
+            rp = requests.patch('https://discord.com/api/v9/users/@me/profile', headers=req_headers, json=prof_payload, timeout=10)
+            discord_guard.record_response(token, rp.status_code, rp.headers, rp.text)
+            pbody = rp.json() if rp.content else {}
+            if rp.status_code == 400 and isinstance(pbody, dict) and (pbody.get('captcha_sitekey') or pbody.get('captcha_key')):
+                return _captcha_resp(pbody)
+            if rp.status_code != 200:
+                return jsonify({'success': False, 'message': (pbody.get('message') if isinstance(pbody, dict) else '') or f'Discord Profile API trả về {rp.status_code}'}), 400
 
-        if res.status_code == 400 and (body.get('captcha_sitekey') or body.get('captcha_key')):
-            return jsonify({
-                'success': False,
-                'captcha_required': True,
-                'captcha_service': body.get('captcha_service') or 'hcaptcha',
-                'captcha_sitekey': body.get('captcha_sitekey') or '',
-                'captcha_rqdata': body.get('captcha_rqdata') or '',
-                'captcha_rqtoken': body.get('captcha_rqtoken') or '',
-                'message': 'Discord yêu cầu bạn xác minh CAPTCHA để lưu thay đổi.'
-            }), 400
-
-        err_msg = body.get('message') or f'Discord API trả về {res.status_code}'
-        return jsonify({'success': False, 'message': err_msg}), 400
+        uid = str(latest_me.get('id') or '')
+        av = latest_me.get('avatar')
+        av_url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=256" if (uid and av) else ''
+        disp_name = latest_me.get('global_name') or latest_me.get('username') or me_payload.get('global_name') or ''
+        if disp_name or av_url:
+            with get_db() as conn:
+                if av_url and disp_name:
+                    conn.execute('UPDATE users SET discord_username = ?, discord_avatar = ? WHERE id = ? AND discord_token = ?', (disp_name, av_url, user_id, token))
+                    conn.execute('UPDATE discord_accounts SET discord_username = ?, discord_avatar = ? WHERE user_id = ? AND token = ?', (disp_name, av_url, user_id, token))
+                elif disp_name:
+                    conn.execute('UPDATE users SET discord_username = ? WHERE id = ? AND discord_token = ?', (disp_name, user_id, token))
+                    conn.execute('UPDATE discord_accounts SET discord_username = ? WHERE user_id = ? AND token = ?', (disp_name, user_id, token))
+                conn.commit()
+        return jsonify({'success': True, 'profile': {'id': uid, 'global_name': disp_name, 'avatar_url': av_url}})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
