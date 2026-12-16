@@ -946,13 +946,13 @@
 
     #sim-profile-outer {
       width: 100%;
-      max-width: 340px;
+      max-width: 300px;
       margin-inline: auto;
     }
 
     #discord-live-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 340px;
       margin-inline: auto;
     }
 
@@ -3705,13 +3705,14 @@ beyond the veil, control returns</textarea>
               class="hidden fixed z-[95] w-[300px] p-[4px] rounded-[12px] shadow-[0_12px_36px_rgba(0,0,0,0.72)] text-[12px] overflow-visible"
               style="background: #2B2D31;">
               <div id="dock-card-frame-layers" class="pointer-events-none select-none"></div>
-              <div id="dock-card-inner" class="relative rounded-[8px] overflow-hidden bg-[#111214]">
+              <div id="dock-card-inner" class="relative rounded-[8px] overflow-visible bg-[#111214]">
                 <!-- Live Animated Profile Effect APNG Overlay (Full Card, Non-blocking) -->
                 <img id="dock-card-effect-img"
                   src="{{ (profile_effect_data.intro or profile_effect_data.loop) if profile_effect_data else '' }}"
                   alt=""
-                  class="{% if not profile_effect_data %}hidden{% endif %} absolute inset-0 w-full h-full object-contain object-top pointer-events-none select-none z-[12] opacity-85" />
-                <div id="dock-card-tint" class="relative z-[15]">
+                  style="left:50%;top:50%;width:calc(100% + 76px);height:calc(100% + 88px);transform:translate(-50%,-50%);"
+                  class="{% if not profile_effect_data %}hidden{% endif %} absolute object-contain object-center pointer-events-none select-none z-[12] opacity-85" />
+                <div id="dock-card-tint" class="relative z-[15] rounded-[8px] overflow-hidden">
                   <!-- Banner (Exact 105px) -->
                   <div id="dock-card-banner" class="h-[105px] w-full bg-cover bg-center relative"
                     style="{% if banner %}background-image:url('{{ banner }}');{% else %}background:linear-gradient(135deg,#222638,#142b2a);{% endif %}">
@@ -4392,15 +4393,16 @@ beyond the veil, control returns</textarea>
       <!-- Authentic Dark Discord Profile Card (#111214) Wrapped in Nitro Gradient Border -->
       <div id="sim-profile-outer" class="p-[2.5px] rounded-xl transition-all duration-300"
         style="background: rgba(255,255,255,0.08);">
-        <div id="sim-profile-card" class="relative rounded-[10px] overflow-hidden bg-[#111214]">
-          <div id="sim-profile-tint" class="relative">
+        <div id="sim-profile-card" class="relative rounded-[10px] overflow-visible bg-[#111214]">
             <!-- Profile Effect Overlay APNG Loop -->
             <div id="sim-profile-effect-wrap"
-              class="hidden absolute inset-0 w-full h-full pointer-events-none select-none z-[1] overflow-hidden">
+              class="hidden absolute pointer-events-none select-none z-[1] overflow-visible"
+              style="inset:-44px -38px;">
               <img id="sim-profile-effect-img" src="" alt="Profile Effect"
                 class="w-full h-full object-contain opacity-95" />
             </div>
 
+          <div id="sim-profile-tint" class="relative z-10 rounded-[10px] overflow-hidden">
             <!-- Banner -->
             <div id="sim-banner" class="h-[74px] w-full relative bg-cover bg-center transition-all duration-300"
               style="background: linear-gradient(125deg, #18181B 0%, #1F2937 55%, #0F2E2A 100%);">
