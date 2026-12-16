@@ -7150,10 +7150,12 @@ beyond the veil, control returns</textarea>
       syncSniperStatus();
       refreshDiscordLiteVoiceStatus();
       refreshUserbotLogs();
-      setInterval(syncUserbotStatus, 5000);
-      setInterval(syncRpcGatewayStatus, 5000);
-      setInterval(syncSniperStatus, 6000);
-      setInterval(refreshUserbotLogs, 4000);
+      setInterval(() => { if (!document.hidden) syncUserbotStatus(); }, 10000);
+      setInterval(() => { if (!document.hidden) syncRpcGatewayStatus(); }, 10000);
+      setInterval(() => { if (!document.hidden) syncSniperStatus(); }, 15000);
+      setInterval(() => {
+        if (!document.hidden && state.workspace === 'userbot') refreshUserbotLogs();
+      }, 15000);
       setInterval(pollActiveInboxChannel, 2500);
       initDraggableLiquidNav();
       initLiquidNavScrub();

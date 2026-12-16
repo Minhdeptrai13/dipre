@@ -160,6 +160,8 @@ DiscordRPG/
    ```
    Truy cập vào trình duyệt tại địa chỉ: `http://localhost:5000`
 
+   Trên Render, `python main.py` tự chuyển sang Gunicorn một worker và bind vào cổng `$PORT` của dịch vụ.
+
 ## Cài đặt DIPRE
 
 Mở biểu tượng bánh răng trên thanh trên cùng để quản lý hồ sơ DIPRE, tài khoản Google/Discord liên kết, mật khẩu, giao diện Liquid Glass, thông báo, ảnh nền, quyền riêng tư và điều khoản. Tên và ảnh trong hồ sơ này không thay đổi hồ sơ Discord.
