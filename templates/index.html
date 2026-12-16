@@ -5906,18 +5906,18 @@ beyond the veil, control returns</textarea>
     // --- BINDING SERVER JINJA CONTEXT INTO CLIENT STATE ---
     const SERVER_CONTEXT = {
       username: {{ username | tojson }},
-    hasToken: { { has_token | tojson } },
-    discordUsername: { { discord_username | tojson } },
-    discordAvatar: { { discord_avatar | tojson } },
-    discordId: { { discord_id | default ('', true) | tojson } },
-    avatarDecoration: { { avatar_decoration | default ('', true) | tojson } },
-    banner: { { banner | default ('', true) | tojson } },
-    profileEffect: { { profile_effect | default ('', true) | tojson } },
-    profileEffectData: { { profile_effect_data | tojson if profile_effect_data else 'null' } },
-    customStatus: { { custom_status | default ('', true) | tojson } },
-    bio: { { bio | default ('', true) | tojson } },
-    badges: { { badges | default ([], true) | tojson } },
-    initials: { { (avatar_info.initials if (avatar_info and avatar_info.initials) else 'MN') | tojson } }
+      hasToken: {{ has_token | tojson }},
+      discordUsername: {{ discord_username | tojson }},
+      discordAvatar: {{ discord_avatar | tojson }},
+      discordId: {{ discord_id | default('', true) | tojson }},
+      avatarDecoration: {{ avatar_decoration | default('', true) | tojson }},
+      banner: {{ banner | default('', true) | tojson }},
+      profileEffect: {{ profile_effect | default('', true) | tojson }},
+      profileEffectData: {{ profile_effect_data | tojson if profile_effect_data else 'null' }},
+      customStatus: {{ custom_status | default('', true) | tojson }},
+      bio: {{ bio | default('', true) | tojson }},
+      badges: {{ badges | default([], true) | tojson }},
+      initials: {{ (avatar_info.initials if (avatar_info and avatar_info.initials) else 'MN') | tojson }}
     };
 
     const state = {
