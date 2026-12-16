@@ -13,6 +13,33 @@ _DISCORD_HTTP.mount('https://', HTTPAdapter(pool_connections=16, pool_maxsize=32
 _LOTTIE_CACHE = {}
 _USER_GUILDS_CACHE = {}
 _INVITE_INFO_CACHE = {}
+_NITRO_CACHE = {}
+
+
+def _get_user_nitro_status(token: str):
+    """Kiểm tra premium_type của token Discord (cache 5 phút) để khóa đúng quyền Nitro."""
+    import hashlib
+    import time as _time
+    t = (token or '').strip()
+    if not t:
+        return 0, False
+    th = hashlib.sha256(t.encode('utf-8')).hexdigest()[:16]
+    cached = _NITRO_CACHE.get(th)
+    if cached and (_time.time() - cached[0]) < 300:
+        return cached[1], cached[1] in (1, 2, 3)
+    prem = 0
+    try:
+        r = _DISCORD_HTTP.get(
+            'https://discord.com/api/v9/users/@me',
+            headers={'Authorization': t, 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'},
+            timeout=5,
+        )
+        if r.status_code == 200:
+            prem = int((r.json() or {}).get('premium_type') or 0)
+    except Exception:
+        pass
+    _NITRO_CACHE[th] = (_time.time(), prem)
+    return prem, prem in (1, 2, 3)
 
 
 def _extract_discord_captcha(res, default_msg='Discord yêu cầu bạn xác minh CAPTCHA trực tiếp trên trình duyệt.'):
@@ -2174,17 +2201,18 @@ def api_discord_gifs():
 @account_bp.route('/api/discord/stickers', methods=['GET'])
 @login_required
 def api_discord_stickers():
-    """Lấy Sticker Server hiện tại và Standard Discord Sticker Packs."""
+    """Lấy Sticker Server hiện tại, các Server khác và Standard Discord Sticker Packs kèm quyền Nitro."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
     guild_id = str(request.args.get('guild_id') or '').strip()
     token = _resolve_active_token(user_id, account_id)
     if not token:
-        return jsonify({'success': False, 'packs': []})
+        return jsonify({'success': False, 'packs': [], 'has_nitro': False, 'premium_type': 0})
     headers = {
         'Authorization': token,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
+    prem_type, has_nitro = _get_user_nitro_status(token)
 
     def _format_sticker(sticker, include_availability=False):
         sticker_id = str(sticker.get('id') or '')
@@ -2200,22 +2228,44 @@ def api_discord_stickers():
             'available': bool(sticker.get('available', True)) if include_availability else True,
         }
 
-    def _get_guild_sticker_pack():
-        if not guild_id:
-            return None
-        response = _DISCORD_HTTP.get(
-            f'https://discord.com/api/v9/guilds/{guild_id}/stickers',
-            headers=headers,
-            timeout=6,
-        )
-        stickers = response.json() if response.status_code == 200 else []
-        if not isinstance(stickers, list) or not stickers:
-            return None
-        return {
-            'id': f'guild_{guild_id}',
-            'name': 'Server Stickers',
-            'stickers': [_format_sticker(sticker, include_availability=True) for sticker in stickers[:24] if sticker.get('id')],
-        }
+    def _get_guild_sticker_packs():
+        out = []
+        guilds_to_fetch = []
+        try:
+            rg = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me/guilds', headers=headers, timeout=5)
+            g_list = rg.json() if (rg.status_code == 200 and isinstance(rg.json(), list)) else []
+            g_map = {str(g.get('id')): g for g in g_list if g.get('id')}
+            if guild_id:
+                guilds_to_fetch.append(g_map.get(guild_id, {'id': guild_id, 'name': 'Server hiện tại', 'icon': ''}))
+            for g in g_list:
+                if len(guilds_to_fetch) >= 4:
+                    break
+                gid = str(g.get('id') or '')
+                if gid and gid != guild_id:
+                    guilds_to_fetch.append(g)
+        except Exception:
+            if guild_id:
+                guilds_to_fetch.append({'id': guild_id, 'name': 'Server hiện tại', 'icon': ''})
+
+        for g in guilds_to_fetch:
+            gid = str(g.get('id') or '')
+            if not gid:
+                continue
+            try:
+                response = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{gid}/stickers', headers=headers, timeout=5)
+                stickers = response.json() if response.status_code == 200 else []
+                if isinstance(stickers, list) and stickers:
+                    gicon = g.get('icon') or ''
+                    out.append({
+                        'id': f'guild_{gid}',
+                        'guild_id': gid,
+                        'name': g.get('name') or 'Server Stickers',
+                        'guild_icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else '',
+                        'stickers': [_format_sticker(sticker, include_availability=True) for sticker in stickers[:24] if sticker.get('id')],
+                    })
+            except Exception:
+                continue
+        return out
 
     def _get_standard_sticker_packs():
         response = _DISCORD_HTTP.get(
@@ -2237,26 +2287,26 @@ def api_discord_stickers():
             if stickers:
                 packs.append({
                     'id': str(pack.get('id') or ''),
+                    'guild_id': '',
                     'name': pack.get('name') or 'Discord Pack',
+                    'guild_icon': '',
                     'stickers': stickers,
                 })
         return packs
 
     packs = []
     with ThreadPoolExecutor(max_workers=2) as pool:
-        guild_future = pool.submit(_get_guild_sticker_pack)
+        guild_future = pool.submit(_get_guild_sticker_packs)
         standard_future = pool.submit(_get_standard_sticker_packs)
         try:
-            guild_pack = guild_future.result()
-            if guild_pack:
-                packs.append(guild_pack)
+            packs.extend(guild_future.result() or [])
         except Exception:
             logging.getLogger(__name__).exception('Failed to load guild stickers')
         try:
-            packs.extend(standard_future.result())
+            packs.extend(standard_future.result() or [])
         except Exception:
             logging.getLogger(__name__).exception('Failed to load standard Discord sticker packs')
-    return jsonify({'success': True, 'packs': packs})
+    return jsonify({'success': True, 'packs': packs, 'has_nitro': has_nitro, 'premium_type': prem_type})
 
 
 @account_bp.route('/api/discord/sticker_lottie/<sticker_id>', methods=['GET'])
@@ -2392,7 +2442,8 @@ def api_discord_all_emojis():
             for grp in pool.map(_fetch_guild_em, targets):
                 if grp:
                     groups.append(grp)
-    return jsonify({'success': True, 'groups': groups})
+    prem_type, has_nitro = _get_user_nitro_status(token)
+    return jsonify({'success': True, 'groups': groups, 'has_nitro': has_nitro, 'premium_type': prem_type})
 
 
 @account_bp.route('/api/discord/relationships', methods=['GET'])
@@ -2582,19 +2633,21 @@ def _format_soundboard_item(s: dict) -> dict:
 @account_bp.route('/api/discord/soundboard', methods=['GET'])
 @login_required
 def api_discord_get_soundboard():
-    """Lấy danh sách biểu cảm tiếng (Soundboard mặc định & của Server hiện tại) thật từ Discord."""
+    """Lấy danh sách biểu cảm tiếng (mặc định, Server hiện tại & Server khác) thật từ Discord."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
     guild_id = str(request.args.get('guild_id') or '').strip()
     token = _resolve_active_token(user_id, account_id)
     if not token:
-        return jsonify({'success': True, 'default_sounds': list(_DEFAULT_DISCORD_SOUNDS), 'guild_sounds': []})
+        return jsonify({'success': True, 'default_sounds': list(_DEFAULT_DISCORD_SOUNDS), 'guild_sounds': [], 'other_guild_sounds': [], 'has_nitro': False, 'premium_type': 0})
     headers = {
         'Authorization': token,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
+    prem_type, has_nitro = _get_user_nitro_status(token)
     default_sounds = []
     guild_sounds = []
+    other_guild_sounds = []
     try:
         r_def = _DISCORD_HTTP.get('https://discord.com/api/v9/soundboard-default-sounds', headers=headers, timeout=6)
         if r_def.status_code == 200 and isinstance(r_def.json(), list):
@@ -2610,9 +2663,33 @@ def api_discord_get_soundboard():
                 guild_sounds = [_format_soundboard_item(s) for s in (items or []) if isinstance(s, dict) and s.get('sound_id')]
         except Exception:
             pass
+    try:
+        rg = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me/guilds', headers=headers, timeout=5)
+        g_list = rg.json() if (rg.status_code == 200 and isinstance(rg.json(), list)) else []
+        for g in g_list:
+            if len(other_guild_sounds) >= 3:
+                break
+            ogid = str(g.get('id') or '')
+            if not ogid or ogid == guild_id:
+                continue
+            rs = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{ogid}/soundboard-sounds', headers=headers, timeout=4)
+            if rs.status_code == 200:
+                raw_s = rs.json()
+                items = raw_s.get('items') if isinstance(raw_s, dict) else (raw_s if isinstance(raw_s, list) else [])
+                fmts = [_format_soundboard_item(s) for s in (items or []) if isinstance(s, dict) and s.get('sound_id')]
+                if fmts:
+                    gicon = g.get('icon') or ''
+                    other_guild_sounds.append({
+                        'guild_id': ogid,
+                        'guild_name': g.get('name') or 'Server',
+                        'guild_icon': f"https://cdn.discordapp.com/icons/{ogid}/{gicon}.png?size=64" if gicon else '',
+                        'sounds': fmts[:12],
+                    })
+    except Exception:
+        pass
     if not default_sounds:
         default_sounds = list(_DEFAULT_DISCORD_SOUNDS)
-    return jsonify({'success': True, 'default_sounds': default_sounds, 'guild_sounds': guild_sounds})
+    return jsonify({'success': True, 'default_sounds': default_sounds, 'guild_sounds': guild_sounds, 'other_guild_sounds': other_guild_sounds, 'has_nitro': has_nitro, 'premium_type': prem_type})
 
 
 @account_bp.route('/api/discord/soundboard', methods=['POST'])
@@ -3073,6 +3150,253 @@ def api_discord_modal_submit():
         res = _DISCORD_HTTP.post('https://discord.com/api/v9/interactions', headers=headers, json=payload, timeout=8)
         discord_guard.record_response(token, res.status_code, res.headers, res.text)
         return jsonify({'success': res.status_code in (200, 204)})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/search', methods=['GET'])
+@login_required
+def api_discord_search():
+    """Tìm kiếm tin nhắn thật qua Discord Search API kèm bộ lọc từ:/trong:/có:/đề cập:/trước:/sau:."""
+    import re as _re
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    raw_q = str(request.args.get('q') or '').strip()
+    guild_id = str(request.args.get('guild_id') or '').strip()
+    channel_id = str(request.args.get('channel_id') or '').strip()
+    in_channel_id = str(request.args.get('in_channel_id') or '').strip()
+    author_id = str(request.args.get('author_id') or '').strip()
+    has_filter = str(request.args.get('has') or '').strip()
+    mentions_id = str(request.args.get('mentions') or '').strip()
+
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'total_results': 0, 'messages': [], 'message': 'Chưa liên kết token'})
+
+    # Dịch token tiếng Việt / tiếng Anh sang tham số query của Discord
+    has_map = {
+        'link': 'link', 'liên kết': 'link',
+        'embed': 'embed', 'nhúng': 'embed', 'tệp nhúng': 'embed',
+        'file': 'file', 'tệp': 'file',
+        'image': 'image', 'hình ảnh': 'image', 'ảnh': 'image',
+        'video': 'video',
+        'sound': 'sound', 'âm thanh': 'sound',
+        'sticker': 'sticker', 'nhãn dán': 'sticker',
+    }
+    params = []
+    if author_id:
+        params.append(('author_id', author_id))
+    if in_channel_id:
+        params.append(('channel_id', in_channel_id))
+    if has_filter:
+        params.append(('has', has_map.get(has_filter.lower(), has_filter.lower())))
+    if mentions_id:
+        params.append(('mentions', mentions_id))
+
+    def _consume_token(m):
+        key = m.group(1).lower()
+        val = (m.group(2) or '').strip()
+        if not val:
+            return ''
+        if key in ('từ', 'tu', 'from') and val.isdigit():
+            params.append(('author_id', val))
+        elif key in ('trong', 'in') and val.isdigit():
+            params.append(('channel_id', val))
+        elif key in ('có', 'co', 'has'):
+            params.append(('has', has_map.get(val.lower(), val.lower())))
+        elif key in ('đề cập', 'de cap', 'mentions') and val.isdigit():
+            params.append(('mentions', val))
+        return ''
+
+    leftover = _re.sub(
+        r'(?i)\b(từ|tu|from|trong|in|có|co|has|đề cập|de cap|mentions)\s*:\s*("[^"]+"|\S+)',
+        lambda m: _consume_token(type('M', (), {'group': lambda _s, i: m.group(i).strip('"')})()),
+        raw_q,
+    ).strip()
+    if leftover:
+        params.append(('content', leftover))
+
+    if not params:
+        return jsonify({'success': True, 'total_results': 0, 'messages': []})
+
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if guild_id:
+        url = f'https://discord.com/api/v9/guilds/{guild_id}/messages/search'
+    elif channel_id:
+        url = f'https://discord.com/api/v9/channels/{channel_id}/messages/search'
+    else:
+        return jsonify({'success': False, 'total_results': 0, 'messages': [], 'message': 'Thiếu guild_id hoặc channel_id'}), 400
+
+    try:
+        res = _DISCORD_HTTP.get(url, headers=headers, params=params, timeout=10)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code == 202:
+            return jsonify({'success': True, 'indexing': True, 'total_results': 0, 'messages': [], 'message': 'Discord đang lập chỉ mục tìm kiếm, thử lại sau 2 giây.'})
+        if res.status_code != 200:
+            body = res.json() if res.content else {}
+            return jsonify({'success': False, 'total_results': 0, 'messages': [], 'message': body.get('message') or f'Discord Search {res.status_code}'}), 400
+        body = res.json() or {}
+        out_msgs = []
+        for group in (body.get('messages') or [])[:25]:
+            if isinstance(group, list) and group:
+                hit = next((m for m in group if isinstance(m, dict) and m.get('hit')), group[len(group) // 2])
+                if isinstance(hit, dict):
+                    out_msgs.append(_format_discord_message(hit))
+            elif isinstance(group, dict):
+                out_msgs.append(_format_discord_message(group))
+        return jsonify({'success': True, 'total_results': int(body.get('total_results') or len(out_msgs)), 'messages': out_msgs})
+    except Exception as e:
+        return jsonify({'success': False, 'total_results': 0, 'messages': [], 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_commands/<guild_id>', methods=['GET'])
+@login_required
+def api_discord_guild_commands(guild_id):
+    """Lấy danh sách Slash Command (/) thật của Bot trong Server."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': True, 'commands': []})
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    commands = []
+    try:
+        res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/application-command-index', headers=headers, timeout=8)
+        if res.status_code == 200:
+            body = res.json() or {}
+            app_map = {}
+            for app in (body.get('applications') or []):
+                if isinstance(app, dict) and app.get('id'):
+                    aid = str(app['id'])
+                    ic = app.get('icon') or ''
+                    app_map[aid] = {
+                        'name': app.get('name') or 'Bot App',
+                        'icon': f"https://cdn.discordapp.com/app-icons/{aid}/{ic}.png?size=64" if ic else '',
+                    }
+            for cmd in (body.get('application_commands') or []):
+                if not isinstance(cmd, dict) or int(cmd.get('type') or 1) != 1:
+                    continue
+                aid = str(cmd.get('application_id') or '')
+                ainfo = app_map.get(aid, {'name': 'Discord App', 'icon': ''})
+                opts = []
+                for op in (cmd.get('options') or [])[:8]:
+                    if isinstance(op, dict) and op.get('name'):
+                        opts.append({
+                            'name': op.get('name'),
+                            'description': op.get('description') or '',
+                            'type': int(op.get('type') or 3),
+                            'required': bool(op.get('required', False)),
+                        })
+                commands.append({
+                    'id': str(cmd.get('id') or ''),
+                    'name': cmd.get('name') or '',
+                    'description': cmd.get('description') or '',
+                    'version': str(cmd.get('version') or cmd.get('id') or ''),
+                    'application_id': aid,
+                    'app_name': ainfo['name'],
+                    'app_icon': ainfo['icon'],
+                    'options': opts,
+                })
+                if len(commands) >= 60:
+                    break
+    except Exception:
+        pass
+    return jsonify({'success': True, 'commands': commands})
+
+
+@account_bp.route('/api/discord/send_slash_command', methods=['POST'])
+@login_required
+def api_discord_send_slash_command():
+    """Thực thi lệnh Slash Bot (/) thật qua Discord Interactions API (type=2)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    guild_id = str(data.get('guild_id') or '').strip() or None
+    application_id = str(data.get('application_id') or '').strip()
+    command_id = str(data.get('command_id') or '').strip()
+    command_name = str(data.get('command_name') or '').strip()
+    command_version = str(data.get('command_version') or command_id).strip()
+    raw_options = data.get('options') if isinstance(data.get('options'), list) else []
+    account_id = data.get('account_id')
+    if not channel_id or not application_id or not command_id or not command_name:
+        return jsonify({'success': False, 'message': 'Thiếu thông tin Slash Command'}), 400
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='interact')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    sess_id = uuid.uuid4().hex
+    gw = None
+    try:
+        from modules.account import gateway_presence
+        gw = gateway_presence
+        gw.ensure_gateway(token)
+        gw.wait_ready(token, timeout=2.0)
+        gw.clear_interact_signal(token)
+        gw_sid = gw.get_session_id(token)
+        if gw_sid:
+            sess_id = gw_sid
+    except Exception:
+        pass
+
+    clean_opts = []
+    for op in raw_options:
+        if isinstance(op, dict) and op.get('name') and op.get('value') not in (None, ''):
+            clean_opts.append({
+                'type': int(op.get('type') or 3),
+                'name': str(op['name']),
+                'value': op['value'],
+            })
+
+    payload = {
+        'type': 2,
+        'application_id': application_id,
+        'guild_id': guild_id,
+        'channel_id': channel_id,
+        'session_id': sess_id,
+        'nonce': str(int(uuid.uuid4().int % (10 ** 18))),
+        'data': {
+            'version': command_version,
+            'id': command_id,
+            'name': command_name,
+            'type': 1,
+            'options': clean_opts,
+        }
+    }
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+    try:
+        res = _DISCORD_HTTP.post('https://discord.com/api/v9/interactions', headers=headers, json=payload, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 204):
+            ephemeral_messages = []
+            modal = None
+            if gw:
+                try:
+                    raw_ephs, modal = gw.pop_ephemeral_and_modal(token, channel_id, wait_sec=1.5)
+                    ephemeral_messages = [_format_discord_message(e) for e in raw_ephs if str(e.get('channel_id') or channel_id) == str(channel_id)]
+                except Exception:
+                    pass
+            return jsonify({'success': True, 'ephemeral_messages': ephemeral_messages, 'modal': modal})
+        cap = _extract_discord_captcha(res, 'Discord yêu cầu xác minh CAPTCHA để chạy lệnh bot.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Slash Command trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 
