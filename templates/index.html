@@ -956,6 +956,16 @@
       margin-inline: auto;
     }
 
+    #sim-rpc-btns button {
+      background: rgba(43, 45, 49, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    #sim-rpc-btns button:hover {
+      background: rgba(53, 55, 60, 0.76);
+    }
+
     html[data-theme="light"] #sim-profile-card .text-white,
     html[data-theme="light"] #sim-display-name,
     html[data-theme="light"] #sim-rpc-title {
@@ -4497,10 +4507,10 @@ beyond the veil, control returns</textarea>
                   <!-- Optional RPC Buttons -->
                   <div id="sim-rpc-btns" class="space-y-1.5 pt-0.5">
                     <button id="sim-btn-1" onclick="showToast('Đã bấm nút RPC: ' + this.textContent)"
-                      class="w-full py-1.5 rounded bg-[#2B2D31] hover:bg-[#35373C] text-[12px] font-medium text-zinc-100 transition-colors">Mở
+                      class="w-full py-1.5 rounded text-[12px] font-medium text-zinc-100 transition-colors">Mở
                       DIPRE Studio</button>
                     <button id="sim-btn-2" onclick="showToast('Đã bấm nút RPC: ' + this.textContent)"
-                      class="w-full py-1.5 rounded bg-[#2B2D31] hover:bg-[#35373C] text-[12px] font-medium text-zinc-100 transition-colors">Discord
+                      class="w-full py-1.5 rounded text-[12px] font-medium text-zinc-100 transition-colors">Discord
                       Server</button>
                   </div>
                 </div>
