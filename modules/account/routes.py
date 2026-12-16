@@ -74,7 +74,72 @@ from core.security import clear_failed_attempts, get_client_ip
 from core.registry import registry, SubModule
 from modules.auth.helpers import login_required
 from modules.account.services import fetch_discord_profile
-from modules.account.discord_effects import load_effects, resolve_profile_effect, resolve_profile_effect_live
+from modules.account.discord_effects import load_effects, resolve_profile_effect, resolve_profile_effect_live, resolve_profile_frame_live
+
+
+def _extract_collectibles_meta(pdata: dict, u_data: dict, u_prof: dict, token: str = None) -> tuple:
+    """Trích xuất Profile Effect & Profile Frame từ toàn bộ khả năng cấu trúc của Discord API."""
+    pdata = pdata if isinstance(pdata, dict) else {}
+    u_data = u_data if isinstance(u_data, dict) else {}
+    u_prof = u_prof if isinstance(u_prof, dict) else {}
+    p_user = pdata.get('user') if isinstance(pdata.get('user'), dict) else {}
+
+    eff_obj = (
+        u_prof.get('profile_effect')
+        or pdata.get('profile_effect')
+        or u_data.get('profile_effect')
+        or (p_user.get('collectibles') or {}).get('profile_effect') if isinstance(p_user.get('collectibles'), dict) else None
+    )
+    if not eff_obj and isinstance(u_data.get('collectibles'), dict):
+        eff_obj = u_data['collectibles'].get('profile_effect')
+    if not eff_obj:
+        for coll_src in (u_data.get('collectibles'), p_user.get('collectibles'), pdata.get('collectibles')):
+            if isinstance(coll_src, list):
+                for item in coll_src:
+                    if isinstance(item, dict) and item.get('type') == 1:
+                        eff_obj = item
+                        break
+            if eff_obj:
+                break
+
+    eff_id = str(eff_obj.get('id') or eff_obj.get('sku_id') or '') if isinstance(eff_obj, dict) else (str(eff_obj) if isinstance(eff_obj, str) else '')
+    eff_data = resolve_profile_effect_live(eff_id, token) if eff_id else None
+    if not eff_data and isinstance(eff_obj, dict):
+        inline_anim = eff_obj.get('animated_image_url') or eff_obj.get('src') or ''
+        inline_stat = eff_obj.get('static_image_url') or eff_obj.get('thumbnail_preview_src') or inline_anim
+        if inline_anim or inline_stat:
+            eff_data = {
+                'id': eff_id,
+                'sku_id': eff_id,
+                'title': eff_obj.get('title') or eff_obj.get('label') or 'Discord Profile Effect',
+                'intro': inline_anim or inline_stat,
+                'loop': inline_anim or inline_stat,
+                'reduced': inline_stat,
+                'thumbnail': inline_stat,
+            }
+
+    frame_obj = (
+        u_prof.get('profile_frame')
+        or pdata.get('profile_frame')
+        or u_data.get('profile_frame')
+    )
+    if not frame_obj and isinstance(p_user.get('collectibles'), dict):
+        frame_obj = p_user['collectibles'].get('profile_frame')
+    if not frame_obj and isinstance(u_data.get('collectibles'), dict):
+        frame_obj = u_data['collectibles'].get('profile_frame')
+    if not frame_obj:
+        for coll_src in (u_data.get('collectibles'), p_user.get('collectibles'), pdata.get('collectibles')):
+            if isinstance(coll_src, list):
+                for item in coll_src:
+                    if isinstance(item, dict) and item.get('type') == 3:
+                        frame_obj = item
+                        break
+            if frame_obj:
+                break
+
+    frame_id = str(frame_obj.get('sku_id') or frame_obj.get('id') or '') if isinstance(frame_obj, dict) else (str(frame_obj) if isinstance(frame_obj, str) else '')
+    frame_data = resolve_profile_frame_live(frame_obj, token) if frame_obj else None
+    return eff_id, eff_data, frame_id, frame_data
 
 account_bp = Blueprint('account', __name__)
 
@@ -1317,16 +1382,7 @@ def api_discord_profile():
             except Exception:
                 pass
 
-            eff_obj = (
-                user_prof.get('profile_effect')
-                or pdata.get('profile_effect')
-                or u.get('profile_effect')
-                or ((pdata.get('user') or {}).get('collectibles') or {}).get('profile_effect')
-                or (u.get('collectibles') or {}).get('profile_effect')
-                or {}
-            )
-            eff_id = str(eff_obj.get('id') or eff_obj.get('sku_id') or '') if isinstance(eff_obj, dict) else ''
-            eff_data = resolve_profile_effect_live(eff_id, token) if eff_id else None
+            eff_id, eff_data, frame_id, frame_data = _extract_collectibles_meta(pdata, u, user_prof, token)
             my_np_asset = ((u.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
             my_np_clean = str(my_np_asset).lstrip('/') if my_np_asset else ''
             my_clan = u.get('primary_guild') or {}
@@ -1341,6 +1397,17 @@ def api_discord_profile():
                 }
                 for b in (pdata.get('badges') or []) if isinstance(b, dict) and b.get('icon')
             ]
+            my_conns = [
+                {'type': c.get('type') or '', 'name': c.get('name') or '', 'verified': bool(c.get('verified'))}
+                for c in (pdata.get('connected_accounts') or []) if isinstance(c, dict)
+            ]
+            my_created_at = ''
+            try:
+                from datetime import datetime
+                ts_ms = (int(uid) >> 22) + 1420070400000
+                my_created_at = datetime.fromtimestamp(ts_ms / 1000.0).strftime('%d/%m/%Y')
+            except Exception:
+                my_created_at = ''
 
             return jsonify({
                 'success': True,
@@ -1368,9 +1435,13 @@ def api_discord_profile():
                     'clan_badge': my_clan_b,
                     'clan_badge_url': f"https://cdn.discordapp.com/clan-badges/{my_clan_gid}/{my_clan_b}.png?size=16" if (my_clan_gid and my_clan_b) else '',
                     'badges': my_badges,
+                    'connected_accounts': my_conns,
+                    'created_at': my_created_at,
                     'public_flags': int(u.get('public_flags') or 0),
                     'profile_effect_id': eff_id,
                     'profile_effect_data': eff_data,
+                    'profile_frame_id': frame_id,
+                    'profile_frame_data': frame_data,
                 },
                 'available_effects': _build_available_effects(),
             })
@@ -1651,16 +1722,7 @@ def api_discord_target_user_profile(target_id):
     banner_url = f"https://cdn.discordapp.com/banners/{uid}/{banner_hash}.{banner_ext}?size=600" if (uid and banner_hash) else ''
     np_asset = ((u_data.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
     np_clean = str(np_asset).lstrip('/') if np_asset else ''
-    eff_obj = (
-        u_prof.get('profile_effect')
-        or pdata.get('profile_effect')
-        or u_data.get('profile_effect')
-        or ((pdata.get('user') or {}).get('collectibles') or {}).get('profile_effect')
-        or (u_data.get('collectibles') or {}).get('profile_effect')
-        or {}
-    )
-    eff_id = str(eff_obj.get('id') or eff_obj.get('sku_id') or '') if isinstance(eff_obj, dict) else ''
-    eff_data = resolve_profile_effect_live(eff_id, token) if eff_id else None
+    eff_id, eff_data, frame_id, frame_data = _extract_collectibles_meta(pdata, u_data, u_prof, token)
 
     # Enrich mutual guilds with name & icon from user's guild cache
     guilds_map = {}
@@ -1739,6 +1801,8 @@ def api_discord_target_user_profile(target_id):
             'nameplate_video': f"https://cdn.discordapp.com/assets/collectibles/{np_clean}asset.webm" if np_clean else '',
             'profile_effect_id': eff_id,
             'profile_effect_data': eff_data,
+            'profile_frame_id': frame_id,
+            'profile_frame_data': frame_data,
             'mutual_guilds_count': len(mutual_guilds),
             'mutual_guilds': [
                 {
