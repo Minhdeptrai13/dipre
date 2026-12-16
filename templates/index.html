@@ -6827,6 +6827,7 @@ beyond the veil, control returns</textarea>
               avatar_decoration: SERVER_CONTEXT.avatarDecoration,
               banner: SERVER_CONTEXT.banner,
               profile_effect_data: SERVER_CONTEXT.profileEffectData,
+              has_token: true,
               main: true,
               nitro: true,
               ping: 18,
@@ -7022,12 +7023,31 @@ beyond the veil, control returns</textarea>
     /* ---------- BOOTSTRAP ---------- */
 
     /* ---------- REAL BACKEND SYNC FUNCTIONS ---------- */
+    let _apiSessionReady = false;
+    let _apiSessionRedirecting = false;
+
+    function handleApiUnauthorized(res) {
+      if (res.status !== 401) return false;
+      _apiSessionReady = false;
+      if (!_apiSessionRedirecting) {
+        _apiSessionRedirecting = true;
+        window.location.replace('/login');
+      }
+      return true;
+    }
+
+    function accountHasDiscordToken(account) {
+      return Boolean(account && (account.has_token || (account.main && SERVER_CONTEXT.hasToken)));
+    }
+
     async function syncAccountsFromBackend() {
       try {
         if (!location.protocol.startsWith('http')) return;
         const res = await fetch('/api/accounts/list');
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         if (data && data.success && Array.isArray(data.accounts)) {
+          _apiSessionReady = true;
           const mapped = data.accounts.map(acc => {
             const cur = state.accounts.find(a => (a.id === String(acc.id) || (acc.discord_id && a.discord_id === acc.discord_id)));
             return {
@@ -7042,6 +7062,7 @@ beyond the veil, control returns</textarea>
               banner: acc.banner || '',
               profile_effect: acc.profile_effect || '',
               profile_effect_data: acc.profile_effect_data || null,
+              has_token: Boolean(acc.has_token),
               nitro: true,
               ping: state.ping || 18,
               botOn: cur ? cur.botOn : Boolean(acc.is_running || acc.bot_enabled),
@@ -7065,6 +7086,7 @@ beyond the veil, control returns</textarea>
                 avatar_decoration: SERVER_CONTEXT.avatarDecoration || '',
                 banner: SERVER_CONTEXT.banner || '',
                 profile_effect_data: SERVER_CONTEXT.profileEffectData,
+                has_token: true,
                 nitro: true,
                 ping: 18,
                 botOn: false,
@@ -7075,9 +7097,9 @@ beyond the veil, control returns</textarea>
             }
           }
 
+          state.accounts = mapped;
+          renderAll();
           if (mapped.length > 0) {
-            state.accounts = mapped;
-            renderAll();
             if (!state._loadedMyProfOnce) {
               state._loadedMyProfOnce = true;
               syncMyDiscordDockProfile();
@@ -7091,10 +7113,12 @@ beyond the veil, control returns</textarea>
 
     async function syncRealInbox() {
       try {
-        if (!location.protocol.startsWith('http')) return;
+        if (!_apiSessionReady || _apiSessionRedirecting || !location.protocol.startsWith('http')) return;
         const mainAcc = getMainAccount();
+        if (!accountHasDiscordToken(mainAcc)) return;
         const accParam = mainAcc ? `?account_id=${encodeURIComponent(mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id))}` : '';
         const res = await fetch('/api/discord/inbox' + accParam);
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         if (data && data.success && Array.isArray(data.conversations)) {
           state.guilds = Array.isArray(data.guilds) ? data.guilds : [];
@@ -7151,13 +7175,15 @@ beyond the veil, control returns</textarea>
     window.addEventListener('DOMContentLoaded', () => {
 
       // Fetch real accounts, real inbox and live userbot status from backend
-      syncAccountsFromBackend();
-      syncRealInbox();
-      syncUserbotStatus();
-      syncRpcGatewayStatus();
-      syncSniperStatus();
-      refreshDiscordLiteVoiceStatus();
-      refreshUserbotLogs();
+      syncAccountsFromBackend().then(() => {
+        if (!_apiSessionReady || _apiSessionRedirecting) return;
+        syncRealInbox();
+        syncUserbotStatus();
+        syncRpcGatewayStatus();
+        syncSniperStatus();
+        refreshDiscordLiteVoiceStatus();
+        refreshUserbotLogs();
+      });
       setInterval(() => { if (!document.hidden) syncUserbotStatus(); }, 10000);
       setInterval(() => { if (!document.hidden) syncRpcGatewayStatus(); }, 10000);
       setInterval(() => { if (!document.hidden) syncSniperStatus(); }, 15000);
@@ -7474,8 +7500,9 @@ beyond the veil, control returns</textarea>
 
     async function syncRpcGatewayStatus() {
       try {
-        if (!location.protocol.startsWith('http')) return;
+        if (!_apiSessionReady || _apiSessionRedirecting || !location.protocol.startsWith('http')) return;
         const res = await fetch('/api/status');
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         const txtEl = document.getElementById('rpc-live-status-text');
         if (!txtEl) return;
@@ -7901,8 +7928,9 @@ beyond the veil, control returns</textarea>
     /* ---------- USERBOT CORE LOGIC (FULL BACKEND SYNC & REALTIME TELEMETRY) ---------- */
     async function syncUserbotStatus() {
       try {
-        if (!location.protocol.startsWith('http')) return;
+        if (!_apiSessionReady || _apiSessionRedirecting || !location.protocol.startsWith('http')) return;
         const res = await fetch('/api/userbot/status');
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         if (data && data.success && Array.isArray(data.accounts)) {
           // Merge live status from backend into state.accounts
@@ -8112,7 +8140,9 @@ beyond the veil, control returns</textarea>
 
     async function refreshUserbotLogs() {
       try {
+        if (!_apiSessionReady || _apiSessionRedirecting) return;
         const res = await fetch('/api/userbot/logs');
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         const screen = document.getElementById('ub-terminal-screen');
         if (screen && data && data.success && Array.isArray(data.logs)) {
@@ -8413,14 +8443,17 @@ beyond the veil, control returns</textarea>
 
     async function startAutoQuest() {
       if (state.quest.running) return;
+      const targetId = state.quest.targetAccountId || getMainAccount()?.id || 'main';
+      const acc = state.accounts.find(a => a.id === targetId) || getMainAccount();
+      if (!accountHasDiscordToken(acc)) {
+        showToast('Hãy liên kết tài khoản Discord trước khi chạy Quest.');
+        return;
+      }
       state.quest.running = true;
       state.quest.progress = 0;
       state.usage.quest++;
       document.getElementById('quest-term-state').textContent = 'RUNNING';
       document.getElementById('quest-term-state').className = 'text-teal';
-
-      const targetId = state.quest.targetAccountId || getMainAccount()?.id || 'main';
-      const acc = state.accounts.find(a => a.id === targetId) || getMainAccount();
 
       appendQuestLog(`[START] Khởi động Auto Quest Engine cho tài khoản: ${acc ? acc.name : 'Chính'}...`, 'text-teal');
       renderAll();
@@ -8490,6 +8523,10 @@ beyond the veil, control returns</textarea>
     async function enrollAllQuests() {
       const targetId = state.quest.targetAccountId || getMainAccount()?.id || 'main';
       const acc = state.accounts.find(a => a.id === targetId) || getMainAccount();
+      if (!accountHasDiscordToken(acc)) {
+        showToast('Hãy liên kết tài khoản Discord trước khi nhận Quest.');
+        return;
+      }
       showToast(`Đang quét & nhận tất cả Quest cho ${acc ? acc.name : 'tài khoản'}...`);
       try {
         const res = await fetch('/api/quests/enroll_all', {
@@ -8516,12 +8553,24 @@ beyond the veil, control returns</textarea>
       state.quest.errorMessage = '';
       renderQuestView();
       const targetId = state.quest.targetAccountId || getMainAccount()?.id || 'main';
+      const acc = state.accounts.find(a => a.id === targetId) || getMainAccount();
+      if (!accountHasDiscordToken(acc)) {
+        state.quest.items = [];
+        state.quest.loading = false;
+        state.quest.errorMessage = 'Hãy liên kết tài khoản Discord để tải nhiệm vụ.';
+        appendQuestLog('[INFO] Hãy liên kết tài khoản Discord để tải nhiệm vụ.', 'text-amber');
+        renderQuestView();
+        return;
+      }
       let scanSucceeded = false;
       appendQuestLog('[SCAN] Đang nạp danh sách Discord Quests chính thức từ Discord API...');
       try {
-        const acc = state.accounts.find(a => a.id === targetId) || getMainAccount();
         const accountId = acc?.main ? 'main' : (acc?.db_id || targetId);
         const res = await fetch(`/api/quests?account_id=${encodeURIComponent(accountId)}`);
+        if (handleApiUnauthorized(res)) {
+          state.quest.loading = false;
+          return;
+        }
         const data = await res.json();
         if (data && data.success && Array.isArray(data.quests)) {
           scanSucceeded = true;
@@ -8580,8 +8629,9 @@ beyond the veil, control returns</textarea>
 
     async function syncSniperStatus() {
       try {
-        if (!location.protocol.startsWith('http')) return;
+        if (!_apiSessionReady || _apiSessionRedirecting || !location.protocol.startsWith('http')) return;
         const res = await fetch('/api/sniper/status');
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         if (!data || !data.success || !data.status) return;
         const st = data.status;
@@ -9835,7 +9885,9 @@ beyond the veil, control returns</textarea>
 
     async function refreshDiscordLiteVoiceStatus() {
       try {
+        if (!_apiSessionReady || _apiSessionRedirecting) return;
         const res = await fetch('/api/voice/status');
+        if (handleApiUnauthorized(res)) return;
         const data = await res.json();
         if (data && Array.isArray(data.sessions)) {
           state.voice.sessions = data.sessions;
