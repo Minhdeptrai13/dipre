@@ -48,10 +48,36 @@ def _extract_activity(acts: list) -> Tuple[str, str, str]:
     return '', '', ''
 
 
-def _extract_rich_activity(acts: list) -> Dict[str, str]:
-    """Trích xuất metadata chi tiết cho Active Now (app_name, details, state, large_image)."""
+def _resolve_activity_asset(img_key: str, app_id: str) -> str:
+    """Chuyển đổi asset key Discord activity (spotify:/mp:external:/asset_id) thành HTTPS URL."""
+    key = str(img_key or '').strip()
+    if not key:
+        return ''
+    if key.startswith('spotify:'):
+        return f"https://i.scdn.co/image/{key.split(':', 1)[1]}"
+    if key.startswith('mp:external/'):
+        return f"https://media.discordapp.net/external/{key[len('mp:external/'):]}"
+    if key.startswith('http://') or key.startswith('https://'):
+        return key
+    if app_id:
+        return f"https://cdn.discordapp.com/app-assets/{app_id}/{key}.png"
+    return ''
+
+
+def _extract_rich_activity(acts: list) -> Dict[str, Any]:
+    """Trích xuất metadata chi tiết cho Active Now (app_name, details, state, images, started_at, party)."""
+    empty = {
+        'app_name': '',
+        'details': '',
+        'state': '',
+        'large_image': '',
+        'small_image': '',
+        'started_at': 0,
+        'app_id': '',
+        'party_size': [],
+    }
     if not isinstance(acts, list):
-        return {'app_name': '', 'details': '', 'state': '', 'large_image': ''}
+        return empty
     for a in acts:
         if not isinstance(a, dict):
             continue
@@ -62,18 +88,29 @@ def _extract_rich_activity(acts: list) -> Dict[str, str]:
         details = str(a.get('details') or '')
         state_txt = str(a.get('state') or '')
         assets = a.get('assets') or {}
-        lg = str(assets.get('large_image') or '')
         app_id = str(a.get('application_id') or '')
-        lg_url = ''
-        if lg.startswith('spotify:'):
-            lg_url = f"https://i.scdn.co/image/{lg.split(':', 1)[1]}"
-        elif lg.startswith('mp:external/'):
-            lg_url = f"https://media.discordapp.net/external/{lg[len('mp:external/'):]}"
-        elif lg and app_id:
-            lg_url = f"https://cdn.discordapp.com/app-assets/{app_id}/{lg}.png"
+        lg_url = _resolve_activity_asset(assets.get('large_image') or '', app_id)
+        sm_url = _resolve_activity_asset(assets.get('small_image') or '', app_id)
+        ts_obj = a.get('timestamps') or {}
+        try:
+            started_at = int(ts_obj.get('start') or 0)
+        except Exception:
+            started_at = 0
+        party_obj = a.get('party') or {}
+        raw_ps = party_obj.get('size') if isinstance(party_obj.get('size'), list) else []
+        party_size = [int(x) for x in raw_ps[:2] if isinstance(x, (int, float))]
         if aname or details or state_txt:
-            return {'app_name': aname, 'details': details, 'state': state_txt, 'large_image': lg_url}
-    return {'app_name': '', 'details': '', 'state': '', 'large_image': ''}
+            return {
+                'app_name': aname,
+                'details': details,
+                'state': state_txt,
+                'large_image': lg_url,
+                'small_image': sm_url,
+                'started_at': started_at,
+                'app_id': app_id,
+                'party_size': party_size,
+            }
+    return empty
 
 
 class _DiscordGatewayHub:
@@ -176,6 +213,10 @@ class _DiscordGatewayHub:
                 'activity_details': rich['details'],
                 'activity_state': rich['state'],
                 'activity_large_image': rich['large_image'],
+                'activity_small_image': rich['small_image'],
+                'activity_started_at': rich['started_at'],
+                'activity_app_id': rich['app_id'],
+                'activity_party_size': rich['party_size'],
             }
 
     def _parse_member_entry(self, th: str, gid: str, m: dict) -> Dict[str, Any]:

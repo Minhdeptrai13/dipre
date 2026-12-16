@@ -14,6 +14,7 @@ _LOTTIE_CACHE = {}
 _USER_GUILDS_CACHE = {}
 _INVITE_INFO_CACHE = {}
 _NITRO_CACHE = {}
+_ALL_EMOJIS_CACHE = {}
 
 
 def _get_user_nitro_status(token: str):
@@ -969,11 +970,23 @@ def _format_discord_message(m: dict) -> dict:
         if isinstance(emb, dict):
             img_obj = emb.get('image') or {}
             th_obj = emb.get('thumbnail') or {}
+            vid_obj = emb.get('video') or {}
+            prov_obj = emb.get('provider') or {}
             raw_color = emb.get('color')
             hex_color = f"#{int(raw_color):06x}" if isinstance(raw_color, int) and raw_color >= 0 else ''
             auth_obj = emb.get('author') or {}
             foot_obj = emb.get('footer') or {}
+            video_meta = None
+            if isinstance(vid_obj, dict) and (vid_obj.get('url') or vid_obj.get('proxy_url')):
+                video_meta = {
+                    'url': vid_obj.get('url') or '',
+                    'proxy_url': vid_obj.get('proxy_url') or vid_obj.get('url') or '',
+                    'width': vid_obj.get('width') or 0,
+                    'height': vid_obj.get('height') or 0,
+                }
             embeds.append({
+                'type': emb.get('type') or 'rich',
+                'provider': (prov_obj.get('name') or '') if isinstance(prov_obj, dict) else '',
                 'title': emb.get('title') or '',
                 'description': (emb.get('description') or '')[:1800],
                 'url': emb.get('url') or '',
@@ -981,8 +994,9 @@ def _format_discord_message(m: dict) -> dict:
                 'author': {'name': auth_obj.get('name') or '', 'icon_url': auth_obj.get('icon_url') or ''} if auth_obj.get('name') else None,
                 'footer': {'text': foot_obj.get('text') or '', 'icon_url': foot_obj.get('icon_url') or ''} if foot_obj.get('text') else None,
                 'fields': [{'name': f.get('name') or '', 'value': f.get('value') or '', 'inline': bool(f.get('inline'))} for f in (emb.get('fields') or [])[:8] if isinstance(f, dict)],
-                'thumbnail': th_obj.get('url') or '',
-                'image': img_obj.get('url') or th_obj.get('url') or '',
+                'thumbnail': th_obj.get('proxy_url') or th_obj.get('url') or '',
+                'image': img_obj.get('proxy_url') or img_obj.get('url') or th_obj.get('proxy_url') or th_obj.get('url') or '',
+                'video': video_meta,
             })
 
     components = []
@@ -1033,9 +1047,12 @@ def _format_discord_message(m: dict) -> dict:
         em = rx.get('emoji') or {}
         em_id = em.get('id')
         em_name = em.get('name') or ''
+        em_anim = bool(em.get('animated'))
         reactions.append({
             'emoji': em_name,
-            'id': em_id,
+            'id': str(em_id) if em_id else None,
+            'animated': em_anim,
+            'url': f"https://cdn.discordapp.com/emojis/{em_id}.{'gif' if em_anim else 'webp'}?size=32" if em_id else '',
             'key': f"{em_name}:{em_id}" if em_id else em_name,
             'count': rx.get('count', 1),
             'me': bool(rx.get('me')),
@@ -1129,6 +1146,7 @@ def api_discord_guild_channels(guild_id):
                 chs.append({
                     'id': ch_id_str,
                     'name': ch.get('name', 'channel'),
+                    'topic': ch.get('topic') or '',
                     'type': ctype,
                     'is_voice': is_v,
                     'parent_id': pid,
@@ -1454,10 +1472,16 @@ def api_discord_profile():
             pdata = {}
             try:
                 rp = _DISCORD_HTTP.get(
-                    f'https://discord.com/api/v9/users/{uid}/profile',
+                    f'https://discord.com/api/v9/users/{uid}/profile?type=popout&with_mutual_guilds=false',
                     headers={**headers_base, 'Authorization': token},
                     timeout=6,
                 )
+                if rp.status_code != 200:
+                    rp = _DISCORD_HTTP.get(
+                        f'https://discord.com/api/v9/users/{uid}/profile',
+                        headers={**headers_base, 'Authorization': token},
+                        timeout=6,
+                    )
                 if rp.status_code == 200:
                     pdata = rp.json() or {}
                     user_prof = pdata.get('user_profile') or {}
@@ -2374,13 +2398,21 @@ def api_discord_emojis():
 @account_bp.route('/api/discord/all_emojis', methods=['GET'])
 @login_required
 def api_discord_all_emojis():
-    """Lấy Custom Emojis từ Server hiện tại hoặc tối đa 4 Server đầu tiên của tài khoản (cho cả DM & Server)."""
+    """Lấy Custom Emojis từ Server hiện tại + tối đa 25 Server của tài khoản (cache 5 phút)."""
+    import hashlib
+    import time as _time
     user_id = session['user_id']
     account_id = request.args.get('account_id')
     guild_id = str(request.args.get('guild_id') or '').strip()
     token = _resolve_active_token(user_id, account_id)
     if not token:
         return jsonify({'success': False, 'groups': []})
+    th = hashlib.sha256(token.encode('utf-8')).hexdigest()[:16]
+    cache_key = (th, guild_id)
+    cached = _ALL_EMOJIS_CACHE.get(cache_key)
+    prem_type, has_nitro = _get_user_nitro_status(token)
+    if cached and (_time.time() - cached[0]) < 300:
+        return jsonify({'success': True, 'groups': cached[1], 'has_nitro': has_nitro, 'premium_type': prem_type})
     headers = {
         'Authorization': token,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
@@ -2394,7 +2426,7 @@ def api_discord_all_emojis():
             g0 = g_map.get(guild_id, {'id': guild_id, 'name': 'Server', 'icon': ''})
             targets.append(g0)
         for g in guilds_list:
-            if len(targets) >= 5:
+            if len(targets) >= 25:
                 break
             gid = str(g.get('id') or '')
             if gid and gid != guild_id:
@@ -2411,7 +2443,7 @@ def api_discord_all_emojis():
             r = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{gid}/emojis', headers=headers, timeout=5)
             if r.status_code == 200 and isinstance(r.json(), list) and r.json():
                 ems = []
-                for em in r.json()[:50]:
+                for em in r.json()[:60]:
                     eid = str(em.get('id') or '')
                     ename = em.get('name') or 'emoji'
                     if not eid:
@@ -2438,11 +2470,13 @@ def api_discord_all_emojis():
 
     groups = []
     if targets:
-        with ThreadPoolExecutor(max_workers=min(5, len(targets))) as pool:
+        with ThreadPoolExecutor(max_workers=min(8, len(targets))) as pool:
             for grp in pool.map(_fetch_guild_em, targets):
                 if grp:
                     groups.append(grp)
-    prem_type, has_nitro = _get_user_nitro_status(token)
+    if len(_ALL_EMOJIS_CACHE) >= 30:
+        _ALL_EMOJIS_CACHE.pop(next(iter(_ALL_EMOJIS_CACHE)), None)
+    _ALL_EMOJIS_CACHE[cache_key] = (_time.time(), groups)
     return jsonify({'success': True, 'groups': groups, 'has_nitro': has_nitro, 'premium_type': prem_type})
 
 
@@ -2494,6 +2528,10 @@ def api_discord_relationships():
                     'activity_details': info.get('activity_details', ''),
                     'activity_state': info.get('activity_state', ''),
                     'activity_large_image': info.get('activity_large_image', ''),
+                    'activity_small_image': info.get('activity_small_image', ''),
+                    'activity_started_at': info.get('activity_started_at', 0),
+                    'activity_app_id': info.get('activity_app_id', ''),
+                    'activity_party_size': info.get('activity_party_size', []),
                 })
     except Exception:
         pass
@@ -3399,6 +3437,129 @@ def api_discord_send_slash_command():
         return jsonify({'success': False, 'message': f'Slash Command trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_events/<guild_id>', methods=['GET', 'POST'])
+@login_required
+def api_discord_guild_events(guild_id):
+    """Đọc hoặc tạo Sự kiện Máy chủ (Scheduled Events) trực tiếp qua Discord REST."""
+    user_id = session['user_id']
+    headers_base = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if request.method == 'GET':
+        account_id = request.args.get('account_id')
+        token = _resolve_active_token(user_id, account_id)
+        if not token:
+            return jsonify({'success': False, 'events': []})
+        events = []
+        try:
+            r = _DISCORD_HTTP.get(
+                f'https://discord.com/api/v9/guilds/{guild_id}/scheduled-events?with_user_count=true',
+                headers={**headers_base, 'Authorization': token},
+                timeout=8,
+            )
+            if r.status_code == 200 and isinstance(r.json(), list):
+                for ev in r.json():
+                    if not isinstance(ev, dict):
+                        continue
+                    eid = str(ev.get('id') or '')
+                    img = ev.get('image') or ''
+                    events.append({
+                        'id': eid,
+                        'name': ev.get('name') or 'Sự kiện',
+                        'description': ev.get('description') or '',
+                        'scheduled_start_time': ev.get('scheduled_start_time') or '',
+                        'scheduled_end_time': ev.get('scheduled_end_time') or '',
+                        'entity_type': int(ev.get('entity_type') or 3),
+                        'entity_metadata': ev.get('entity_metadata') or {},
+                        'channel_id': str(ev.get('channel_id') or ''),
+                        'user_count': int(ev.get('user_count') or 0),
+                        'status': int(ev.get('status') or 1),
+                        'image': f"https://cdn.discordapp.com/guild-events/{eid}/{img}.png?size=512" if (eid and img) else '',
+                    })
+        except Exception:
+            pass
+        return jsonify({'success': True, 'events': events})
+
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    name = (data.get('name') or '').strip()
+    start_time = (data.get('scheduled_start_time') or '').strip()
+    if not name or not start_time:
+        return jsonify({'success': False, 'message': 'Cần nhập tên sự kiện và thời gian bắt đầu.'}), 400
+
+    entity_type = int(data.get('entity_type') or 3)
+    payload = {
+        'name': name[:100],
+        'privacy_level': 2,
+        'scheduled_start_time': start_time,
+        'description': (data.get('description') or '')[:1000],
+        'entity_type': entity_type,
+    }
+    if entity_type == 3:
+        loc = (data.get('location') or 'Discord Stage').strip()[:100]
+        payload['entity_metadata'] = {'location': loc}
+        if data.get('scheduled_end_time'):
+            payload['scheduled_end_time'] = str(data.get('scheduled_end_time')).strip()
+    elif data.get('channel_id'):
+        payload['channel_id'] = str(data.get('channel_id')).strip()
+
+    req_headers = {**headers_base, 'Authorization': token, 'Content-Type': 'application/json'}
+    if data.get('captcha_key'):
+        req_headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        req_headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+    try:
+        res = _DISCORD_HTTP.post(f'https://discord.com/api/v9/guilds/{guild_id}/scheduled-events', headers=req_headers, json=payload, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 201):
+            return jsonify({'success': True, 'event': res.json()})
+        cap = _extract_discord_captcha(res, 'Discord yêu cầu xác minh CAPTCHA để tạo sự kiện.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Không thể tạo sự kiện (HTTP {res.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/connections', methods=['GET'])
+@login_required
+def api_discord_connections():
+    """Lấy danh sách tài khoản đã kết nối (Spotify, GitHub, Steam, YouTube...) của người dùng."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': False, 'connections': []})
+    connections = []
+    try:
+        r = _DISCORD_HTTP.get(
+            'https://discord.com/api/v9/users/@me/connections',
+            headers={'Authorization': token, 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'},
+            timeout=6,
+        )
+        if r.status_code == 200 and isinstance(r.json(), list):
+            for c in r.json():
+                if not isinstance(c, dict):
+                    continue
+                connections.append({
+                    'id': str(c.get('id') or ''),
+                    'type': c.get('type') or '',
+                    'name': c.get('name') or '',
+                    'verified': bool(c.get('verified')),
+                    'visibility': int(c.get('visibility') or 0),
+                    'show_activity': bool(c.get('show_activity', True)),
+                })
+    except Exception:
+        pass
+    return jsonify({'success': True, 'connections': connections})
 
 
 @account_bp.route('/api/dashboard/stats', methods=['GET'])

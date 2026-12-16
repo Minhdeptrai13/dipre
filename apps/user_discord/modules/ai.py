@@ -59,21 +59,22 @@ SSL_CTX.check_hostname = False
 SSL_CTX.verify_mode = ssl.CERT_NONE
 
 KILO_GATEWAY_URL = "https://api.kilo.ai/api/gateway/chat/completions"
+POLLINATIONS_GATEWAY_URL = "https://text.pollinations.ai/openai"
 
-# 3 bậc DIPRE AI độc quyền (1 cổng Gateway tốc độ cao + auto-fallback):
+# 3 bậc DIPRE AI độc quyền (đồng bộ Dipre AI Engine / Rust):
 AVAILABLE_MODELS: Dict[str, Dict[str, Any]] = {
     "flash": {
         "name": "DIPRE Flash",
         "creator": "DIPRE Fast",
         "brand_color": (31, 202, 173),
         "gateway_display": "DIPRE FLASH",
-        "desc": "Phản hồi siêu tốc (~2-5s) cho trò chuyện, tra cứu nhanh & lệnh UserBot.",
+        "desc": "Siêu tốc (~1-3s) — phản hồi tức thì cho trò chuyện, tra cứu & lệnh nhanh.",
         "gateway": "dipre",
         "endpoint": KILO_GATEWAY_URL,
         "candidates": [
-            {"model_id": "baidu/ernie-5.5-flash-preview:free", "max_tokens": 1800, "temperature": 0.5, "supports_effort": True, "timeout": 18.0},
-            {"model_id": "particle-ai/particle-1:free", "max_tokens": 2048, "temperature": 0.5, "supports_effort": False, "timeout": 20.0},
-            {"model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "max_tokens": 2200, "temperature": 0.45, "supports_effort": True, "timeout": 22.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "kilo-auto/free", "max_tokens": 2048, "temperature": 0.45, "supports_effort": False, "timeout": 9.0},
+            {"endpoint": POLLINATIONS_GATEWAY_URL, "model_id": "openai", "max_tokens": 2048, "temperature": 0.45, "supports_effort": False, "timeout": 10.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "reflection/beam-contributor", "max_tokens": 2048, "temperature": 0.45, "supports_effort": False, "timeout": 11.0},
         ],
         "headers": {"Content-Type": "application/json", "User-Agent": "DIPRE-UserBot/5.0"},
     },
@@ -82,13 +83,13 @@ AVAILABLE_MODELS: Dict[str, Dict[str, Any]] = {
         "creator": "DIPRE Core",
         "brand_color": (56, 189, 248),
         "gateway_display": "DIPRE CORE",
-        "desc": "Cân bằng (Bình thường) — ổn định cao, phản hồi mạch lạc mọi tác vụ (Mặc định).",
+        "desc": "Cân bằng (~2-4s) — ổn định cao cho mọi tác vụ hằng ngày (Mặc định).",
         "gateway": "dipre",
         "endpoint": KILO_GATEWAY_URL,
         "candidates": [
-            {"model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "max_tokens": 2200, "temperature": 0.4, "supports_effort": True, "timeout": 24.0},
-            {"model_id": "nvidia/nemotron-3.5-super-vl:free", "max_tokens": 2600, "temperature": 0.4, "supports_effort": True, "timeout": 26.0},
-            {"model_id": "baidu/ernie-5.5-flash-preview:free", "max_tokens": 2000, "temperature": 0.45, "supports_effort": True, "timeout": 20.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "kilo-auto/free", "max_tokens": 2200, "temperature": 0.4, "supports_effort": False, "timeout": 11.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "openrouter/free", "max_tokens": 2400, "temperature": 0.4, "supports_effort": False, "timeout": 12.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "reflection/beam-contributor", "max_tokens": 2200, "temperature": 0.4, "supports_effort": False, "timeout": 12.0},
         ],
         "headers": {"Content-Type": "application/json", "User-Agent": "DIPRE-UserBot/5.0"},
     },
@@ -97,13 +98,13 @@ AVAILABLE_MODELS: Dict[str, Dict[str, Any]] = {
         "creator": "DIPRE Pro",
         "brand_color": (245, 184, 0),
         "gateway_display": "DIPRE PRO",
-        "desc": "Chuyên sâu (Flagship) — xử lý code/JSON, RAG dài & bài toán kỹ thuật khó.",
+        "desc": "Flagship (~4s) — chuyên sâu code, JSON & suy luận dài.",
         "gateway": "dipre",
         "endpoint": KILO_GATEWAY_URL,
         "candidates": [
-            {"model_id": "nvidia/nemotron-3-ultra-550b-a55b:free", "max_tokens": 2600, "temperature": 0.35, "supports_effort": True, "cap_effort_medium": True, "timeout": 34.0},
-            {"model_id": "nvidia/nemotron-3.5-super-vl:free", "max_tokens": 2800, "temperature": 0.35, "supports_effort": True, "timeout": 28.0},
-            {"model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "max_tokens": 2400, "temperature": 0.35, "supports_effort": True, "timeout": 24.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free", "max_tokens": 2800, "temperature": 0.35, "supports_effort": True, "cap_effort_medium": True, "timeout": 16.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "openrouter/free", "max_tokens": 2600, "temperature": 0.35, "supports_effort": False, "timeout": 14.0},
+            {"endpoint": KILO_GATEWAY_URL, "model_id": "nvidia/nemotron-3.5-lightning:free", "max_tokens": 2400, "temperature": 0.35, "supports_effort": True, "timeout": 12.0},
         ],
         "headers": {"Content-Type": "application/json", "User-Agent": "DIPRE-UserBot/5.0"},
     },
@@ -564,8 +565,9 @@ def _call_llm_gateway(
                 if cand.get("cap_effort_medium") and eff == "high":
                     eff = "medium"
                 req_payload["reasoning"] = {"effort": eff}
+            req_endpoint = cand.get("endpoint") or endpoint
             req = urllib.request.Request(
-                endpoint,
+                req_endpoint,
                 data=json.dumps(req_payload).encode("utf-8"),
                 headers=headers,
             )

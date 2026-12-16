@@ -12,6 +12,7 @@ import urllib.error
 from typing import Dict, List, Any, Optional, Tuple
 
 KILO_GATEWAY_URL = "https://api.kilo.ai/api/gateway/chat/completions"
+POLLINATIONS_GATEWAY_URL = "https://text.pollinations.ai/openai"
 
 _SSL_CTX = ssl.create_default_context()
 _SSL_CTX.check_hostname = False
@@ -52,28 +53,31 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
         "id": "flash",
         "name": "DIPRE Flash",
         "badge": "FLASH",
-        "tagline": "Tốc độ cao — tối ưu hỏi đáp nhanh, tra lệnh UserBot & chỉnh nhanh thiết lập.",
+        "tagline": "Siêu tốc (~1-3s) — phản hồi tức thì cho trò chuyện, tra cứu & lệnh nhanh.",
         "candidates": [
             {
-                "model_id": "baidu/ernie-5.5-flash-preview:free",
-                "base_max_tokens": 1800,
-                "temperature": 0.5,
-                "supports_effort": True,
-                "timeout": 18.0,
-            },
-            {
-                "model_id": "particle-ai/particle-1:free",
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "kilo-auto/free",
                 "base_max_tokens": 2048,
-                "temperature": 0.5,
-                "supports_effort": False,  # Avoids HTTP 429 on effort param
-                "timeout": 20.0,
+                "temperature": 0.45,
+                "supports_effort": False,
+                "timeout": 9.0,
             },
             {
-                "model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-                "base_max_tokens": 2200,
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "openai",
+                "base_max_tokens": 2048,
                 "temperature": 0.45,
-                "supports_effort": True,
-                "timeout": 22.0,
+                "supports_effort": False,
+                "timeout": 10.0,
+            },
+            {
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "reflection/beam-contributor",
+                "base_max_tokens": 2048,
+                "temperature": 0.45,
+                "supports_effort": False,
+                "timeout": 11.0,
             },
         ],
     },
@@ -81,28 +85,31 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
         "id": "standard",
         "name": "DIPRE Standard",
         "badge": "STD",
-        "tagline": "Cân bằng (Bình thường) — ổn định cao, ít 429, hợp mọi tác vụ Studio hằng ngày.",
+        "tagline": "Cân bằng (~2-4s) — ổn định cao, ít 429 cho mọi tác vụ hằng ngày (Mặc định).",
         "candidates": [
             {
-                "model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "kilo-auto/free",
                 "base_max_tokens": 2200,
                 "temperature": 0.4,
-                "supports_effort": True,
-                "timeout": 24.0,
+                "supports_effort": False,
+                "timeout": 11.0,
             },
             {
-                "model_id": "nvidia/nemotron-3.5-super-vl:free",
-                "base_max_tokens": 2600,
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "openrouter/free",
+                "base_max_tokens": 2400,
                 "temperature": 0.4,
-                "supports_effort": True,
-                "timeout": 26.0,
+                "supports_effort": False,
+                "timeout": 12.0,
             },
             {
-                "model_id": "baidu/ernie-5.5-flash-preview:free",
-                "base_max_tokens": 2000,
-                "temperature": 0.45,
-                "supports_effort": True,
-                "timeout": 20.0,
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "reflection/beam-contributor",
+                "base_max_tokens": 2200,
+                "temperature": 0.4,
+                "supports_effort": False,
+                "timeout": 12.0,
             },
         ],
     },
@@ -110,29 +117,32 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
         "id": "pro",
         "name": "DIPRE Pro",
         "badge": "PRO",
-        "tagline": "Chuyên sâu (Flagship) — xử lý kiến trúc RPC, JSON payload & bài toán Anti-Ban phức tạp.",
+        "tagline": "Flagship (~4s) — chuyên sâu code, JSON, kiến trúc RPC & suy luận dài.",
         "candidates": [
             {
+                "endpoint": KILO_GATEWAY_URL,
                 "model_id": "nvidia/nemotron-3-ultra-550b-a55b:free",
-                "base_max_tokens": 2600,
-                "temperature": 0.35,
-                "supports_effort": True,
-                "cap_effort_medium": True,  # Prevents 35s+ timeout on high effort while keeping 550B quality
-                "timeout": 34.0,
-            },
-            {
-                "model_id": "nvidia/nemotron-3.5-super-vl:free",
                 "base_max_tokens": 2800,
                 "temperature": 0.35,
                 "supports_effort": True,
-                "timeout": 28.0,
+                "cap_effort_medium": True,
+                "timeout": 16.0,
             },
             {
-                "model_id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "openrouter/free",
+                "base_max_tokens": 2600,
+                "temperature": 0.35,
+                "supports_effort": False,
+                "timeout": 14.0,
+            },
+            {
+                "endpoint": KILO_GATEWAY_URL,
+                "model_id": "nvidia/nemotron-3.5-lightning:free",
                 "base_max_tokens": 2400,
                 "temperature": 0.35,
                 "supports_effort": True,
-                "timeout": 24.0,
+                "timeout": 12.0,
             },
         ],
     },
@@ -352,8 +362,9 @@ def call_dipre_ai(
                 eff_str = "medium"
             payload["reasoning"] = {"effort": eff_str}
 
+        req_url = cand.get("endpoint") or KILO_GATEWAY_URL
         req = urllib.request.Request(
-            KILO_GATEWAY_URL,
+            req_url,
             data=json.dumps(payload).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
