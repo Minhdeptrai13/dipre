@@ -3922,74 +3922,125 @@ def api_discord_quests():
     user_id = session['user_id']
     token = _resolve_active_token(user_id, request.args.get('account_id'))
     if not token:
-        return jsonify({'success': False, 'quests': [], 'orbs': 0})
+        return jsonify({'success': False, 'quests': [], 'orbs': 0, 'message': 'Hãy liên kết tài khoản Discord để tải nhiệm vụ và số dư Orbs.'})
     headers = {
         'Authorization': token,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
     quests = []
     orbs = 0
+    orbs_loaded = False
     try:
         r_bal = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me/virtual-currency/balance', headers=headers, timeout=5)
-        if r_bal.status_code == 200 and isinstance(r_bal.json(), dict):
-            orbs = int(r_bal.json().get('balance') or 0)
-    except Exception:
-        pass
+        if r_bal.status_code == 200:
+            balance_payload = r_bal.json()
+            if isinstance(balance_payload, dict):
+                orbs = int(balance_payload.get('balance') or 0)
+                orbs_loaded = True
+            else:
+                log_event('[Quest] Discord trả số dư Orbs không đúng định dạng.', 'warning')
+        else:
+            log_event(f'[Quest] Discord trả HTTP {r_bal.status_code} khi tải số dư Orbs.', 'warning')
+    except Exception as error:
+        log_event(f'[Quest] Không thể tải số dư Orbs: {error}', 'warning')
     try:
         r_q = _DISCORD_HTTP.get('https://discord.com/api/v9/quests/@me', headers=headers, timeout=8)
-        if r_q.status_code == 200 and isinstance(r_q.json(), dict):
-            for q in (r_q.json().get('quests') or []):
-                if not isinstance(q, dict):
+        if r_q.status_code != 200:
+            log_event(f'[Quest] Discord trả HTTP {r_q.status_code} khi tải danh sách nhiệm vụ.', 'warning')
+            message = 'Token Discord không hợp lệ hoặc đã hết hạn.' if r_q.status_code in (401, 403) else f'Discord trả HTTP {r_q.status_code} khi tải nhiệm vụ.'
+            return jsonify({'success': False, 'quests': [], 'orbs': orbs, 'message': message}), 502
+        quest_payload = r_q.json()
+        if not isinstance(quest_payload, dict):
+            raise ValueError('Discord trả dữ liệu nhiệm vụ không hợp lệ.')
+        for q in (quest_payload.get('quests') or []):
+            if not isinstance(q, dict):
+                continue
+            qid = str(q.get('id') or '')
+            cfg = q.get('config') or {}
+            msgs = cfg.get('messages') or {}
+            assets = cfg.get('assets') or {}
+            rewards_cfg = cfg.get('rewards_config') or {}
+            rw_list = rewards_cfg.get('rewards') or []
+            first_rw = rw_list[0] if (isinstance(rw_list, list) and rw_list) else {}
+            orbs_amt = 0
+            if isinstance(first_rw, dict):
+                orbs_amt = int(first_rw.get('orb_quantity') or 0)
+            hero_assets = [
+                assets.get('quest_bar_hero'),
+                assets.get('hero'),
+                assets.get('quest_bar_tile'),
+                assets.get('quest_bar_image'),
+            ]
+            hero_images = []
+            for hero in hero_assets:
+                if isinstance(hero, dict):
+                    hero = hero.get('url') or hero.get('src') or ''
+                hero = str(hero or '').strip()
+                if not hero:
                     continue
-                qid = str(q.get('id') or '')
-                cfg = q.get('config') or {}
-                msgs = cfg.get('messages') or {}
-                assets = cfg.get('assets') or {}
-                rewards_cfg = cfg.get('rewards_config') or {}
-                rw_list = rewards_cfg.get('rewards') or []
-                first_rw = rw_list[0] if (isinstance(rw_list, list) and rw_list) else {}
-                orbs_amt = 0
-                if isinstance(first_rw, dict):
-                    orbs_amt = int(first_rw.get('orb_quantity') or 0)
-                hero = assets.get('hero') or assets.get('quest_bar_hero') or ''
-                hero_url = f"https://cdn.discordapp.com/quests/{qid}/{hero}" if (qid and hero and not str(hero).startswith('http')) else (hero or '')
-                rw_name = ((first_rw.get('messages') or {}).get('name') or '') if isinstance(first_rw, dict) else ''
-                us = q.get('user_status') or {}
-                prog_map = us.get('progress') or {}
-                tasks_v2 = (cfg.get('task_config_v2') or cfg.get('task_config') or {}).get('tasks') or {}
-                pct = 0
-                task_lines = []
-                if isinstance(tasks_v2, dict):
-                    vals = []
-                    for tname, tinfo in tasks_v2.items():
-                        if not isinstance(tinfo, dict):
-                            continue
-                        target = max(1, int(tinfo.get('target') or 1))
-                        cur_v = int(((prog_map.get(tname) or {}).get('value')) or 0) if isinstance(prog_map, dict) else 0
-                        vals.append(min(100, int(cur_v * 100 / target)))
-                        task_lines.append({'name': tname.replace('_', ' ').title(), 'value': cur_v, 'target': target, 'done': cur_v >= target})
-                    if vals:
-                        pct = int(sum(vals) / len(vals))
-                if us.get('completed_at'):
-                    pct = 100
-                quests.append({
-                    'id': qid,
-                    'title': msgs.get('quest_name') or cfg.get('application', {}).get('name') or 'Discord Quest',
-                    'game_title': msgs.get('game_title') or '',
-                    'game_publisher': msgs.get('game_publisher') or '',
-                    'hero_image': hero_url,
-                    'reward_name': rw_name or (f'{orbs_amt} Orbs' if orbs_amt else 'Phần thưởng Discord'),
-                    'orbs_amount': orbs_amt,
-                    'expires_at': cfg.get('expires_at') or '',
-                    'enrolled_at': us.get('enrolled_at') or '',
-                    'completed_at': us.get('completed_at') or '',
-                    'claimed_at': us.get('claimed_at') or '',
-                    'progress_pct': pct,
-                    'tasks': task_lines,
-                })
-    except Exception:
-        pass
-    return jsonify({'success': True, 'quests': quests, 'orbs': orbs})
+                if hero.startswith('//'):
+                    hero_url = f'https:{hero}'
+                elif hero.startswith(('https://', 'http://')):
+                    hero_url = hero.replace('http://', 'https://', 1)
+                elif hero.startswith('/'):
+                    hero_url = f'https://cdn.discordapp.com{hero}'
+                elif hero.startswith('quests/'):
+                    hero_url = f'https://cdn.discordapp.com/{hero}'
+                else:
+                    hero_url = f'https://cdn.discordapp.com/quests/{qid}/{hero}'
+                if hero_url not in hero_images:
+                    hero_images.append(hero_url)
+            application = cfg.get('application') or {}
+            if not isinstance(application, dict):
+                application = {}
+            application_id = str(application.get('id') or q.get('application_id') or '')
+            application_icon = str(application.get('icon') or application.get('icon_hash') or '')
+            application_image = ''
+            if application_icon.startswith(('https://', 'http://')):
+                application_image = application_icon.replace('http://', 'https://', 1)
+            elif application_icon and application_id:
+                icon_ext = 'gif' if application_icon.startswith('a_') else 'png'
+                application_image = f'https://cdn.discordapp.com/app-icons/{application_id}/{application_icon}.{icon_ext}?size=128'
+            rw_name = ((first_rw.get('messages') or {}).get('name') or '') if isinstance(first_rw, dict) else ''
+            us = q.get('user_status') or {}
+            prog_map = us.get('progress') or {}
+            tasks_v2 = (cfg.get('task_config_v2') or cfg.get('task_config') or {}).get('tasks') or {}
+            pct = 0
+            task_lines = []
+            if isinstance(tasks_v2, dict):
+                vals = []
+                for tname, tinfo in tasks_v2.items():
+                    if not isinstance(tinfo, dict):
+                        continue
+                    target = max(1, int(tinfo.get('target') or 1))
+                    cur_v = int(((prog_map.get(tname) or {}).get('value')) or 0) if isinstance(prog_map, dict) else 0
+                    vals.append(min(100, int(cur_v * 100 / target)))
+                    task_lines.append({'name': tname.replace('_', ' ').title(), 'value': cur_v, 'target': target, 'done': cur_v >= target})
+                if vals:
+                    pct = int(sum(vals) / len(vals))
+            if us.get('completed_at'):
+                pct = 100
+            quests.append({
+                'id': qid,
+                'title': msgs.get('quest_name') or application.get('name') or 'Discord Quest',
+                'game_title': msgs.get('game_title') or '',
+                'game_publisher': msgs.get('game_publisher') or '',
+                'hero_image': hero_images[0] if hero_images else '',
+                'hero_images': hero_images,
+                'application_image': application_image,
+                'reward_name': rw_name or (f'{orbs_amt} Orbs' if orbs_amt else 'Phần thưởng Discord'),
+                'orbs_amount': orbs_amt,
+                'expires_at': cfg.get('expires_at') or '',
+                'enrolled_at': us.get('enrolled_at') or '',
+                'completed_at': us.get('completed_at') or '',
+                'claimed_at': us.get('claimed_at') or '',
+                'progress_pct': pct,
+                'tasks': task_lines,
+            })
+    except Exception as error:
+        log_event(f'[Quest] Không thể phân tích danh sách nhiệm vụ Discord: {error}', 'warning')
+        return jsonify({'success': False, 'quests': [], 'orbs': orbs, 'message': 'Không thể tải nhiệm vụ Discord. Vui lòng kiểm tra kết nối và thử lại.'}), 502
+    return jsonify({'success': True, 'quests': quests, 'orbs': orbs, 'orbs_loaded': orbs_loaded})
 
 
 @account_bp.route('/api/discord/quests/<quest_id>/enroll', methods=['POST'])

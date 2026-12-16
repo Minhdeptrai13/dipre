@@ -412,6 +412,35 @@ def api_upload():
         return jsonify({'success': True, 'filename': unique_name, 'url': local_url})
     return (jsonify({'success': False, 'message': 'Định dạng file không được hỗ trợ (chỉ chấp nhận PNG, JPG, GIF, WEBP)'}), 400)
 
+@rpc_bp.route('/api/wallpaper/video', methods=['POST'])
+@login_required
+def api_upload_wallpaper_video():
+    file = request.files.get('video')
+    if not file or not file.filename:
+        return jsonify({'success': False, 'message': 'Chưa chọn video nền'}), 400
+
+    extension = file.filename.rsplit('.', 1)[-1].lower()
+    if extension not in {'mp4', 'webm'}:
+        return jsonify({'success': False, 'message': 'Chỉ hỗ trợ video MP4 hoặc WebM'}), 400
+
+    file.stream.seek(0, os.SEEK_END)
+    file_size = file.stream.tell()
+    file.stream.seek(0)
+    if file_size <= 0 or file_size > 12 * 1024 * 1024:
+        return jsonify({'success': False, 'message': 'Video phải nhỏ hơn hoặc bằng 12 MB'}), 413
+
+    signature = file.stream.read(12)
+    file.stream.seek(0)
+    is_mp4 = extension == 'mp4' and len(signature) >= 8 and signature[4:8] == b'ftyp'
+    is_webm = extension == 'webm' and signature.startswith(b'\x1a\x45\xdf\xa3')
+    if not (is_mp4 or is_webm):
+        return jsonify({'success': False, 'message': 'Tệp không có định dạng MP4/WebM hợp lệ'}), 400
+
+    unique_name = f'{uuid.uuid4().hex}.{extension}'
+    filepath = os.path.join(UPLOAD_FOLDER, unique_name)
+    file.save(filepath)
+    return jsonify({'success': True, 'filename': unique_name, 'url': f'/static/uploads/{unique_name}'})
+
 @rpc_bp.route('/api/presets', methods=['GET', 'POST'])
 @login_required
 def api_presets():
