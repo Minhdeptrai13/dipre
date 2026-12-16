@@ -1138,7 +1138,7 @@ def _format_discord_message(m: dict) -> dict:
 @account_bp.route('/api/discord/guild_channels/<guild_id>', methods=['GET'])
 @login_required
 def api_discord_guild_channels(guild_id):
-    """Lấy danh sách kênh Text/Announcement của một Server để xem & nhắn trong Discord Lite."""
+    """Lấy danh sách kênh của Server và quyền hiệu lực của tài khoản hiện tại."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
     token = _resolve_active_token(user_id, account_id)
@@ -1154,6 +1154,54 @@ def api_discord_guild_channels(guild_id):
         if res.status_code != 200:
             return jsonify({'success': False, 'message': f'Discord API trả về {res.status_code}'}), 400
         raw_chs = res.json() if isinstance(res.json(), list) else []
+        permission_state = {'known': False, 'user_id': '', 'role_ids': set(), 'role_permissions': {}}
+        try:
+            me_res = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me', headers=headers, timeout=6)
+            if me_res.status_code == 200:
+                user_id_discord = str((me_res.json() or {}).get('id') or '')
+                if user_id_discord:
+                    member_res = _DISCORD_HTTP.get(
+                        f'https://discord.com/api/v9/guilds/{guild_id}/members/{user_id_discord}',
+                        headers=headers, timeout=6,
+                    )
+                    roles_res = _DISCORD_HTTP.get(
+                        f'https://discord.com/api/v9/guilds/{guild_id}/roles',
+                        headers=headers, timeout=6,
+                    )
+                    if member_res.status_code == 200 and roles_res.status_code == 200:
+                        member = member_res.json() or {}
+                        role_ids = {str(role_id) for role_id in (member.get('roles') or [])}
+                        role_ids.add(str(guild_id))
+                        permission_state = {
+                            'known': True,
+                            'user_id': user_id_discord,
+                            'role_ids': role_ids,
+                            'role_permissions': {
+                                str(role.get('id')): int(role.get('permissions') or 0)
+                                for role in (roles_res.json() or [])
+                                if isinstance(role, dict) and role.get('id')
+                            },
+                        }
+        except (requests.RequestException, ValueError, TypeError):
+            pass
+        if not permission_state['known']:
+            try:
+                from apps.user_discord.core import runtime
+                bot = runtime.get_live(token) if runtime.is_live(token) else None
+                guild = bot.get_guild(int(guild_id)) if bot and bot.user else None
+                member = guild.get_member(bot.user.id) if guild else None
+                if guild and member:
+                    permission_state = {
+                        'known': True,
+                        'user_id': str(member.id),
+                        'role_ids': {str(role.id) for role in member.roles},
+                        'role_permissions': {
+                            str(role.id): int(role.permissions.value)
+                            for role in guild.roles
+                        },
+                    }
+            except (AttributeError, TypeError, ValueError):
+                pass
         gw_voice_map = {}
         try:
             from modules.account import gateway_presence
@@ -1168,24 +1216,56 @@ def api_discord_guild_channels(guild_id):
                     'id': str(c.get('id')),
                     'name': c.get('name', ''),
                     'position': int(c.get('position') or 0),
+                    'permission_overwrites': c.get('permission_overwrites') or [],
                 }
         chs = []
         for ch in raw_chs:
             ctype = ch.get('type')
-            if ctype in (0, 5, 2, 13):  # Text, Announcement, Voice, Stage
+            if ctype in (0, 5, 2, 13, 15, 16):  # Text, Announcement, Voice, Stage, Forum, Media
                 ch_id_str = str(ch.get('id'))
                 pid = str(ch.get('parent_id') or '')
                 cinfo = cats.get(pid)
                 is_v = ctype in (2, 13)
                 raw_ows = ch.get('permission_overwrites') or []
-                is_priv = False
-                for ow in raw_ows:
-                    if isinstance(ow, dict) and str(ow.get('id') or '') == str(guild_id):
-                        try:
-                            if (int(ow.get('deny') or 0) & 1024) != 0:
-                                is_priv = True
-                        except Exception:
-                            pass
+                if ch.get('permissions_synced') and cinfo:
+                    raw_ows = cinfo['permission_overwrites']
+                can_view = False
+                can_send = False
+                can_send_in_threads = False
+                can_create_threads = False
+                if permission_state['known']:
+                    base_permissions = 0
+                    for role_id in permission_state['role_ids']:
+                        base_permissions |= permission_state['role_permissions'].get(role_id, 0)
+                    if base_permissions & 8:
+                        effective_permissions = (1 << 53) - 1
+                    else:
+                        everyone_allow = everyone_deny = 0
+                        role_allow = role_deny = 0
+                        member_allow = member_deny = 0
+                        for overwrite in raw_ows:
+                            if not isinstance(overwrite, dict):
+                                continue
+                            overwrite_id = str(overwrite.get('id') or '')
+                            overwrite_type = int(overwrite.get('type') or 0)
+                            allow = int(overwrite.get('allow') or 0)
+                            deny = int(overwrite.get('deny') or 0)
+                            if overwrite_type == 0 and overwrite_id == str(guild_id):
+                                everyone_allow, everyone_deny = allow, deny
+                            elif overwrite_type == 0 and overwrite_id in permission_state['role_ids']:
+                                role_allow |= allow
+                                role_deny |= deny
+                            elif overwrite_type == 1 and overwrite_id == permission_state['user_id']:
+                                member_allow, member_deny = allow, deny
+                        effective_permissions = (base_permissions & ~everyone_deny) | everyone_allow
+                        effective_permissions = (effective_permissions & ~role_deny) | role_allow
+                        effective_permissions = (effective_permissions & ~member_deny) | member_allow
+                    can_view = bool(effective_permissions & 1024)
+                    can_send = can_view and bool(effective_permissions & (32768 if ctype in (15, 16) else 2048))
+                    can_send_in_threads = can_view and (
+                        bool(effective_permissions & (1 << 38)) or bool(effective_permissions & 2048)
+                    )
+                    can_create_threads = can_view and bool(effective_permissions & (1 << 35))
                 chs.append({
                     'id': ch_id_str,
                     'name': ch.get('name', 'channel'),
@@ -1193,7 +1273,13 @@ def api_discord_guild_channels(guild_id):
                     'type': ctype,
                     'is_voice': is_v,
                     'is_announcement': ctype == 5,
-                    'is_private': is_priv,
+                    'is_forum': ctype in (15, 16),
+                    'is_private': permission_state['known'] and not can_view,
+                    'permissions_known': permission_state['known'],
+                    'can_view': can_view,
+                    'can_send_messages': can_send,
+                    'can_send_messages_in_threads': can_send_in_threads,
+                    'can_create_threads': can_create_threads,
                     'nsfw': bool(ch.get('nsfw')),
                     'rate_limit_per_user': int(ch.get('rate_limit_per_user') or 0),
                     'permission_overwrites': raw_ows[:25] if isinstance(raw_ows, list) else [],
@@ -1215,6 +1301,57 @@ def api_discord_guild_channels(guild_id):
         return jsonify({'success': True, 'channels': chs})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/forum_posts/<channel_id>', methods=['GET'])
+@login_required
+def api_discord_forum_posts(channel_id):
+    """Lấy các bài đăng đang hoạt động trong một kênh Forum/Media."""
+    user_id = session['user_id']
+    guild_id = (request.args.get('guild_id') or '').strip()
+    token = _resolve_active_token(user_id, request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    if not guild_id:
+        return jsonify({'success': False, 'message': 'Thiếu guild_id'}), 400
+
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+    }
+    try:
+        active = _DISCORD_HTTP.get(
+            f'https://discord.com/api/v9/guilds/{guild_id}/threads/active',
+            headers=headers, timeout=8,
+        )
+        if active.status_code != 200:
+            return jsonify({'success': False, 'message': f'Discord API trả về {active.status_code} khi tải bài Forum'}), 400
+        posts = {
+            str(thread.get('id')): thread
+            for thread in (active.json() or {}).get('threads', [])
+            if isinstance(thread, dict) and str(thread.get('parent_id') or '') == str(channel_id)
+        }
+        archived = _DISCORD_HTTP.get(
+            f'https://discord.com/api/v9/channels/{channel_id}/threads/archived/public',
+            headers=headers, params={'limit': 50}, timeout=8,
+        )
+        if archived.status_code == 200:
+            for thread in (archived.json() or {}).get('threads', []):
+                if isinstance(thread, dict) and str(thread.get('parent_id') or '') == str(channel_id):
+                    posts.setdefault(str(thread.get('id')), thread)
+        formatted = [{
+            'id': str(post.get('id') or ''),
+            'name': post.get('name') or 'Bài đăng không có tiêu đề',
+            'owner_id': str(post.get('owner_id') or ''),
+            'message_count': int(post.get('message_count') or 0),
+            'member_count': int(post.get('member_count') or 0),
+            'last_message_id': str(post.get('last_message_id') or ''),
+            'archived': bool((post.get('thread_metadata') or {}).get('archived')),
+        } for post in posts.values()]
+        formatted.sort(key=lambda post: (post['archived'], post['id']), reverse=False)
+        return jsonify({'success': True, 'posts': formatted})
+    except (requests.RequestException, ValueError, TypeError) as e:
+        return jsonify({'success': False, 'message': str(e)}), 502
 
 
 @account_bp.route('/api/discord/channel_messages/<channel_id>', methods=['GET'])
@@ -2397,7 +2534,7 @@ def api_discord_stickers():
                         'guild_id': gid,
                         'name': g.get('name') or 'Server Stickers',
                         'guild_icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else '',
-                        'stickers': [_format_sticker(sticker, include_availability=True) for sticker in stickers[:24] if sticker.get('id')],
+                        'stickers': [_format_sticker(sticker, include_availability=True) for sticker in stickers if sticker.get('id')],
                     })
             except Exception:
                 continue
@@ -2479,31 +2616,36 @@ def api_discord_emojis():
     guild_id = str(request.args.get('guild_id') or '').strip()
     token = _resolve_active_token(user_id, account_id)
     if not token:
-        return jsonify({'success': False, 'emojis': []})
+        return jsonify({'success': False, 'emojis': [], 'message': 'Chưa liên kết token Discord'}), 400
+    if not guild_id:
+        return jsonify({'success': False, 'emojis': [], 'message': 'Thiếu guild_id'}), 400
     emojis = []
-    if guild_id:
-        headers = {
-            'Authorization': token,
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        }
-        try:
-            res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/emojis', headers=headers, timeout=6)
-            if res.status_code == 200 and isinstance(res.json(), list):
-                for em in res.json()[:80]:
-                    eid = str(em.get('id') or '')
-                    ename = em.get('name') or 'emoji'
-                    if not eid:
-                        continue
-                    anim = bool(em.get('animated'))
-                    emojis.append({
-                        'id': eid,
-                        'name': ename,
-                        'animated': anim,
-                        'url': f"https://cdn.discordapp.com/emojis/{eid}.{'gif' if anim else 'webp'}?size=48",
-                        'code': f"<{'a' if anim else ''}:{ename}:{eid}>"
-                    })
-        except Exception:
-            pass
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/emojis', headers=headers, timeout=6)
+        if res.status_code != 200:
+            return jsonify({'success': False, 'emojis': [], 'message': f'Discord API trả về {res.status_code} khi tải Emoji'}), 400
+        raw_emojis = res.json()
+        if not isinstance(raw_emojis, list):
+            return jsonify({'success': False, 'emojis': [], 'message': 'Discord trả về dữ liệu Emoji không hợp lệ'}), 502
+        for em in raw_emojis:
+            eid = str(em.get('id') or '')
+            ename = em.get('name') or 'emoji'
+            if not eid:
+                continue
+            anim = bool(em.get('animated'))
+            emojis.append({
+                'id': eid,
+                'name': ename,
+                'animated': anim,
+                'url': f"https://cdn.discordapp.com/emojis/{eid}.{'gif' if anim else 'webp'}?size=48",
+                'code': f"<{'a' if anim else ''}:{ename}:{eid}>"
+            })
+    except (requests.RequestException, ValueError) as e:
+        return jsonify({'success': False, 'emojis': [], 'message': str(e)}), 502
     return jsonify({'success': True, 'emojis': emojis})
 
 

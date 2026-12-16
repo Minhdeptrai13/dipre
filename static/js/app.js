@@ -1575,9 +1575,13 @@ async function loadAvailableQuests() {
   try {
     const r = await fetch('/api/quests');
     const d = await r.json();
+    if (!r.ok || !d.success) {
+      container.innerHTML = `<div class="quest-loading">${escapeHtml(d.message || 'Khong the tai danh sach nhiem vu Discord.')}</div>`;
+      return;
+    }
     container.innerHTML = '';
-    if (!d.quests?.length) {
-      container.innerHTML = '<div class="quest-loading">Khong tim thay nhiem vu nao hoac chua lien ket Discord Token.</div>';
+    if (!Array.isArray(d.quests) || !d.quests.length) {
+      container.innerHTML = '<div class="quest-loading">Tai khoan Discord hien khong co nhiem vu kha dung.</div>';
       return;
     }
     d.quests.forEach(q => {

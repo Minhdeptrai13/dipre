@@ -29,22 +29,28 @@ def api_quests():
             row = cursor.fetchone()
             token = (row['discord_token'] if row else '') or session.get('discord_token', '')
     
-    quests = []
-    if token:
-        try:
-            headers = make_discord_headers(token)
-            res = requests.get('https://discord.com/api/v9/quests/@me', headers=headers, timeout=10)
-            if res.status_code == 200:
-                raw = res.json()
-                raw_quests = []
-                if isinstance(raw, dict):
-                    raw_quests = raw.get('quests', [])
-                elif isinstance(raw, list):
-                    raw_quests = raw
-                for q in raw_quests:
-                    quests.append(parse_discord_quest_item(q))
-        except Exception as e:
-            log_event(f'Lỗi tải Quests Discord từ API: {e}', 'warn')
+    if not token or len(token) < 20:
+        return jsonify({'success': False, 'message': 'Vui lòng liên kết Discord Token để tải nhiệm vụ.'}), 400
+
+    try:
+        headers = make_discord_headers(token)
+        res = requests.get('https://discord.com/api/v9/quests/@me', headers=headers, timeout=10)
+        if res.status_code != 200:
+            try:
+                body = res.json() if res.content else {}
+            except ValueError:
+                body = {}
+            message = body.get('message') if isinstance(body, dict) else ''
+            return jsonify({
+                'success': False,
+                'message': message or f'Discord từ chối tải nhiệm vụ (HTTP {res.status_code}).',
+            }), res.status_code
+        raw = res.json()
+        raw_quests = raw.get('quests', []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+        quests = [parse_discord_quest_item(q) for q in raw_quests if isinstance(q, dict)]
+    except (requests.RequestException, ValueError) as e:
+        log_event(f'Lỗi tải Quests Discord từ API: {e}', 'warn')
+        return jsonify({'success': False, 'message': 'Không thể kết nối Discord để tải nhiệm vụ.'}), 502
 
     runner = get_user_quest_runner(user_id)
     return jsonify({
