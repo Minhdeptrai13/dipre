@@ -1254,10 +1254,76 @@
 
     @media (max-width: 639px) {
       .dipre-settings-window {
+        height: 100vh;
         height: 100dvh;
         border: 0;
+        padding-top: env(safe-area-inset-top);
         backdrop-filter: blur(calc(var(--glass-blur) + 8px)) saturate(150%);
         -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 8px)) saturate(150%);
+      }
+
+      #dipre-settings-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding: 8px 12px;
+        overflow: visible;
+      }
+
+      #dipre-settings-nav .dipre-settings-nav-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 50px;
+        height: auto;
+        padding: 6px 3px;
+        flex-direction: column;
+        flex-shrink: 1;
+        justify-content: center;
+        gap: 3px;
+        text-align: center;
+      }
+
+      #dipre-settings-nav .dipre-settings-nav-btn span {
+        max-width: 100%;
+        font-size: 10px;
+        line-height: 1.15;
+        white-space: normal;
+      }
+
+      #dipre-settings-content {
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child {
+        display: grid !important;
+        grid-template-columns: 48px minmax(0, 1fr) 40px;
+        align-items: center;
+        gap: 12px;
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child > img,
+      #dipre-tab-account > section:first-child > div:first-child > div:first-of-type {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child > a {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        font-size: 0;
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child > a i {
+        width: 17px;
+        height: 17px;
+      }
+    }
+
+    @media (max-width: 359px) {
+      #dipre-settings-nav .dipre-settings-nav-btn span {
+        font-size: 9px;
       }
     }
 
@@ -4875,7 +4941,7 @@ beyond the veil, control returns</textarea>
                   <div id="dipre-settings-username-heading" class="mt-1 text-[20px] font-bold truncate">{{ username }}</div>
                   <div id="dipre-settings-provider" class="mt-1 text-[12px] text-muted">Đang tải thông tin tài khoản…</div>
                 </div>
-                <a href="/logout" class="dipre-settings-secondary-btn h-9 px-3.5 rounded-xl inline-flex items-center justify-center gap-2 text-[12px]">
+                <a href="/logout" aria-label="Đăng xuất khỏi DIPRE" class="dipre-settings-secondary-btn h-9 px-3.5 rounded-xl inline-flex items-center justify-center gap-2 text-[12px]">
                   <i data-lucide="log-out" class="w-4 h-4"></i>Đăng xuất
                 </a>
               </div>
