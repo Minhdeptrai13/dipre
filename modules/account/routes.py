@@ -1,3 +1,4 @@
+import os
 import json
 import logging
 import uuid
@@ -299,6 +300,56 @@ def api_account_info():
         'profile_effect': u_dict.get('profile_effect') or (active_acc.get('profile_effect') if active_acc else ''),
         'masked_token': masked,
         'accounts': accounts
+    })
+
+
+@account_bp.route('/api/account/settings', methods=['GET'])
+@login_required
+def api_account_settings():
+    user_id = session['user_id']
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT username, created_at, auth_provider, avatar_url, google_avatar,
+                   google_id, google_email, google_email_verified, discord_id,
+                   discord_username, discord_avatar, discord_email, discord_token
+            FROM users WHERE id = ?
+        ''', (user_id,))
+        user = cursor.fetchone()
+        if not user:
+            return jsonify({'success': False, 'message': 'Không tìm thấy tài khoản DIPRE.'}), 404
+        cursor.execute('SELECT COUNT(*) AS count FROM discord_accounts WHERE user_id = ?', (user_id,))
+        token_accounts = cursor.fetchone()['count']
+
+    google_linked = bool(user['google_id']) or (
+        (user['auth_provider'] or '') == 'google' and bool(user['google_avatar'])
+    )
+    discord_linked = bool(user['discord_id'])
+    return jsonify({
+        'success': True,
+        'username': user['username'],
+        'created_at': user['created_at'],
+        'auth_provider': user['auth_provider'] or 'local',
+        'avatar_url': user['avatar_url'] or user['google_avatar'] or user['discord_avatar'] or '',
+        'has_local_password': (user['auth_provider'] or 'local') == 'local',
+        'connections': {
+            'google': {
+                'linked': google_linked,
+                'email': user['google_email'] or '',
+                'verified': bool(user['google_email_verified']),
+                'available': bool(os.environ.get('GOOGLE_CLIENT_ID') and os.environ.get('GOOGLE_CLIENT_SECRET'))
+            },
+            'discord': {
+                'linked': discord_linked,
+                'username': user['discord_username'] or '',
+                'email': user['discord_email'] or '',
+                'available': bool(os.environ.get('DISCORD_CLIENT_ID') and os.environ.get('DISCORD_CLIENT_SECRET'))
+            },
+            'discord_tokens': {
+                'linked': bool((user['discord_token'] or '') and len(user['discord_token']) > 20) or token_accounts > 0,
+                'count': token_accounts
+            }
+        }
     })
 
 @account_bp.route('/api/account/bind_token', methods=['POST'])

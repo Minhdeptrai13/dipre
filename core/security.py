@@ -75,7 +75,7 @@ def init_security(app: Flask):
             </body></html>
             """, 429
 
-        is_sensitive = request.path in ['/login', '/register'] or request.path.startswith('/api/captcha')
+        is_sensitive = request.path in ['/login', '/register', '/api/account/password'] or request.path.startswith('/api/captcha')
         limit = RATE_LIMIT_SENSITIVE if is_sensitive else RATE_LIMIT_GLOBAL
 
         with SECURITY_LOCK:

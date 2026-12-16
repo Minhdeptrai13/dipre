@@ -102,12 +102,20 @@ def init_db():
         
         cursor.execute("PRAGMA table_info(users)")
         cols = [r['name'] for r in cursor.fetchall()]
-        for col_name in ['discord_token', 'discord_id', 'discord_username', 'discord_avatar', 'config', 'auth_provider', 'avatar_url', 'google_avatar', 'profile_effect', 'avatar_decoration', 'banner', 'badges', 'custom_status', 'bio', 'bot_enabled', 'bot_prefix', 'bot_status', 'bot_last_started']:
+        for col_name in ['discord_token', 'discord_id', 'discord_username', 'discord_avatar', 'config', 'auth_provider', 'avatar_url', 'google_avatar', 'google_id', 'google_email', 'discord_email', 'profile_effect', 'avatar_decoration', 'banner', 'badges', 'custom_status', 'bio', 'bot_enabled', 'bot_prefix', 'bot_status', 'bot_last_started']:
             if col_name not in cols:
                 try:
                     cursor.execute(f"ALTER TABLE users ADD COLUMN {col_name} TEXT DEFAULT ''")
                 except Exception:
                     pass
+        if 'google_email_verified' not in cols:
+            cursor.execute("ALTER TABLE users ADD COLUMN google_email_verified INTEGER DEFAULT 0")
+
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id_unique
+            ON users(google_id)
+            WHERE google_id IS NOT NULL AND google_id != ''
+        """)
 
         cursor.execute("PRAGMA table_info(discord_accounts)")
         d_cols = [r['name'] for r in cursor.fetchall()]

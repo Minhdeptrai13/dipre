@@ -2,6 +2,9 @@ import os
 import uuid
 import sqlite3
 import json
+import secrets
+import time
+from urllib.parse import urlencode
 import requests
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -34,6 +37,148 @@ def get_google_redirect_uri():
     if uri.startswith('http://') and ('onrender.com' in uri or request.headers.get('X-Forwarded-Proto') == 'https'):
         uri = 'https://' + uri[7:]
     return uri
+
+
+def _consume_oauth_link_state(provider):
+    state_key = f'oauth_link_{provider}_state'
+    started_key = f'oauth_link_{provider}_started'
+    expected = session.pop(state_key, '')
+    started = session.pop(started_key, 0)
+    actual = request.args.get('state', '')
+    try:
+        not_expired = 0 <= time.time() - float(started) <= 600
+    except (TypeError, ValueError):
+        not_expired = False
+    return bool(expected and not_expired and secrets.compare_digest(expected, actual))
+
+
+def _settings_link_redirect(message, category='error'):
+    flash(message, category)
+    return redirect(url_for('index', settings='connections'))
+
+
+def _finish_google_link():
+    if not _consume_oauth_link_state('google'):
+        return _settings_link_redirect('Phiên liên kết Google không hợp lệ hoặc đã hết hạn. Hãy thử lại.')
+    if not session.get('user_id'):
+        return _settings_link_redirect('Phiên đăng nhập DIPRE đã hết hạn. Hãy đăng nhập lại.')
+    if request.args.get('error'):
+        return _settings_link_redirect('Bạn đã hủy hoặc Google từ chối yêu cầu liên kết.')
+
+    code = request.args.get('code')
+    if not code:
+        return _settings_link_redirect('Google không trả về mã xác thực. Hãy thử liên kết lại.')
+
+    try:
+        token_response = requests.post(
+            'https://oauth2.googleapis.com/token',
+            data={
+                'code': code,
+                'client_id': GOOGLE_CLIENT_ID,
+                'client_secret': GOOGLE_CLIENT_SECRET,
+                'redirect_uri': get_google_redirect_uri(),
+                'grant_type': 'authorization_code'
+            },
+            timeout=10
+        )
+        token_response.raise_for_status()
+        access_token = token_response.json().get('access_token')
+        if not access_token:
+            return _settings_link_redirect('Google không cấp quyền truy cập cần thiết.')
+
+        profile_response = requests.get(
+            'https://openidconnect.googleapis.com/v1/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=8
+        )
+        profile_response.raise_for_status()
+        profile = profile_response.json()
+        google_id = str(profile.get('sub') or '').strip()
+        email = str(profile.get('email') or '').strip()
+        email_verified = profile.get('email_verified') is True or profile.get('email_verified') == 'true'
+        if not google_id or not email or not email_verified:
+            return _settings_link_redirect('Google cần cung cấp một email đã xác minh để liên kết.')
+
+        user_id = session['user_id']
+        with get_db() as conn:
+            cursor = conn.cursor()
+            cursor.execute('SELECT id FROM users WHERE google_id = ? AND id != ?', (google_id, user_id))
+            if cursor.fetchone():
+                return _settings_link_redirect('Tài khoản Google này đã được liên kết với một tài khoản DIPRE khác.')
+            cursor.execute(
+                'UPDATE users SET google_id = ?, google_email = ?, google_email_verified = 1, google_avatar = ? WHERE id = ?',
+                (google_id, email, str(profile.get('picture') or '').strip(), user_id)
+            )
+            conn.commit()
+        return _settings_link_redirect('Đã liên kết tài khoản Google thành công.', 'success')
+    except requests.RequestException:
+        return _settings_link_redirect('Không thể xác minh tài khoản Google lúc này. Hãy thử lại sau.')
+
+
+def _finish_discord_link():
+    if not _consume_oauth_link_state('discord'):
+        return _settings_link_redirect('Phiên liên kết Discord không hợp lệ hoặc đã hết hạn. Hãy thử lại.')
+    if not session.get('user_id'):
+        return _settings_link_redirect('Phiên đăng nhập DIPRE đã hết hạn. Hãy đăng nhập lại.')
+    if request.args.get('error'):
+        return _settings_link_redirect('Bạn đã hủy hoặc Discord từ chối yêu cầu liên kết.')
+
+    code = request.args.get('code')
+    if not code:
+        return _settings_link_redirect('Discord không trả về mã xác thực. Hãy thử liên kết lại.')
+
+    try:
+        token_response = requests.post(
+            'https://discord.com/api/oauth2/token',
+            data={
+                'client_id': DISCORD_CLIENT_ID,
+                'client_secret': DISCORD_CLIENT_SECRET,
+                'grant_type': 'authorization_code',
+                'code': code,
+                'redirect_uri': get_discord_redirect_uri()
+            },
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+            timeout=10
+        )
+        token_response.raise_for_status()
+        access_token = token_response.json().get('access_token')
+        if not access_token:
+            return _settings_link_redirect('Discord không cấp quyền truy cập cần thiết.')
+
+        profile_response = requests.get(
+            'https://discord.com/api/users/@me',
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=8
+        )
+        profile_response.raise_for_status()
+        profile = profile_response.json()
+        discord_id = str(profile.get('id') or '').strip()
+        if not discord_id:
+            return _settings_link_redirect('Không thể xác minh danh tính Discord.')
+
+        avatar_hash = profile.get('avatar') or ''
+        extension = 'gif' if avatar_hash.startswith('a_') else 'png'
+        avatar_url = (
+            f'https://cdn.discordapp.com/avatars/{discord_id}/{avatar_hash}.{extension}?size=256'
+            if avatar_hash else 'https://cdn.discordapp.com/embed/avatars/0.png'
+        )
+        display_name = str(profile.get('global_name') or profile.get('username') or 'Discord User').strip()
+        email = str(profile.get('email') or '').strip() if profile.get('verified') is True else ''
+
+        user_id = session['user_id']
+        with get_db() as conn:
+            cursor = conn.cursor()
+            cursor.execute('SELECT id FROM users WHERE discord_id = ? AND id != ?', (discord_id, user_id))
+            if cursor.fetchone():
+                return _settings_link_redirect('Tài khoản Discord này đã được liên kết với một tài khoản DIPRE khác.')
+            cursor.execute(
+                'UPDATE users SET discord_id = ?, discord_username = ?, discord_avatar = ?, discord_email = ? WHERE id = ?',
+                (discord_id, display_name, avatar_url, email, user_id)
+            )
+            conn.commit()
+        return _settings_link_redirect('Đã liên kết tài khoản Discord thành công.', 'success')
+    except requests.RequestException:
+        return _settings_link_redirect('Không thể xác minh tài khoản Discord lúc này. Hãy thử lại sau.')
 
 def get_avatar_info(username: str, avatar_url: str = '', auth_provider: str = 'local') -> dict:
     """Tự động sinh cấu trúc Avatar: nếu có link ảnh thì dùng ảnh, nếu chưa có thì tạo Initials + Gradient kiểu Zalo"""
@@ -263,6 +408,39 @@ def api_user_profile_update():
         'avatar_url': new_avatar_url
     })
 
+
+@auth_bp.route('/api/account/password', methods=['POST'])
+@login_required
+def api_account_change_password():
+    data = request.get_json(silent=True) or {}
+    current_password = data.get('current_password', '')
+    new_password = data.get('new_password', '')
+    confirm_password = data.get('confirm_password', '')
+    if not all(isinstance(value, str) for value in (current_password, new_password, confirm_password)):
+        return jsonify({'success': False, 'message': 'Thông tin mật khẩu không hợp lệ.'}), 400
+    if len(new_password) < 10 or len(new_password) > 256:
+        return jsonify({'success': False, 'message': 'Mật khẩu mới cần có từ 10 đến 256 ký tự.'}), 400
+    if new_password != confirm_password:
+        return jsonify({'success': False, 'message': 'Mật khẩu xác nhận không khớp.'}), 400
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute('SELECT password_hash, auth_provider FROM users WHERE id = ?', (session['user_id'],))
+        user = cursor.fetchone()
+        if not user:
+            return jsonify({'success': False, 'message': 'Không tìm thấy tài khoản DIPRE.'}), 404
+        if (user['auth_provider'] or 'local') != 'local':
+            return jsonify({'success': False, 'message': 'Tài khoản đăng nhập OAuth chưa hỗ trợ mật khẩu DIPRE.'}), 409
+        if not check_password_hash(user['password_hash'], current_password):
+            return jsonify({'success': False, 'message': 'Mật khẩu hiện tại không chính xác.'}), 400
+        cursor.execute(
+            'UPDATE users SET password_hash = ? WHERE id = ?',
+            (generate_password_hash(new_password), session['user_id'])
+        )
+        conn.commit()
+    return jsonify({'success': True, 'message': 'Đã cập nhật mật khẩu DIPRE.'})
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -393,8 +571,27 @@ def auth_discord_redirect():
     )
     return redirect(discord_auth_url)
 
+@auth_bp.route('/auth/discord/link')
+@login_required
+def auth_discord_link():
+    if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET:
+        return _settings_link_redirect('Discord OAuth chưa được cấu hình trên máy chủ DIPRE.')
+    state = secrets.token_urlsafe(32)
+    session['oauth_link_discord_state'] = state
+    session['oauth_link_discord_started'] = time.time()
+    query = urlencode({
+        'client_id': DISCORD_CLIENT_ID,
+        'redirect_uri': get_discord_redirect_uri(),
+        'response_type': 'code',
+        'scope': 'identify email',
+        'state': state
+    })
+    return redirect(f'https://discord.com/api/oauth2/authorize?{query}')
+
 @auth_bp.route('/auth/discord/callback')
 def auth_discord_callback():
+    if session.get('oauth_link_discord_state') is not None:
+        return _finish_discord_link()
     code = request.args.get('code')
     if not code:
         flash('Xác thực Discord OAuth2 không thành công.', 'error')
@@ -469,17 +666,18 @@ def auth_discord_callback():
             cursor = conn.cursor()
             cursor.execute('SELECT * FROM users WHERE discord_id = ? OR username = ?', (d_id, d_username))
             user = cursor.fetchone()
+            discord_email = str(u_data.get('email') or '').strip() if u_data.get('verified') is True else ''
             if not user:
                 pwd_dummy = generate_password_hash(uuid.uuid4().hex)
-                cursor.execute('''INSERT INTO users (username, password_hash, discord_id, discord_username, discord_avatar, avatar_url, auth_provider, avatar_decoration, banner, profile_effect, badges, bio, custom_status) 
-                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                               (d_username, pwd_dummy, d_id, d_username, avatar_url, avatar_url, 'discord', avatar_decoration, banner_url, profile_effect, badges_json, bio, custom_status))
+                cursor.execute('''INSERT INTO users (username, password_hash, discord_id, discord_username, discord_avatar, avatar_url, auth_provider, avatar_decoration, banner, profile_effect, badges, bio, custom_status, discord_email)
+                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                               (d_username, pwd_dummy, d_id, d_username, avatar_url, avatar_url, 'discord', avatar_decoration, banner_url, profile_effect, badges_json, bio, custom_status, discord_email))
                 user_id = cursor.lastrowid
             else:
                 user_id = user['id']
-                cursor.execute('''UPDATE users SET discord_id = ?, discord_username = ?, discord_avatar = ?, avatar_url = ?, auth_provider = ?, avatar_decoration = ?, banner = ?, profile_effect = ?, badges = ?, bio = ?, custom_status = ? 
+                cursor.execute('''UPDATE users SET discord_id = ?, discord_username = ?, discord_avatar = ?, avatar_url = ?, auth_provider = ?, avatar_decoration = ?, banner = ?, profile_effect = ?, badges = ?, bio = ?, custom_status = ?, discord_email = ?
                                   WHERE id = ?''',
-                               (d_id, d_username, avatar_url, avatar_url, 'discord', avatar_decoration, banner_url, profile_effect, badges_json, bio, custom_status, user_id))
+                               (d_id, d_username, avatar_url, avatar_url, 'discord', avatar_decoration, banner_url, profile_effect, badges_json, bio, custom_status, discord_email, user_id))
             
             cursor.execute('DELETE FROM discord_accounts WHERE user_id = ? AND (discord_id = ? OR token = ?)', (user_id, d_id, access_token))
             conn.commit()
@@ -508,8 +706,28 @@ def auth_google_redirect():
     )
     return redirect(google_auth_url)
 
+@auth_bp.route('/auth/google/link')
+@login_required
+def auth_google_link():
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+        return _settings_link_redirect('Google OAuth chưa được cấu hình trên máy chủ DIPRE.')
+    state = secrets.token_urlsafe(32)
+    session['oauth_link_google_state'] = state
+    session['oauth_link_google_started'] = time.time()
+    query = urlencode({
+        'client_id': GOOGLE_CLIENT_ID,
+        'redirect_uri': get_google_redirect_uri(),
+        'response_type': 'code',
+        'scope': 'openid profile email',
+        'prompt': 'select_account',
+        'state': state
+    })
+    return redirect(f'https://accounts.google.com/o/oauth2/v2/auth?{query}')
+
 @auth_bp.route('/auth/google/callback')
 def auth_google_callback():
+    if session.get('oauth_link_google_state') is not None:
+        return _finish_google_link()
     code = request.args.get('code')
     if not code:
         flash('Xác thực Google OAuth2 không thành công.', 'error')
@@ -533,22 +751,28 @@ def auth_google_callback():
         u_res = requests.get('https://www.googleapis.com/oauth2/v2/userinfo', headers={'Authorization': f'Bearer {access_token}'}, timeout=8)
         u_data = u_res.json()
         email = u_data.get('email', '').strip()
+        google_id = str(u_data.get('id') or '').strip()
+        email_verified = int(u_data.get('verified_email') is True)
+        stored_email = email if email_verified else ''
         name = u_data.get('name') or (email.split('@')[0] if email else 'GoogleUser')
         picture = u_data.get('picture', '').strip()
 
         with get_db() as conn:
             cursor = conn.cursor()
-            cursor.execute('SELECT * FROM users WHERE username = ?', (name,))
+            if google_id:
+                cursor.execute('SELECT * FROM users WHERE google_id = ? OR username = ? ORDER BY CASE WHEN google_id = ? THEN 0 ELSE 1 END LIMIT 1', (google_id, name, google_id))
+            else:
+                cursor.execute('SELECT * FROM users WHERE username = ?', (name,))
             user = cursor.fetchone()
             if not user:
                 pwd_dummy = generate_password_hash(uuid.uuid4().hex)
-                cursor.execute('INSERT INTO users (username, password_hash, avatar_url, google_avatar, auth_provider) VALUES (?, ?, ?, ?, ?)',
-                               (name, pwd_dummy, picture, picture, 'google'))
+                cursor.execute('INSERT INTO users (username, password_hash, avatar_url, google_avatar, auth_provider, google_id, google_email, google_email_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                               (name, pwd_dummy, picture, picture, 'google', google_id, stored_email, email_verified))
                 user_id = cursor.lastrowid
             else:
                 user_id = user['id']
-                cursor.execute('UPDATE users SET avatar_url = ?, google_avatar = ?, auth_provider = ? WHERE id = ?',
-                               (picture, picture, 'google', user_id))
+                cursor.execute('UPDATE users SET avatar_url = ?, google_avatar = ?, auth_provider = ?, google_id = ?, google_email = ?, google_email_verified = ? WHERE id = ?',
+                               (picture, picture, 'google', google_id, stored_email, email_verified, user_id))
             conn.commit()
 
         session['user_id'] = user_id

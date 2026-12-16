@@ -159,3 +159,11 @@ DiscordRPG/
    python main.py
    ```
    Truy cập vào trình duyệt tại địa chỉ: `http://localhost:5000`
+
+## Cài đặt DIPRE
+
+Mở biểu tượng bánh răng trên thanh trên cùng để quản lý hồ sơ DIPRE, tài khoản Google/Discord liên kết, mật khẩu, giao diện Liquid Glass, thông báo, ảnh nền, quyền riêng tư và điều khoản. Tên và ảnh trong hồ sơ này không thay đổi hồ sơ Discord.
+
+Để bật liên kết OAuth thật, cấu hình `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID` và `DISCORD_CLIENT_SECRET` trong `.env`. Đăng ký callback `/auth/google/callback` với Google và `/auth/discord/callback` với Discord. Nếu ứng dụng chạy sau proxy hoặc tên miền tùy chỉnh, đặt thêm `GOOGLE_REDIRECT_URI` và `DISCORD_REDIRECT_URI` cho đúng URL công khai. Liên kết OAuth chỉ lưu danh tính/email đã xác minh cần thiết, không lưu access token OAuth. Discord Token Vault là tính năng riêng và token được lưu ở máy chủ để các tính năng Discord hoạt động.
+
+Ảnh nền và các tùy chỉnh Liquid Glass được lưu trong bộ nhớ cục bộ của trình duyệt. Ảnh nền có thể dùng URL HTTPS hoặc tải từ thiết bị; ảnh đại diện DIPRE có thể tải lên máy chủ hoặc dùng URL. Mục Thông báo cho phép cấp quyền trình duyệt, gửi thông báo thử và tắt âm thanh; thông báo DM/@mention cần luồng sự kiện tương ứng.
