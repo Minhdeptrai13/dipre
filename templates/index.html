@@ -2576,7 +2576,7 @@ beyond the veil, control returns</textarea>
                 <span class="text-[#80848E] text-[18px] font-normal">#</span>
                 <span>Chọn hội thoại hoặc kênh</span>
               </div>
-              <div class="flex items-center gap-3 shrink-0">
+              <div id="inbox-topbar-channel-actions" class="flex items-center gap-3 shrink-0">
                 <button id="inbox-call-voice-btn" onclick="joinDiscordLiteVoice(state.activeInboxId, document.getElementById('inbox-active-title')?.textContent?.trim() || 'DM Call')" title="Bắt đầu cuộc gọi thoại"
                   class="hidden dc-icon-btn w-6 h-6 flex items-center justify-center">
                   <i data-lucide="phone-call" class="w-5 h-5"></i>
@@ -6459,16 +6459,11 @@ beyond the veil, control returns</textarea>
       state.activeGuildId = guildId ? String(guildId) : null;
       state.guildMembers = [];
       state.activeSpecialView = null;
-      const specEl = document.getElementById('inbox-special-view');
-      const detEl = document.getElementById('inbox-detail');
-      const compEl = document.getElementById('inbox-composer-area');
+      setDiscordCenterViewMode('chat');
       const callBtn = document.getElementById('inbox-call-voice-btn');
       const vidBtn = document.getElementById('inbox-call-video-btn');
       if (callBtn) callBtn.classList.toggle('hidden', Boolean(state.activeGuildId));
       if (vidBtn) vidBtn.classList.toggle('hidden', Boolean(state.activeGuildId));
-      if (specEl) specEl.classList.add('hidden');
-      if (detEl) detEl.classList.remove('hidden');
-      if (compEl) compEl.classList.remove('hidden');
       renderInboxRail();
       const listTitle = document.getElementById('inbox-list-title');
       const filterGrp = document.getElementById('inbox-filter-group');
@@ -6550,7 +6545,7 @@ beyond the veil, control returns</textarea>
             class="w-full px-2.5 h-[36px] rounded-[6px] hover:bg-[#35373C] hover:text-[#DBDEE1] flex items-center gap-2.5 text-left font-medium transition-colors">
             <i data-lucide="calendar" class="w-[18px] h-[18px] text-[#949BA4] shrink-0"></i><span>Sự Kiện</span>
           </button>
-          <button type="button" onclick="openDiscordSpecialView('nitro')"
+          <button type="button" onclick="openDiscordSpecialView('boost')"
             class="w-full px-2.5 h-[36px] rounded-[6px] hover:bg-[#35373C] hover:text-[#DBDEE1] flex items-center gap-2.5 text-left font-medium transition-colors">
             <i data-lucide="gem" class="w-[18px] h-[18px] text-[#949BA4] shrink-0"></i><span>Nâng Cấp Máy Chủ</span>
           </button>
@@ -8133,20 +8128,31 @@ beyond the veil, control returns</textarea>
     let voiceRecorder = null;
     let voiceRecChunks = [];
 
+    function setDiscordCenterViewMode(mode = 'chat') {
+      const stage = document.getElementById('inbox-voice-stage');
+      const detail = document.getElementById('inbox-detail');
+      const spec = document.getElementById('inbox-special-view');
+      const comp = document.getElementById('inbox-composer-area');
+      const topbar = document.getElementById('inbox-chat-topbar');
+      const topActions = document.getElementById('inbox-topbar-channel-actions');
+      const membersPanel = document.getElementById('inbox-members-panel');
+
+      if (stage) stage.classList.toggle('hidden', mode !== 'voice');
+      if (spec) spec.classList.toggle('hidden', mode !== 'special');
+      if (detail) detail.classList.toggle('hidden', mode !== 'chat');
+      if (comp) comp.classList.toggle('hidden', mode !== 'chat');
+      if (topbar) topbar.classList.toggle('hidden', mode === 'voice');
+      if (topActions) topActions.classList.toggle('hidden', mode !== 'chat');
+      if (membersPanel) membersPanel.classList.toggle('lg:flex', mode === 'chat');
+    }
+
     function toggleVoiceStageView(show = null) {
       const stage = document.getElementById('inbox-voice-stage');
       const detail = document.getElementById('inbox-detail');
-      const comp = document.getElementById('inbox-composer-area');
-      const topbar = document.getElementById('inbox-chat-topbar');
-      const membersPanel = document.getElementById('inbox-members-panel');
       const backBtn = document.getElementById('voice-stage-back-btn');
       if (!stage || !detail) return;
       const shouldShow = show === null ? stage.classList.contains('hidden') : Boolean(show);
-      stage.classList.toggle('hidden', !shouldShow);
-      detail.classList.toggle('hidden', shouldShow);
-      if (comp) comp.classList.toggle('hidden', shouldShow);
-      if (topbar) topbar.classList.toggle('hidden', shouldShow);
-      if (membersPanel) membersPanel.classList.toggle('lg:flex', !shouldShow);
+      setDiscordCenterViewMode(shouldShow ? 'voice' : (state.activeSpecialView ? 'special' : 'chat'));
       if (backBtn) {
         backBtn.classList.toggle('hidden', !state.activeVoiceChannelId);
         backBtn.textContent = shouldShow ? 'Mở Chat' : 'Xem Phòng Thoại';
@@ -9133,20 +9139,55 @@ beyond the veil, control returns</textarea>
     }
 
     async function openDiscordSpecialView(viewName) {
-      state.activeGuildId = null;
+      if (viewName !== 'boost') {
+        state.activeGuildId = null;
+        renderInboxRail();
+        renderInbox();
+      }
       state.activeSpecialView = viewName;
-      toggleVoiceStageView(false);
+      setDiscordCenterViewMode('special');
       const specEl = document.getElementById('inbox-special-view');
-      const detailEl = document.getElementById('inbox-detail');
-      const compEl = document.getElementById('inbox-composer-area');
       const titleEl = document.getElementById('inbox-active-title');
-      if (!specEl || !detailEl) return;
-      specEl.classList.remove('hidden');
-      detailEl.classList.add('hidden');
-      if (compEl) compEl.classList.add('hidden');
+      if (!specEl) return;
       document.querySelectorAll('.dm-nav-btn').forEach(b => b.classList.toggle('bg-white/10', b.id === `dm-nav-${viewName}`));
       const mainAcc = getMainAccount();
       const accParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+
+      if (viewName === 'boost') {
+        const gObj = (state.guilds || []).find(g => String(g.id) === String(state.activeGuildId));
+        const gName = gObj ? gObj.name : 'Máy Chủ';
+        if (titleEl) titleEl.innerHTML = `<i data-lucide="gem" class="w-4 h-4 text-[#F47FFF]"></i><span>Nâng Cấp Máy Chủ</span>`;
+        specEl.innerHTML = `
+          <div class="max-w-4xl mx-auto space-y-6 py-2">
+            <div class="rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-[#5865F2]/30 via-[#9C4DF4]/25 to-[#1E1F22] border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F47FFF]/20 text-[#F47FFF] text-[11px] font-semibold uppercase">Server Boost</div>
+                <h2 class="text-[22px] font-bold text-white">${escapeHtmlAi(gName)}</h2>
+                <p class="text-[13px] text-[#B5BAC1] max-w-xl">Mở khoá chất lượng âm thanh 384kbps, biểu cảm tuỳ chỉnh, banner máy chủ động và tải lên tệp lớn hơn cho toàn bộ thành viên.</p>
+              </div>
+              <button type="button" onclick="openDiscordProfileEditorModal()" class="px-5 h-10 rounded-[8px] bg-[#F47FFF] hover:bg-[#D966E8] text-[#111214] text-[13px] font-bold shrink-0">Nâng Cấp Máy Chủ Này</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-[13px]">
+              <div class="rounded-xl p-4 bg-[#2B2D31] border border-white/[0.06] space-y-2">
+                <div class="text-[11px] font-bold uppercase text-[#949BA4]">Cấp độ 1 • 2 Boost</div>
+                <div class="text-[15px] font-bold text-white">50 Ô Emoji &amp; Âm thanh 128kbps</div>
+                <p class="text-[12px] text-[#949BA4]">Biểu tượng máy chủ động, nền lời mời tuỳ chỉnh và truyền phát video 720p 60fps.</p>
+              </div>
+              <div class="rounded-xl p-4 bg-[#2B2D31] border border-white/[0.06] space-y-2">
+                <div class="text-[11px] font-bold uppercase text-[#5865F2]">Cấp độ 2 • 7 Boost</div>
+                <div class="text-[15px] font-bold text-white">150 Ô Emoji &amp; Upload 50MB</div>
+                <p class="text-[12px] text-[#949BA4]">Banner máy chủ HD, âm thanh 256kbps và stream Full HD 1080p 60fps.</p>
+              </div>
+              <div class="rounded-xl p-4 bg-[#2B2D31] border border-white/[0.06] space-y-2">
+                <div class="text-[11px] font-bold uppercase text-[#F47FFF]">Cấp độ 3 • 14 Boost</div>
+                <div class="text-[15px] font-bold text-white">250 Ô Emoji &amp; Vanity URL</div>
+                <p class="text-[12px] text-[#949BA4]">Link mời riêng, banner động GIF, âm thanh 384kbps và giới hạn tải lên 100MB.</p>
+              </div>
+            </div>
+          </div>`;
+        refreshIcons();
+        return;
+      }
 
       if (viewName === 'friends') {
         if (titleEl) titleEl.innerHTML = `<i data-lucide="users" class="w-4 h-4 text-teal"></i><span>Bạn bè</span>`;
@@ -9182,12 +9223,35 @@ beyond the veil, control returns</textarea>
             </div>`;
         } catch (e) { specEl.innerHTML = `<div class="text-rose text-[12px]">Không tải được danh sách Bạn bè.</div>`; }
       } else if (viewName === 'nitro') {
-        if (titleEl) titleEl.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-[#F47FFF]"></i><span>Discord Nitro</span>`;
+        if (titleEl) titleEl.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-[#F47FFF]"></i><span>Nitro</span>`;
         specEl.innerHTML = `
-          <div class="rounded-2xl p-6 bg-gradient-to-br from-[#5865F2]/35 via-[#B952FF]/20 to-[#111214] border border-white/15 space-y-3">
-            <div class="text-[18px] font-bold text-white">✨ DIPRE Nitro &amp; Tuỳ Biến Hồ Sơ</div>
-            <p class="text-[12.5px] text-zinc-300 leading-relaxed">Xem trước và gắn trực tiếp Avatar Decoration, Profile Effect động (353+ hiệu ứng), Nameplate Video WebM ngay trong DIPRE Studio.</p>
-            <button type="button" onclick="openDiscordProfileModal('profile')" class="px-4 h-9 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12px] font-semibold">Mở Tùy Chỉnh Hồ Sơ</button>
+          <div class="max-w-4xl mx-auto space-y-6 py-2">
+            <div class="rounded-2xl p-7 bg-gradient-to-br from-[#5865F2] via-[#854DF8] to-[#D946EF] text-white shadow-xl space-y-3">
+              <div class="text-[24px] font-extrabold tracking-tight">Mở Khoá Toàn Bộ Đặc Quyền Cùng Nitro</div>
+              <p class="text-[13.5px] text-white/90 max-w-2xl leading-relaxed">Biểu cảm tuỳ chỉnh ở mọi nơi, tải lên tệp lớn hơn, stream video HD 4K, ảnh đại diện GIF, hiệu ứng hồ sơ và 2 lần Nâng Cấp Máy Chủ.</p>
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button type="button" onclick="openDiscordProfileEditorModal()" class="px-4 h-9 rounded-[8px] bg-white text-[#1E1F22] hover:bg-zinc-100 text-[13px] font-bold">Mở Trình Sửa Hồ Sơ</button>
+                <button type="button" onclick="openDiscordSpecialView('shop')" class="px-4 h-9 rounded-[8px] bg-black/25 hover:bg-black/40 text-white text-[13px] font-semibold">Xem Cửa Hàng Hiệu Ứng</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
+              <div class="rounded-2xl p-5 bg-gradient-to-b from-[#2B59FF]/30 to-[#232428] border border-white/10 space-y-3">
+                <div class="text-[18px] font-bold text-white">Nitro Basic</div>
+                <ul class="space-y-1.5 text-[#DBDEE1] text-[12.5px]">
+                  <li>• Biểu cảm tuỳ chỉnh ở bất kỳ đâu</li>
+                  <li>• Tải lên tối đa 50MB</li>
+                  <li>• Huy hiệu Nitro trên hồ sơ</li>
+                </ul>
+              </div>
+              <div class="rounded-2xl p-5 bg-gradient-to-b from-[#B952FF]/35 to-[#232428] border border-[#F47FFF]/35 space-y-3">
+                <div class="text-[18px] font-bold text-white">Nitro</div>
+                <ul class="space-y-1.5 text-[#DBDEE1] text-[12.5px]">
+                  <li>• Mọi quyền lợi của Basic + Stream 4K 60fps</li>
+                  <li>• Tải lên 500MB, Hồ sơ tuỳ biến &amp; Chủ đề Nitro</li>
+                  <li>• 2 Server Boost + giảm giá Cửa Hàng</li>
+                </ul>
+              </div>
+            </div>
           </div>`;
       } else if (viewName === 'shop') {
         if (titleEl) titleEl.innerHTML = `<i data-lucide="store" class="w-4 h-4 text-teal"></i><span>Cửa hàng Hiệu Ứng Hồ Sơ</span>`;
@@ -9199,7 +9263,7 @@ beyond the veil, control returns</textarea>
           specEl.innerHTML = `
             <div class="flex items-center justify-between pb-2 border-b border-white/10">
               <div class="text-[14px] font-bold text-white">Cửa Hàng Hiệu Ứng Hồ Sơ (${effs.length})</div>
-              <button type="button" onclick="openDiscordProfileModal('profile')" class="px-3 h-7 rounded-lg bg-white/10 text-[11px] text-white">Gắn vào Acc</button>
+              <button type="button" onclick="openDiscordProfileEditorModal()" class="px-3 h-7 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-[11.5px] font-semibold text-white">Mở Trình Sửa Hồ Sơ</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
               ${effs.slice(0, 36).map(ef => `
@@ -10140,12 +10204,7 @@ beyond the veil, control returns</textarea>
       const strId = String(id);
       state.activeInboxId = strId;
       state.activeSpecialView = null;
-      const specEl = document.getElementById('inbox-special-view');
-      const detailEl2 = document.getElementById('inbox-detail');
-      const compEl2 = document.getElementById('inbox-composer-area');
-      if (specEl) specEl.classList.add('hidden');
-      if (detailEl2) detailEl2.classList.remove('hidden');
-      if (compEl2) compEl2.classList.remove('hidden');
+      setDiscordCenterViewMode('chat');
       document.querySelectorAll('.dm-nav-btn').forEach(b => b.classList.remove('bg-white/10'));
       toggleVoiceStageView(false);
       const item = state.inbox.find((m) => String(m.id) === strId);
