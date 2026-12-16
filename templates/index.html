@@ -1085,12 +1085,16 @@
 
     /* iOS 26 Liquid Glass Floating Pills (Clean Subtle Edge, Zero White Rim Glare) */
     .liquid-glass-nav {
-      background: rgba(78, 81, 90, 0.48);
+      background: rgba(138, 142, 150, 0.42);
       backdrop-filter: blur(var(--glass-blur)) saturate(190%);
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-      border: 1px solid rgba(220, 225, 235, 0.16);
+      border: 1px solid rgba(220, 225, 235, 0.2);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
       border-radius: 9999px;
+    }
+
+    #top-nav .ws-tab {
+      pointer-events: auto;
     }
 
     html[data-theme="light"] .liquid-glass-nav {
@@ -1107,8 +1111,8 @@
       border-radius: 9999px;
       pointer-events: none;
       z-index: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 236, 244, 0.9) 100%);
-      box-shadow: 0 2px 12px rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(160, 165, 174, 0.78) 0%, rgba(119, 124, 134, 0.72) 100%);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
       transition: transform 320ms cubic-bezier(0.22, 1.12, 0.36, 1), width 320ms cubic-bezier(0.22, 1.12, 0.36, 1), opacity 180ms ease;
     }
 
@@ -1123,9 +1127,9 @@
     }
 
     .ws-tab-active-glass {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 236, 244, 0.9) 100%);
+      background: linear-gradient(180deg, rgba(160, 165, 174, 0.78) 0%, rgba(119, 124, 134, 0.72) 100%);
       color: #09090B;
-      box-shadow: 0 2px 12px rgba(255, 255, 255, 0.22);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
     }
 
     /* Discord Spoiler & Mention */
@@ -8682,27 +8686,32 @@ beyond the veil, control returns</textarea>
         ? (state.guildChannels || []).find(c => String(c.id) === String(state.activeForumParentId))
         : null;
       let permitted = true;
+      let permissionUnknown = false;
       let reason = '';
       if (state.activeGuildId && channel) {
         if (channel.is_forum) {
           permitted = false;
           reason = 'Chọn một bài đăng trong Forum để trả lời.';
+        } else if (!channel.permissions_known) {
+          permissionUnknown = true;
+          reason = 'Chưa xác minh quyền gửi; Discord có thể từ chối tin nhắn.';
         } else {
-          permitted = Boolean(channel.permissions_known && channel.can_send_messages);
-          reason = channel.permissions_known
-            ? 'Bạn không có quyền gửi tin trong kênh này.'
-            : 'Không xác định được quyền gửi tin của tài khoản.';
+          permitted = Boolean(channel.can_send_messages);
+          reason = 'Bạn không có quyền gửi tin trong kênh này.';
         }
       } else if (state.activeGuildId && parent) {
-        permitted = Boolean(parent.permissions_known && parent.can_send_messages_in_threads);
-        reason = parent.permissions_known
-          ? 'Bạn không có quyền gửi tin trong bài đăng này.'
-          : 'Không xác định được quyền gửi tin của tài khoản.';
+        if (!parent.permissions_known) {
+          permissionUnknown = true;
+          reason = 'Chưa xác minh quyền trả lời; Discord có thể từ chối tin nhắn.';
+        } else {
+          permitted = Boolean(parent.can_send_messages_in_threads);
+          reason = 'Bạn không có quyền gửi tin trong bài đăng này.';
+        }
       } else if (state.activeGuildId) {
-        permitted = false;
-        reason = 'Không xác định được quyền gửi tin của tài khoản.';
+        permissionUnknown = true;
+        reason = 'Chưa xác minh quyền gửi; Discord có thể từ chối tin nhắn.';
       }
-      composer.title = permitted ? '' : reason;
+      composer.title = !permitted || permissionUnknown ? reason : '';
       composer.classList.toggle('opacity-50', !permitted);
       composer.querySelectorAll('input, button').forEach(el => {
         if (!el.hasAttribute('data-permission-original-disabled')) {
@@ -8711,12 +8720,15 @@ beyond the veil, control returns</textarea>
         }
         el.disabled = !permitted || el.dataset.permissionOriginalDisabled === '1';
         if (!permitted) el.title = reason;
+        else if (permissionUnknown) el.title = reason;
         else if (el.dataset.permissionOriginalTitle) el.title = el.dataset.permissionOriginalTitle;
         else el.removeAttribute('title');
       });
       if (input) {
         input.placeholder = permitted
-          ? (state.activeGuildId ? `Nhắn #${state.activeGuildChannelName || 'kênh này'}` : 'Nhắn tin...')
+          ? (permissionUnknown
+            ? `Chưa rõ quyền · Nhắn #${state.activeGuildChannelName || 'kênh này'}`
+            : (state.activeGuildId ? `Nhắn #${state.activeGuildChannelName || 'kênh này'}` : 'Nhắn tin...'))
           : reason;
       }
     }
