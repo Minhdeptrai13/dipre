@@ -828,14 +828,22 @@
     }
     html[data-theme="light"] #dc-profile-modal > div,
     html[data-theme="light"] #dc-profile-modal > div > div,
-    html[data-theme="light"] #dc-events-modal > div {
+    html[data-theme="light"] #dc-events-modal > div,
+    html[data-theme="light"] #dc-guild-settings-modal > div,
+    html[data-theme="light"] #dc-channel-settings-modal > div,
+    html[data-theme="light"] #dc-create-channel-modal > div,
+    html[data-theme="light"] #dc-server-context-menu,
+    html[data-theme="light"] #dc-server-settings-submenu {
       background: #FFFFFF !important;
       color: #313338 !important;
       border-color: #E3E5E8 !important;
     }
-    html[data-theme="light"] #dc-profile-modal aside {
+    html[data-theme="light"] #dc-profile-modal aside,
+    html[data-theme="light"] #dc-guild-settings-modal aside,
+    html[data-theme="light"] .dc-poll-card {
       background: #F2F3F5 !important;
       border-color: #E3E5E8 !important;
+      color: #313338 !important;
     }
     html[data-theme="light"] #dc-profile-modal .dc-setting-card {
       background: #F2F3F5 !important;
@@ -844,18 +852,31 @@
     html[data-theme="light"] #dc-profile-modal .bg-\[\#1E1F22\],
     html[data-theme="light"] #dc-profile-modal select,
     html[data-theme="light"] #dc-profile-modal input[type="text"],
-    html[data-theme="light"] #dc-events-modal .bg-\[\#1E1F22\] {
+    html[data-theme="light"] #dc-events-modal .bg-\[\#1E1F22\],
+    html[data-theme="light"] #dc-guild-settings-modal input,
+    html[data-theme="light"] #dc-guild-settings-modal textarea,
+    html[data-theme="light"] #dc-guild-settings-modal select,
+    html[data-theme="light"] #dc-channel-settings-modal input,
+    html[data-theme="light"] #dc-channel-settings-modal textarea,
+    html[data-theme="light"] #dc-create-channel-modal input {
       background: #FFFFFF !important;
       border-color: #D4D7DC !important;
       color: #060607 !important;
     }
-    html[data-theme="light"] #dc-events-modal .bg-\[\#2B2D31\] {
-      background: #F2F3F5 !important;
+    html[data-theme="light"] #dc-events-modal .bg-\[\#2B2D31\],
+    html[data-theme="light"] #dc-guild-settings-modal .bg-\[\#2B2D31\],
+    html[data-theme="light"] .dc-poll-opt {
+      background: #FFFFFF !important;
       border-color: #E3E5E8 !important;
-      color: #313338 !important;
+      color: #060607 !important;
     }
     html[data-theme="light"] #dc-profile-modal .text-white,
-    html[data-theme="light"] #dc-events-modal .text-white {
+    html[data-theme="light"] #dc-events-modal .text-white,
+    html[data-theme="light"] #dc-guild-settings-modal .text-white,
+    html[data-theme="light"] #dc-channel-settings-modal .text-white,
+    html[data-theme="light"] #dc-create-channel-modal .text-white,
+    html[data-theme="light"] #dc-server-context-menu .text-white,
+    html[data-theme="light"] .dc-poll-card .text-white {
       color: #060607 !important;
     }
     html[data-theme="light"] #dc-profile-modal .bg-\[\#404249\] {
@@ -2679,12 +2700,12 @@ beyond the veil, control returns</textarea>
                       class="w-full bg-transparent text-[12.5px] font-medium text-[#DBDEE1] placeholder-[#949BA4] focus:outline-none" />
                   </div>
                   <div id="inbox-server-header" class="hidden w-full px-1.5 flex items-center justify-between gap-2">
-                    <button type="button" onclick="syncRealInbox()" title="Nhấn để làm mới kênh Server"
-                      class="flex items-center gap-1 min-w-0 text-left hover:text-white transition-colors">
+                    <button type="button" onclick="openServerContextMenu(state.activeGuildId, event, 'header')" title="Tùy chọn &amp; Cài đặt Máy Chủ"
+                      class="flex-1 flex items-center justify-between gap-1 min-w-0 text-left hover:text-white transition-colors py-1 rounded-[4px]">
                       <span id="inbox-list-title" class="text-[16px] font-semibold text-white truncate">Server</span>
                       <i data-lucide="chevron-down" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
                     </button>
-                    <button type="button" onclick="showToast('Mời bạn bè vào máy chủ qua link Discord')" title="Mời Mọi Người"
+                    <button type="button" onclick="openVoiceInviteModal()" title="Mời Mọi Người"
                       class="w-7 h-7 rounded-[4px] hover:bg-white/10 flex items-center justify-center text-[#B5BAC1] hover:text-white shrink-0 transition-colors">
                       <i data-lucide="user-plus" class="w-[18px] h-[18px]"></i>
                     </button>
@@ -2705,7 +2726,7 @@ beyond the veil, control returns</textarea>
                     class="dm-nav-btn w-full h-[42px] px-2.5 rounded-[4px] hover:bg-[#35373C] text-[#949BA4] hover:text-[#DBDEE1] flex items-center gap-3 text-[15px] font-medium transition-colors text-left">
                     <i data-lucide="store" class="w-5 h-5 shrink-0"></i><span>Cửa hàng</span>
                   </button>
-                  <button id="dm-nav-quests" type="button" onclick="setWorkspace('automation'); setAutomationTab('quest');"
+                  <button id="dm-nav-quests" type="button" onclick="openDiscordSpecialView('quests')"
                     class="dm-nav-btn w-full h-[42px] px-2.5 rounded-[4px] hover:bg-[#35373C] text-[#949BA4] hover:text-[#DBDEE1] flex items-center gap-3 text-[15px] font-medium transition-colors text-left">
                     <i data-lucide="award" class="w-5 h-5 shrink-0"></i><span>Nhiệm Vụ</span>
                   </button>
@@ -4434,6 +4455,7 @@ beyond the veil, control returns</textarea>
           </div>
           <input id="dc-prof-effect-search" type="text" autocomplete="off" oninput="filterDiscordEffectOptions(this.value)" placeholder="Tìm hiệu ứng (sakura, galaxy...)"
             class="w-full h-8 px-2.5 rounded-[6px] bg-[#1E1F22] border border-white/10 text-[11.5px] text-white placeholder-[#949BA4] focus:outline-none" />
+          <div id="dc-prof-effect-grid" class="grid grid-cols-3 gap-1.5 max-h-[155px] overflow-y-auto dc-scrollbar p-1 rounded-[8px] bg-[#1E1F22] border border-white/[0.06]"></div>
           <select id="dc-prof-effect-select" onchange="updateDcProfileLivePreview()" class="w-full h-8 px-2 rounded-[6px] bg-[#1E1F22] border border-white/10 text-[11.5px] text-white focus:outline-none">
             <option value="">Không dùng hiệu ứng hồ sơ</option>
           </select>
@@ -4651,6 +4673,131 @@ beyond the veil, control returns</textarea>
 
       <div id="dc-events-body" class="flex-1 min-h-[280px] overflow-y-auto dc-scrollbar p-6 flex flex-col">
         <!-- Populated by openGuildEventsModal() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E-1. DISCORD SERVER CONTEXT MENU + SUBMENU (1:1 ẢNH 8 & 11) ==================== -->
+  <div id="dc-server-context-menu" onclick="event.stopPropagation()"
+    class="hidden fixed z-[88] w-[240px] rounded-[8px] bg-[#111214] border border-white/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.75)] p-1.5 text-[13.5px] text-[#DBDEE1] select-none">
+    <div id="dc-server-menu-items" class="space-y-0.5"></div>
+    <div id="dc-server-settings-submenu" onmouseenter="window._keepServerSubmenu=true" onmouseleave="window._keepServerSubmenu=false"
+      class="hidden fixed z-[89] w-[225px] max-h-[70vh] overflow-y-auto dc-scrollbar rounded-[8px] bg-[#111214] border border-white/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.75)] p-1.5 space-y-0.5 text-[13.5px] text-[#DBDEE1]"></div>
+  </div>
+
+  <!-- ==================== 5E-2. FULL 1:1 DISCORD SERVER SETTINGS MODAL (ẢNH 9 & 10) ==================== -->
+  <div id="dc-guild-settings-modal" onclick="if(event.target===this) closeGuildSettingsModal()"
+    class="fixed inset-0 z-[72] hidden flex items-center justify-center bg-[#313338] text-[#DBDEE1]">
+    <div class="w-full h-full max-w-[1260px] mx-auto flex overflow-hidden">
+      <!-- Left Categorized Sidebar (#2B2D31) -->
+      <aside class="w-[230px] sm:w-[250px] shrink-0 bg-[#2B2D31] border-r border-white/[0.06] py-6 px-3 flex flex-col gap-1 overflow-y-auto dc-scrollbar text-[13.5px]">
+        <div id="gs-sidebar-title" class="px-2.5 pb-1.5 text-[12px] font-bold uppercase tracking-wider text-[#949BA4] truncate">MÁY CHỦ</div>
+        <button type="button" data-gtab="profile" onclick="setGuildSettingsTab('profile')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 bg-[#404249] text-white font-medium"><i data-lucide="user-square-2" class="w-4 h-4 shrink-0"></i><span>Hồ Sơ Máy Chủ</span></button>
+        <button type="button" data-gtab="engagement" onclick="setGuildSettingsTab('engagement')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="activity" class="w-4 h-4 shrink-0"></i><span>Tương Tác</span></button>
+        <button type="button" data-gtab="boosts" onclick="setGuildSettingsTab('boosts')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="gem" class="w-4 h-4 shrink-0"></i><span>Đặc Quyền Nâng Cấp</span></button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <div class="px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wider text-[#949BA4]">Biểu Cảm</div>
+        <button type="button" data-gtab="emojis" onclick="setGuildSettingsTab('emojis')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="smile" class="w-4 h-4 shrink-0"></i><span>Emoji</span></button>
+        <button type="button" data-gtab="stickers" onclick="setGuildSettingsTab('stickers')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="sticker" class="w-4 h-4 shrink-0"></i><span>Sticker</span></button>
+        <button type="button" data-gtab="soundboard" onclick="setGuildSettingsTab('soundboard')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="volume-2" class="w-4 h-4 shrink-0"></i><span>Biểu Cảm Tiếng</span></button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <div class="px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wider text-[#949BA4]">Mọi người</div>
+        <button type="button" data-gtab="members" onclick="setGuildSettingsTab('members')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Thành viên</span></button>
+        <button type="button" data-gtab="roles" onclick="setGuildSettingsTab('roles')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="shield" class="w-4 h-4 shrink-0"></i><span>Vai trò</span></button>
+        <button type="button" data-gtab="invites" onclick="setGuildSettingsTab('invites')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i><span>Lời mời</span></button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <div class="px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wider text-[#949BA4]">Điều chỉnh</div>
+        <button type="button" data-gtab="safety" onclick="setGuildSettingsTab('safety')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i><span>Thiết lập An toàn</span></button>
+        <button type="button" data-gtab="audit" onclick="setGuildSettingsTab('audit')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span>Nhật Ký Chỉnh Sửa</span></button>
+        <button type="button" data-gtab="bans" onclick="setGuildSettingsTab('bans')" class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i data-lucide="ban" class="w-4 h-4 shrink-0"></i><span>Chặn</span></button>
+      </aside>
+
+      <!-- Center Content + Live Preview Card + ESC Close -->
+      <div class="flex-1 min-w-0 bg-[#313338] flex flex-col overflow-hidden relative">
+        <button type="button" onclick="closeGuildSettingsModal()" title="Đóng Cài Đặt Máy Chủ (ESC)"
+          class="absolute top-5 right-6 z-20 flex flex-col items-center gap-1 text-[#B5BAC1] hover:text-white group">
+          <span class="w-9 h-9 rounded-full border-2 border-[#B5BAC1] group-hover:border-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></span>
+          <span class="text-[11px] font-semibold">ESC</span>
+        </button>
+
+        <div id="gs-admin-banner" class="hidden mx-8 mt-5 p-3 rounded-lg bg-[#DA373C]/15 border border-[#DA373C]/40 text-[12.5px] text-[#FCA5A5] shrink-0">
+          Bạn không có quyền Quản trị viên (Administrator / Manage Guild) trên máy chủ này — chỉ xem thông tin, không thể lưu thay đổi.
+        </div>
+
+        <div class="flex-1 overflow-y-auto dc-scrollbar px-8 py-7 pr-20">
+          <div id="gs-tab-body" class="max-w-3xl space-y-6"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E-3. CHANNEL SETTINGS MODAL ==================== -->
+  <div id="dc-channel-settings-modal" onclick="if(event.target===this) closeChannelSettingsModal()"
+    class="fixed inset-0 z-[74] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="rounded-[12px] bg-[#313338] border border-white/10 max-w-[660px] w-full overflow-hidden shadow-2xl text-[#DBDEE1]">
+      <div class="h-14 px-5 border-b border-white/[0.06] flex items-center justify-between">
+        <div class="flex items-center gap-2 text-[16px] font-bold text-white"><i data-lucide="settings" class="w-4 h-4 text-[#B5BAC1]"></i><span id="cs-modal-title">Cài Đặt Kênh</span></div>
+        <button type="button" onclick="closeChannelSettingsModal()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#B5BAC1] hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="cs-perm-notice" class="hidden mx-5 mt-4 p-2.5 rounded-lg bg-[#DA373C]/15 border border-[#DA373C]/40 text-[12px] text-[#FCA5A5]">
+        Tài khoản không có quyền Quản Lý Kênh (Manage Channels) trên máy chủ này.
+      </div>
+      <div class="p-5 space-y-4 text-[13.5px]">
+        <div>
+          <label class="block text-[11.5px] font-bold uppercase text-[#B5BAC1] mb-1">Tên Kênh</label>
+          <input id="cs-name-input" type="text" class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/10 text-white focus:outline-none focus:border-[#5865F2]" />
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-bold uppercase text-[#B5BAC1] mb-1">Chủ Đề Kênh (Topic)</label>
+          <textarea id="cs-topic-input" rows="2" class="w-full p-2.5 rounded-[6px] bg-[#1E1F22] border border-white/10 text-white focus:outline-none focus:border-[#5865F2] resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div>
+            <div class="flex justify-between text-[12px] mb-1"><span class="text-[#B5BAC1] font-semibold">Chế độ Chậm (Slowmode)</span><span id="cs-slowmode-val" class="text-white font-mono">0s</span></div>
+            <input id="cs-slowmode-input" type="range" min="0" max="120" value="0" oninput="document.getElementById('cs-slowmode-val').textContent=this.value+'s'" class="w-full accent-[#5865F2]" />
+          </div>
+          <label class="flex items-center justify-between p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer">
+            <span class="font-medium text-white">Kênh Giới Hạn Tuổi (NSFW)</span>
+            <input id="cs-nsfw-input" type="checkbox" class="w-4 h-4 accent-[#DA373C]" />
+          </label>
+        </div>
+        <div id="cs-overwrites-summary" class="p-3 rounded-lg bg-[#2B2D31] text-[12px] text-[#B5BAC1]"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-[#2B2D31] border-t border-white/[0.06] flex items-center justify-between">
+        <button id="cs-delete-btn" type="button" onclick="deleteChannelConfirm()" class="px-3.5 h-8 rounded-[5px] bg-[#DA373C] hover:bg-[#A12828] text-white text-[12.5px] font-semibold">Xoá Kênh</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeChannelSettingsModal()" class="px-3 h-8 text-[#B5BAC1] hover:underline text-[13px]">Đóng</button>
+          <button id="cs-save-btn" type="button" onclick="saveChannelSettings()" class="px-4 h-8 rounded-[5px] bg-[#248046] hover:bg-[#1A6334] text-white text-[13px] font-semibold">Lưu Thay Đổi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E-4. CREATE CHANNEL / CATEGORY MODAL ==================== -->
+  <div id="dc-create-channel-modal" onclick="if(event.target===this) closeCreateChannelModal()"
+    class="fixed inset-0 z-[75] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="rounded-[12px] bg-[#313338] border border-white/10 max-w-[440px] w-full overflow-hidden shadow-2xl text-[#DBDEE1]">
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="cc-modal-title" class="text-[18px] font-bold text-white">Tạo Kênh Mới</h3>
+          <button type="button" onclick="closeCreateChannelModal()" class="text-[#949BA4] hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="space-y-2 text-[13px]">
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer"><input type="radio" name="cc-type" value="0" checked /><span># Kênh Văn Bản (Text)</span></label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer"><input type="radio" name="cc-type" value="2" /><span>🔊 Kênh Thoại (Voice)</span></label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer"><input type="radio" name="cc-type" value="4" /><span>📁 Danh Mục (Category)</span></label>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-[#B5BAC1] mb-1">Tên Kênh / Danh Mục</label>
+          <input id="cc-name-input" type="text" placeholder="kênh-mới" class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/10 text-white focus:outline-none focus:border-[#5865F2]" />
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-[#2B2D31] border-t border-white/[0.06] flex justify-end gap-2">
+        <button type="button" onclick="closeCreateChannelModal()" class="px-3 h-8 text-[#B5BAC1] text-[13px]">Huỷ</button>
+        <button type="button" onclick="submitCreateChannel()" class="px-4 h-8 rounded-[5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-semibold">Tạo Kênh</button>
       </div>
     </div>
   </div>
@@ -4930,6 +5077,12 @@ beyond the veil, control returns</textarea>
       ping: 18,
       simStatusIdx: 0, // 0: Online, 1: Idle, 2: DND
       rpcStartTs: Date.now(),
+      pollSelections: {},
+      pollShowResults: {},
+      hideVoiceChannels: {},
+      hideMutedChannels: {},
+      mutedGuilds: {},
+      guildEventsMap: {},
 
       // Real accounts only: use server active account if authenticated with token; zero dummy demo accounts
       accounts: (function () {
@@ -7288,7 +7441,7 @@ beyond the veil, control returns</textarea>
       return `
         <div class="dc-rail-item ${active ? 'is-active' : ''}">
           <span class="dc-rail-pill"></span>
-          <button onclick="selectInboxGuild('${g.id}')" title="${escapeHtmlAi(g.name)}"
+          <button onclick="selectInboxGuild('${g.id}')" oncontextmenu="openServerContextMenu('${g.id}', event, 'rail')" title="${escapeHtmlAi(g.name)}"
             class="w-12 h-12 overflow-hidden flex items-center justify-center text-[12px] font-bold transition-all shrink-0 ${active ? 'rounded-[14px] bg-[#5865F2] text-white' : 'rounded-[16px] hover:rounded-[12px] bg-[#313338] text-zinc-300 hover:bg-[#5865F2] hover:text-white'}">
             ${g.icon ? `<img src="${g.icon}" class="w-full h-full object-cover" loading="lazy" onerror="this.style.display='none'" />` : init}
           </button>
@@ -7444,11 +7597,19 @@ beyond the veil, control returns</textarea>
           if (listEl) listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-rose">${escapeHtmlAi((chData && chData.message) || 'Không tải được kênh')}</div>`;
         }
         const mUrl = `/api/discord/guild_members/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}${firstTextCh ? '&channel_id=' + encodeURIComponent(firstTextCh) : ''}`;
-        const [memRes, rolesRes, cmdsRes] = await Promise.all([
+        const [memRes, rolesRes, cmdsRes, evRes] = await Promise.all([
           fetch(mUrl).catch(() => null),
           fetch(`/api/discord/guild_roles/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`).catch(() => null),
-          fetch(`/api/discord/guild_commands/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`).catch(() => null)
+          fetch(`/api/discord/guild_commands/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`).catch(() => null),
+          fetch(`/api/discord/guild_events/${state.activeGuildId}?account_id=${encodeURIComponent(accIdParam)}`).catch(() => null)
         ]);
+        if (evRes) {
+          const edata = await evRes.json().catch(() => null);
+          if (edata && edata.success && Array.isArray(edata.events)) {
+            state.guildEventsMap[state.activeGuildId] = edata.events;
+            renderGuildChannelsList();
+          }
+        }
         if (cmdsRes) {
           const cdata = await cmdsRes.json().catch(() => null);
           if (cdata && cdata.success && Array.isArray(cdata.commands)) {
@@ -7480,31 +7641,52 @@ beyond the veil, control returns</textarea>
       }
     }
 
+    function toggleHideVoiceChannels(guildId) {
+      const gid = String(guildId || state.activeGuildId || '');
+      if (!gid) return;
+      state.hideVoiceChannels[gid] = !state.hideVoiceChannels[gid];
+      renderGuildChannelsList();
+    }
+
     function renderGuildChannelsList() {
       const listEl = document.getElementById('inbox-list');
       if (!listEl) return;
+      const gid = String(state.activeGuildId || '');
       const chs = state.guildChannels || [];
       if (!chs.length) {
         listEl.innerHTML = `<div class="p-4 text-center text-[11.5px] text-muted">Server này không có kênh khả dụng.</div>`;
         return;
       }
+      const hideVoice = Boolean(gid && state.hideVoiceChannels[gid]);
+      const gEvents = (gid && state.guildEventsMap[gid]) || [];
+      const liveEv = gEvents.find(ev => Number(ev.status) === 2) || gEvents[0];
+      const liveEvCard = liveEv ? `
+        <div class="mx-1.5 mb-2 p-2.5 rounded-[8px] bg-[#1E1F22] border border-white/[0.08] space-y-2 text-[12px]">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-[#23A55A]">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#23A55A]"></span><span>${Number(liveEv.status) === 2 ? 'Đang Diễn Ra' : 'Sắp Diễn Ra'}</span></span>
+            <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-[#949BA4] hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div class="font-semibold text-white truncate">${escapeHtmlAi(liveEv.name)}</div>
+          <button type="button" onclick="openGuildEventsModal()" class="w-full h-7 rounded-[4px] bg-[#248046] hover:bg-[#1A6334] text-white text-[12px] font-semibold transition-colors">Chi Tiết Sự Kiện</button>
+        </div>` : '';
       let lastCat = null;
-      const topGuildLinks = `
+      const topGuildLinks = `${liveEvCard}
         <div class="px-1.5 pb-2 mb-1 border-b border-white/[0.06] space-y-0.5 text-[15px] text-[#949BA4]">
           <button type="button" onclick="openGuildEventsModal()"
             class="w-full px-2.5 h-[36px] rounded-[6px] hover:bg-[#35373C] hover:text-[#DBDEE1] flex items-center gap-2.5 text-left font-medium transition-colors">
-            <i data-lucide="calendar" class="w-[18px] h-[18px] text-[#949BA4] shrink-0"></i><span>Sự Kiện</span>
+            <i data-lucide="calendar" class="w-[18px] h-[18px] text-[#949BA4] shrink-0"></i><span>Sự Kiện${gEvents.length ? ` (${gEvents.length})` : ''}</span>
           </button>
           <button type="button" onclick="openDiscordSpecialView('boost')"
             class="w-full px-2.5 h-[36px] rounded-[6px] hover:bg-[#35373C] hover:text-[#DBDEE1] flex items-center gap-2.5 text-left font-medium transition-colors">
             <i data-lucide="gem" class="w-[18px] h-[18px] text-[#949BA4] shrink-0"></i><span>Nâng Cấp Máy Chủ</span>
           </button>
         </div>`;
-      listEl.innerHTML = topGuildLinks + chs.map(ch => {
+      const bodyHtml = chs.map(ch => {
         const isVoice = Boolean(ch.is_voice || ch.type === 2 || ch.type === 13);
         const active = isVoice
           ? String(ch.id) === String(state.activeVoiceChannelId || '')
           : String(ch.id) === String(state.activeInboxId || '');
+        if (isVoice && hideVoice && !active) return '';
         const catKey = ch.parent_name || '';
         const isCollapsed = Boolean(catKey && state.collapsedCats[catKey] && !active);
         let catHtml = '';
@@ -7517,13 +7699,20 @@ beyond the veil, control returns</textarea>
                 <span class="truncate">${escapeHtmlAi(catKey)}</span>
                 <i data-lucide="${state.collapsedCats[catKey] ? 'chevron-right' : 'chevron-down'}" class="w-3 h-3 shrink-0"></i>
               </button>
-              <span class="text-[#949BA4] hover:text-white text-[15px] leading-none px-0.5 shrink-0 cursor-pointer" title="Tạo kênh">+</span>
+              <button type="button" onclick="openCreateChannelModal(0, '${escapeHtmlAi(ch.parent_id || '')}')" class="text-[#949BA4] hover:text-white text-[15px] leading-none px-0.5 shrink-0 cursor-pointer" title="Tạo kênh">+</button>
             </div>`;
         }
         if (isCollapsed) return catHtml;
-        const iconHtml = isVoice
-          ? `<i data-lucide="volume-2" class="w-[18px] h-[18px] shrink-0 ${active ? 'text-[#23A55A]' : 'text-[#80848E]'}"></i>`
-          : `<span class="text-[#80848E] font-semibold text-[18px] leading-none w-[18px] text-center shrink-0">#</span>`;
+        let iconHtml = `<span class="text-[#80848E] font-semibold text-[18px] leading-none w-[18px] text-center shrink-0">#</span>`;
+        if (isVoice) {
+          iconHtml = ch.is_private
+            ? `<i data-lucide="volume-2" class="w-[18px] h-[18px] shrink-0 ${active ? 'text-[#23A55A]' : 'text-[#80848E]'}"></i>`
+            : `<i data-lucide="volume-2" class="w-[18px] h-[18px] shrink-0 ${active ? 'text-[#23A55A]' : 'text-[#80848E]'}"></i>`;
+        } else if (ch.is_announcement || Number(ch.type) === 5) {
+          iconHtml = `<i data-lucide="megaphone" class="w-[17px] h-[17px] shrink-0 text-[#80848E]"></i>`;
+        } else if (ch.is_private) {
+          iconHtml = `<span class="relative inline-flex items-center justify-center w-[18px] shrink-0 text-[#80848E]"><span class="font-semibold text-[17px] leading-none">#</span><i data-lucide="lock" class="w-2.5 h-2.5 absolute -top-0.5 -right-0.5 bg-[#2B2D31] rounded-full"></i></span>`;
+        }
         const timerBadge = (isVoice && active)
           ? `<span class="dc-voice-elapsed font-mono text-[11px] text-[#23A55A] shrink-0">${formatVoiceElapsed()}</span>`
           : '';
@@ -7568,12 +7757,22 @@ beyond the veil, control returns</textarea>
             <div class="flex items-center gap-1.5 shrink-0">
               ${timerBadge}
               <span class="${active ? 'flex' : 'hidden group-hover:flex'} items-center gap-1 text-[#B5BAC1]">
-                <i data-lucide="user-plus" class="w-3.5 h-3.5 hover:text-white"></i>
-                <i data-lucide="settings" class="w-3.5 h-3.5 hover:text-white"></i>
+                <span role="button" onclick="event.stopPropagation(); openVoiceInviteModal('${escapeHtmlAi(ch.id)}')" title="Tạo lời mời" class="p-0.5 hover:text-white"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i></span>
+                <span role="button" onclick="event.stopPropagation(); openChannelSettingsModal('${escapeHtmlAi(ch.id)}')" title="Chỉnh sửa kênh" class="p-0.5 hover:text-white"><i data-lucide="settings" class="w-3.5 h-3.5"></i></span>
               </span>
             </div>
           </button>${vMembersHtml}`;
       }).join('');
+      const hasVoice = chs.some(c => Boolean(c.is_voice || c.type === 2 || c.type === 13));
+      const hideVoiceFooter = hasVoice ? `
+        <div class="px-2 pt-3 pb-2">
+          <button type="button" onclick="toggleHideVoiceChannels('${escapeHtmlAi(gid)}')"
+            class="w-full h-8 rounded-[6px] bg-[#2B2D31] hover:bg-[#35373C] border border-white/[0.06] text-[12.5px] font-medium text-[#B5BAC1] hover:text-white flex items-center justify-center gap-2 transition-colors">
+            <i data-lucide="${hideVoice ? 'volume-2' : 'volume-x'}" class="w-4 h-4"></i>
+            <span>${hideVoice ? 'Hiện các kênh thoại' : 'Ẩn các kênh thoại'}</span>
+          </button>
+        </div>` : '';
+      listEl.innerHTML = topGuildLinks + bodyHtml + hideVoiceFooter;
       refreshIcons();
     }
 
@@ -8447,7 +8646,7 @@ beyond the veil, control returns</textarea>
           ? `<img src="${escapeHtmlAi(dmObj.avatar)}" class="w-[68px] h-[68px] rounded-full object-cover mb-3" />`
           : `<div class="w-[68px] h-[68px] rounded-full bg-[#41434A] flex items-center justify-center text-[38px] font-light text-white mb-3">#</div>`;
         const editBtn = (state.activeGuildId && chRawName)
-          ? `<button type="button" onclick="showToast('Chỉnh sửa kênh yêu cầu quyền Quản Lý Kênh trên máy chủ này')" class="mt-3 w-fit px-3 h-8 rounded-[6px] bg-[#35373C] hover:bg-[#404249] text-[#DBDEE1] hover:text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Chỉnh sửa kênh</span></button>`
+          ? `<button type="button" onclick="openChannelSettingsModal(state.activeInboxId)" class="mt-3 w-fit px-3 h-8 rounded-[6px] bg-[#35373C] hover:bg-[#404249] text-[#DBDEE1] hover:text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>Chỉnh sửa kênh</span></button>`
           : '';
         return `<div class="dc-channel-welcome ${emptyMode ? 'min-h-full flex flex-col justify-end px-4 pb-6 pt-12' : 'px-4 pt-6 pb-4 mb-3 border-b border-white/[0.07]'}">
           ${badgeHtml}
@@ -8526,12 +8725,7 @@ beyond the veil, control returns</textarea>
               return `<div class="inline-flex items-center justify-center"><img src="${s.url}" title="${escapeHtmlAi(s.name)}" class="w-28 h-28 object-contain rounded-xl bg-white/[0.03]" loading="lazy" onerror="this.onerror=null; this.outerHTML='<div class=\\'px-3 py-2 rounded-xl bg-obsidian border border-white/10 inline-flex items-center gap-2 text-[12px] text-zinc-200\\'><span>✨</span><span>${escapeHtmlAi(s.name || 'Sticker')}</span></div>';" /></div>`;
             }).join('')}</div>`
           : '';
-        const pollHtml = m.poll
-          ? `<div class="mt-2 p-3 rounded-xl bg-obsidian/90 border border-white/10 max-w-sm space-y-2">
-              <div class="text-[12.5px] font-semibold text-white flex items-center gap-1.5"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal"></i><span>${escapeHtmlAi(m.poll.question)}</span></div>
-              <div class="space-y-1">${(m.poll.answers || []).map(a => `<div class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between text-[11.5px] text-zinc-200"><span>${escapeHtmlAi(a.text)}</span><span class="font-mono text-[10.5px] text-teal">${a.count || 0} phiếu</span></div>`).join('')}</div>
-            </div>`
-          : '';
+        const pollHtml = m.poll ? _renderDiscordPollHtml(m) : '';
         const jumbo = _isEmojiOnlyMessage(m.content);
         const hideSoloUrl = _isSoloMediaLink(m.content, m.embeds);
         const textHtml = (m.content && !hideSoloUrl) ? `<div class="break-words whitespace-pre-wrap">${formatDiscordMarkdown(m.content, jumbo, m.mentions_map || null)}${m.edited ? ' <span class="text-[9.5px] text-zinc-500">(đã sửa)</span>' : ''}</div>` : '';
@@ -8744,6 +8938,205 @@ beyond the veil, control returns</textarea>
       cleanupDetachedLottieStickers();
     }
 
+    function _renderDiscordPollHtml(m) {
+      const poll = m.poll;
+      if (!poll) return '';
+      const msgId = String(m.id);
+      const ansList = poll.answers || [];
+      const totalVotes = Number(poll.total_votes !== undefined ? poll.total_votes : ansList.reduce((s, a) => s + Number(a.count || 0), 0));
+      const anyVoted = ansList.some(a => Boolean(a.me_voted));
+      const showRes = Boolean(poll.is_finalized || anyVoted || state.pollShowResults[msgId]);
+      const multi = Boolean(poll.allow_multiselect);
+      const pickedSet = new Set((state.pollSelections[msgId] || []).map(String));
+
+      let remTxt = '';
+      if (poll.is_finalized) remTxt = 'Đã kết thúc';
+      else if (poll.expiry) {
+        const diffH = Math.max(0, Math.round((new Date(poll.expiry).getTime() - Date.now()) / 3600000));
+        remTxt = diffH >= 24 ? `${Math.round(diffH / 24)} ngày còn lại` : `${diffH}giờ còn lại`;
+      }
+
+      const optsHtml = ansList.map(a => {
+        const aid = String(a.id || a.answer_id);
+        const cnt = Number(a.count || 0);
+        const pct = totalVotes > 0 ? Math.round((cnt * 100) / totalVotes) : 0;
+        const isPicked = pickedSet.has(aid);
+        const isMyVote = Boolean(a.me_voted);
+        const emIcon = a.emoji_url
+          ? `<img src="${escapeHtmlAi(a.emoji_url)}" class="w-4 h-4 object-contain shrink-0" />`
+          : (a.emoji ? `<span class="text-[15px] leading-none shrink-0">${escapeHtmlAi(a.emoji)}</span>` : '');
+        if (showRes) {
+          return `
+            <div class="dc-poll-opt relative overflow-hidden rounded-[8px] bg-[#35373C] border ${isMyVote ? 'border-[#5865F2]' : 'border-transparent'} min-h-[42px] px-3 py-2 flex items-center justify-between gap-2">
+              <div class="absolute inset-y-0 left-0 bg-[#5865F2]/30 transition-all duration-300 pointer-events-none" style="width:${pct}%"></div>
+              <div class="relative z-10 flex items-center gap-2 min-w-0 font-medium text-[14px] text-white">${emIcon}<span class="truncate">${escapeHtmlAi(a.text)}</span></div>
+              <div class="relative z-10 flex items-center gap-2 shrink-0 text-[12px] font-semibold text-white">
+                <span class="text-[#DBDEE1] font-normal">${cnt} phiếu</span>
+                <span class="w-9 text-right tabular-nums">${pct}%</span>
+                ${isMyVote ? `<span class="w-5 h-5 rounded-full bg-[#5865F2] text-white flex items-center justify-center"><i data-lucide="check" class="w-3 h-3 stroke-[3]"></i></span>` : ''}
+              </div>
+            </div>`;
+        }
+        return `
+          <button type="button" onclick="togglePollChoice('${escapeHtmlAi(msgId)}', '${escapeHtmlAi(aid)}', ${multi ? 'true' : 'false'})"
+            class="dc-poll-opt w-full text-left rounded-[8px] bg-[#35373C] hover:bg-[#3F4147] border ${isPicked ? 'border-[#5865F2]' : 'border-transparent'} min-h-[42px] px-3 py-2 flex items-center justify-between gap-2 transition-colors">
+            <span class="flex items-center gap-2 min-w-0 font-medium text-[14px] text-white">${emIcon}<span class="truncate">${escapeHtmlAi(a.text)}</span></span>
+            <span class="w-5 h-5 ${multi ? 'rounded-[4px]' : 'rounded-full'} border-2 ${isPicked ? 'bg-[#5865F2] border-[#5865F2] text-white' : 'border-[#B5BAC1]'} flex items-center justify-center shrink-0">
+              ${isPicked ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+            </span>
+          </button>`;
+      }).join('');
+
+      let footerRightHtml = '';
+      if (anyVoted && !poll.is_finalized) {
+        footerRightHtml = `<button type="button" onclick="removeDiscordPollVote('${escapeHtmlAi(msgId)}')" class="px-3.5 h-8 rounded-[4px] bg-[#35373C] hover:bg-[#404249] text-white text-[13px] font-semibold transition-colors">Xóa phiếu bầu</button>`;
+      } else if (showRes && !poll.is_finalized) {
+        footerRightHtml = `<button type="button" onclick="togglePollShowResults('${escapeHtmlAi(msgId)}', false)" class="text-[13px] font-semibold text-[#DBDEE1] hover:underline">Quay lại bỏ phiếu</button>`;
+      } else if (!poll.is_finalized) {
+        const hasPick = pickedSet.size > 0;
+        footerRightHtml = `
+          <button type="button" onclick="togglePollShowResults('${escapeHtmlAi(msgId)}', true)" class="text-[13px] font-semibold text-[#DBDEE1] hover:underline px-2">Hiện kết quả</button>
+          <button type="button" ${hasPick ? '' : 'disabled'} onclick="submitDiscordPollVote('${escapeHtmlAi(msgId)}')"
+            class="px-4 h-8 rounded-[4px] bg-[#5865F2] hover:bg-[#4752C4] disabled:opacity-50 text-white text-[13px] font-semibold transition-colors">Bỏ phiếu</button>`;
+      }
+
+      return `
+        <div class="dc-poll-card mt-2 p-4 rounded-[10px] bg-[#2B2D31] border border-white/[0.06] max-w-[460px] space-y-3">
+          <div>
+            <div class="text-[16px] font-bold text-white leading-snug">${escapeHtmlAi(poll.question)}</div>
+            <div class="text-[12px] text-[#949BA4] mt-0.5">${multi ? 'Chọn một hoặc nhiều câu trả lời' : 'Chọn một câu trả lời'}</div>
+          </div>
+          <div class="space-y-2">${optsHtml}</div>
+          <div class="pt-1 flex items-center justify-between gap-2 text-[12.5px] text-[#949BA4]">
+            <span><strong class="text-white">${totalVotes} phiếu</strong>${remTxt ? ` · ${escapeHtmlAi(remTxt)}` : ''}</span>
+            <div class="flex items-center gap-2">${footerRightHtml}</div>
+          </div>
+        </div>`;
+    }
+
+    function _reRenderSingleMessagePoll(msgId) {
+      renderInboxMessages(state.activeInboxMessages || [], false, { preserveScroll: true });
+    }
+
+    function togglePollChoice(msgId, ansId, isMulti) {
+      const k = String(msgId);
+      const a = String(ansId);
+      const cur = new Set((state.pollSelections[k] || []).map(String));
+      if (isMulti) {
+        if (cur.has(a)) cur.delete(a);
+        else cur.add(a);
+      } else {
+        if (cur.has(a)) cur.clear();
+        else { cur.clear(); cur.add(a); }
+      }
+      state.pollSelections[k] = Array.from(cur);
+      _reRenderSingleMessagePoll(k);
+    }
+
+    function togglePollShowResults(msgId, showVal) {
+      state.pollShowResults[String(msgId)] = Boolean(showVal);
+      _reRenderSingleMessagePoll(msgId);
+    }
+
+    async function submitDiscordPollVote(msgId, captchaPayload = null) {
+      const k = String(msgId);
+      const picked = state.pollSelections[k] || [];
+      if (!picked.length) return;
+      const msg = (state.activeInboxMessages || []).find(x => String(x.id) === k);
+      const chId = state.activeInboxId;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      if (msg && msg.poll) {
+        msg.poll.answers.forEach(a => {
+          const hit = picked.includes(String(a.id || a.answer_id));
+          if (hit && !a.me_voted) { a.me_voted = true; a.count = Number(a.count || 0) + 1; msg.poll.total_votes = Number(msg.poll.total_votes || 0) + 1; }
+          else if (!hit && a.me_voted) { a.me_voted = false; a.count = Math.max(0, Number(a.count || 0) - 1); msg.poll.total_votes = Math.max(0, Number(msg.poll.total_votes || 0) - 1); }
+        });
+        _reRenderSingleMessagePoll(k);
+      }
+      try {
+        const res = await fetch('/api/discord/poll_vote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ channel_id: String(chId), message_id: k, answer_ids: picked, account_id: accIdParam, ...(captchaPayload || {}) })
+        });
+        const data = await res.json();
+        if (data && data.captcha_required) return openDiscordCaptchaModal(data, (cap) => submitDiscordPollVote(msgId, cap));
+        if (!data || !data.success) showToast((data && data.message) || 'Không gửi được phiếu bầu');
+      } catch (e) {}
+    }
+
+    async function removeDiscordPollVote(msgId) {
+      const k = String(msgId);
+      const msg = (state.activeInboxMessages || []).find(x => String(x.id) === k);
+      const chId = state.activeInboxId;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      let prevVotedId = null;
+      if (msg && msg.poll) {
+        msg.poll.answers.forEach(a => {
+          if (a.me_voted) {
+            prevVotedId = a.answer_id || a.id;
+            a.me_voted = false;
+            a.count = Math.max(0, Number(a.count || 0) - 1);
+            msg.poll.total_votes = Math.max(0, Number(msg.poll.total_votes || 0) - 1);
+          }
+        });
+        state.pollSelections[k] = [];
+        state.pollShowResults[k] = false;
+        _reRenderSingleMessagePoll(k);
+      }
+      try {
+        await fetch('/api/discord/poll_vote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ channel_id: String(chId), message_id: k, answer_ids: [], remove_answer_id: prevVotedId, account_id: accIdParam })
+        });
+      } catch (e) {}
+    }
+
+    function _renderConnectionBrandIcon(type) {
+      const t = String(type || '').toLowerCase();
+      if (t === 'spotify') return `<span class="w-5 h-5 rounded-full bg-[#1ED760] text-white inline-flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.58 14.4c-.18.29-.56.38-.85.2-2.34-1.43-5.28-1.75-8.74-.96-.33.08-.67-.13-.74-.46-.08-.33.13-.67.46-.74 3.79-.87 7.04-.5 9.67 1.11.29.18.38.56.2.85zm1.22-2.72c-.23.36-.7.48-1.07.25-2.67-1.64-6.75-2.12-9.91-1.16-.41.12-.84-.11-.97-.51-.12-.41.11-.84.51-.97 3.61-1.1 8.11-.56 11.19 1.33.36.23.48.7.25 1.06zm.1-2.83C14.7 8.95 9.42 8.78 6.36 9.7c-.49.15-1-.13-1.15-.61-.15-.49.13-1 .61-1.15 3.51-1.06 9.35-.86 13.04 1.33.44.26.58.83.32 1.27-.26.44-.83.58-1.28.31z"/></svg></span>`;
+      if (t === 'facebook') return `<span class="w-5 h-5 rounded-full bg-[#1877F2] text-white inline-flex items-center justify-center shrink-0 font-bold text-[12px]">f</span>`;
+      if (t === 'github') return `<span class="w-5 h-5 rounded-full bg-[#24292E] text-white inline-flex items-center justify-center shrink-0"><i data-lucide="github" class="w-3.5 h-3.5"></i></span>`;
+      if (t === 'youtube') return `<span class="w-5 h-5 rounded-full bg-[#FF0000] text-white inline-flex items-center justify-center shrink-0"><i data-lucide="youtube" class="w-3.5 h-3.5"></i></span>`;
+      if (t === 'twitch') return `<span class="w-5 h-5 rounded-full bg-[#9146FF] text-white inline-flex items-center justify-center shrink-0"><i data-lucide="tv" class="w-3 h-3"></i></span>`;
+      if (t === 'steam') return `<span class="w-5 h-5 rounded-full bg-[#171A21] text-white inline-flex items-center justify-center shrink-0"><i data-lucide="gamepad-2" class="w-3 h-3"></i></span>`;
+      if (t === 'tiktok') return `<span class="w-5 h-5 rounded-full bg-black text-white inline-flex items-center justify-center shrink-0"><i data-lucide="music" class="w-3 h-3"></i></span>`;
+      return `<span class="w-5 h-5 rounded-full bg-white/15 text-white inline-flex items-center justify-center shrink-0"><i data-lucide="link-2" class="w-3 h-3"></i></span>`;
+    }
+
+    function _getConnectionExternalUrl(c) {
+      const t = String(c.type || '').toLowerCase();
+      const cid = encodeURIComponent(c.id || '');
+      if (t === 'spotify' && c.id) return `https://open.spotify.com/user/${cid}`;
+      if (t === 'github' && c.name) return `https://github.com/${encodeURIComponent(c.name)}`;
+      if (t === 'youtube' && c.id) return `https://www.youtube.com/channel/${cid}`;
+      if (t === 'twitch' && c.name) return `https://www.twitch.tv/${encodeURIComponent(c.name)}`;
+      if (t === 'steam' && c.id) return `https://steamcommunity.com/profiles/${cid}`;
+      if (t === 'domain' && c.name) return `https://${c.name}`;
+      return '';
+    }
+
+    function _renderConnectionsListHtml(conns, compact = false) {
+      const list = (conns || []).slice(0, compact ? 4 : 8);
+      if (!list.length) return '';
+      return `
+        <div class="pt-2 border-t border-white/10 space-y-1.5">
+          <div class="text-[11px] font-semibold text-[#B5BAC1]">Kết Nối</div>
+          <div class="space-y-1.5">
+            ${list.map(c => {
+              const ext = _getConnectionExternalUrl(c);
+              const tag = ext
+                ? `<a href="${ext}" target="_blank" rel="noopener" class="flex items-center gap-2 text-[12.5px] font-medium text-[#DBDEE1] hover:text-white group/conn">${_renderConnectionBrandIcon(c.type)}<span class="truncate">${escapeHtmlAi(c.name)}</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-[#949BA4] group-hover/conn:text-white shrink-0"></i></a>`
+                : `<div class="flex items-center gap-2 text-[12.5px] font-medium text-[#DBDEE1]">${_renderConnectionBrandIcon(c.type)}<span class="truncate">${escapeHtmlAi(c.name)}</span></div>`;
+              return tag;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
     function _buildUserProfileCardHtml(p, isModal = false) {
       const effUrl = p.profile_effect_data ? (p.profile_effect_data.loop || p.profile_effect_data.intro || p.profile_effect_data.reduced || '') : '';
       const bnrStyle = p.banner_url
@@ -8755,9 +9148,7 @@ beyond the veil, control returns</textarea>
       const badgesHtml = (p.badges || []).length
         ? `<div class="mt-2 inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-black/40 border border-white/10">${p.badges.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description)}" class="w-4 h-4 object-contain" loading="lazy" />`).join('')}</div>`
         : '';
-      const connsHtml = (p.connected_accounts || []).length
-        ? `<div class="pt-1.5 border-t border-white/10 space-y-1"><div class="text-[10px] font-mono uppercase text-zinc-400">Kết nối</div><div class="flex flex-wrap gap-1">${p.connected_accounts.slice(0, 4).map(c => `<span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10.5px] text-zinc-200">${escapeHtmlAi(c.type)}: ${escapeHtmlAi(c.name)}</span>`).join('')}</div></div>`
-        : '';
+      const connsHtml = _renderConnectionsListHtml(p.connected_accounts, true);
       return `
         <div class="relative overflow-visible rounded-2xl p-[2px] ${isModal ? '' : 'h-full'}" style="${_getProfileBorderStyle(p.theme_colors, p.profile_frame_data)}">
           ${_renderProfileFrameHtml(p.profile_frame_data)}
@@ -8905,9 +9296,7 @@ beyond the veil, control returns</textarea>
       const badgesHtml = (p.badges || []).length
         ? `<div class="mt-2 inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-lg bg-black/45 border border-white/10">${p.badges.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description)}" class="w-4 h-4 object-contain" loading="lazy" />`).join('')}</div>`
         : '';
-      const connsHtml = (p.connected_accounts || []).length
-        ? `<div class="space-y-1.5"><div class="text-[10px] font-mono uppercase text-zinc-400">Kết nối</div><div class="space-y-1">${p.connected_accounts.slice(0, 5).map(c => `<div class="px-2.5 py-1.5 rounded-lg bg-black/35 border border-white/10 flex items-center justify-between text-[11px] text-zinc-200"><span class="capitalize font-semibold">${escapeHtmlAi(c.type)}</span><span class="text-zinc-300 truncate">${escapeHtmlAi(c.name)}</span></div>`).join('')}</div></div>`
-        : '';
+      const connsHtml = _renderConnectionsListHtml(p.connected_accounts, false);
       const noteVal = _getMemberPersonalNote(p.id);
       const mgCnt = p.mutual_guilds_count || (p.mutual_guilds || []).length || 0;
       const mfCnt = (p.mutual_friends_count !== undefined && p.mutual_friends_count !== null) ? p.mutual_friends_count : 0;
@@ -8927,7 +9316,7 @@ beyond the veil, control returns</textarea>
                   <div class="relative w-[82px] h-[82px] -mt-10 mb-2.5 rounded-full p-[3.5px] bg-[#18191C]">
                     <img src="${p.avatar_url || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-full h-full rounded-full object-cover border border-white/10" />
                     ${p.avatar_decoration_url ? `<img src="${p.avatar_decoration_url}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />` : ''}
-                    ${renderDiscordStatusBadge(p.status || 'online', false, '#18191C', 14)}
+                    ${renderDiscordStatusBadge(p.status || 'online', Boolean(p.mobile), '#18191C', 14)}
                   </div>
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-[18px] font-bold text-white leading-tight">${escapeHtmlAi(p.global_name || p.username)}</span>
@@ -10404,15 +10793,58 @@ beyond the veil, control returns</textarea>
       }
     }
 
+    function renderProfileEffectPickerGrid(q = '') {
+      const grid = document.getElementById('dc-prof-effect-grid');
+      const sel = document.getElementById('dc-prof-effect-select');
+      if (!grid) return;
+      const needle = (q || '').trim().toLowerCase();
+      const curVal = sel ? String(sel.value || '') : '';
+      const filtered = (availableDiscordEffects || []).filter(ef => !needle || (ef.title || '').toLowerCase().includes(needle));
+      const noneActive = !curVal;
+      const tilesHtml = filtered.slice(0, 36).map(ef => {
+        const eid = String(ef.id || ef.sku_id || '');
+        const on = eid && eid === curVal;
+        const imgSrc = ef.thumbnail || ef.reduced || ef.loop || ef.intro || '';
+        return `
+          <button type="button" data-eff-id="${escapeHtmlAi(eid)}" onclick="selectProfileEffectTile(this.dataset.effId)" title="${escapeHtmlAi(ef.title)}"
+            class="relative h-14 rounded-[6px] overflow-hidden border ${on ? 'border-[#5865F2] ring-2 ring-[#5865F2]/50' : 'border-white/10 hover:border-white/30'} bg-[#111214] text-left group">
+            ${imgSrc ? `<img src="${escapeHtmlAi(imgSrc)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100" loading="lazy" />` : ''}
+            ${ef.owned ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-[#23A55A] text-[8.5px] font-bold text-white">Có</span>` : ''}
+            <span class="absolute inset-x-0 bottom-0 px-1 py-0.5 bg-black/70 text-[9px] text-white truncate">${escapeHtmlAi(ef.title)}</span>
+          </button>`;
+      }).join('');
+      grid.innerHTML = `
+        <button type="button" onclick="selectProfileEffectTile('')"
+          class="h-14 rounded-[6px] border ${noneActive ? 'border-[#5865F2] ring-2 ring-[#5865F2]/50' : 'border-white/10 hover:border-white/30'} bg-[#2B2D31] flex flex-col items-center justify-center text-[10px] text-[#DBDEE1]">
+          <i data-lucide="ban" class="w-3.5 h-3.5 mb-0.5"></i><span>Không</span>
+        </button>${tilesHtml}`;
+      refreshIcons();
+    }
+
+    function selectProfileEffectTile(effId) {
+      const sel = document.getElementById('dc-prof-effect-select');
+      if (sel) {
+        if (effId && !Array.from(sel.options).some(o => String(o.value) === String(effId))) {
+          const ef = availableDiscordEffects.find(x => String(x.id || x.sku_id) === String(effId));
+          if (ef) sel.add(new Option(ef.title || effId, effId));
+        }
+        sel.value = effId || '';
+      }
+      updateDcProfileLivePreview();
+      renderProfileEffectPickerGrid(document.getElementById('dc-prof-effect-search')?.value || '');
+    }
+
     function filterDiscordEffectOptions(q) {
       const sel = document.getElementById('dc-prof-effect-select');
-      if (!sel) return;
-      const needle = (q || '').trim().toLowerCase();
-      const curVal = sel.value;
-      const filtered = availableDiscordEffects.filter(ef => !needle || (ef.title || '').toLowerCase().includes(needle));
-      sel.innerHTML = '<option value="">Không dùng hiệu ứng hồ sơ</option>' +
-        filtered.map(ef => `<option value="${escapeHtmlAi(ef.id)}">${escapeHtmlAi(ef.title)}</option>`).join('');
-      if (curVal) sel.value = curVal;
+      if (sel) {
+        const needle = (q || '').trim().toLowerCase();
+        const curVal = sel.value;
+        const filtered = availableDiscordEffects.filter(ef => !needle || (ef.title || '').toLowerCase().includes(needle));
+        sel.innerHTML = '<option value="">Không dùng hiệu ứng hồ sơ</option>' +
+          filtered.map(ef => `<option value="${escapeHtmlAi(ef.id)}">${escapeHtmlAi(ef.title)}${ef.owned ? ' (Đã sở hữu)' : ''}</option>`).join('');
+        if (curVal) sel.value = curVal;
+      }
+      renderProfileEffectPickerGrid(q);
     }
 
     async function toggleBrowserMicMonitor() {
@@ -11076,7 +11508,7 @@ beyond the veil, control returns</textarea>
                 <div class="text-[11.5px] font-bold tracking-wider uppercase text-[#B5BAC1]">${secLabel} — ${filtered.length}</div>
                 <div class="divide-y divide-white/[0.06]">
                   ${filtered.length ? filtered.map(f => {
-                    const statusLabel = f.activity || ({ online: 'Trực tuyến', idle: 'Chờ', dnd: 'Không làm phiền', offline: 'Ngoại tuyến' }[f.status] || f.status);
+                    const statusLabel = f.activity || ({ online: (f.mobile ? 'Trực tuyến trên Di động' : 'Trực tuyến'), idle: 'Chờ', dnd: 'Không làm phiền', offline: 'Ngoại tuyến' }[f.status] || f.status);
                     const actionsHtml = tab === 'pending'
                       ? `<div class="flex items-center gap-2 shrink-0">
                           ${Number(f.type) === 3 ? `<button type="button" onclick="performRelationshipAction('${escapeHtmlAi(f.id)}', 'accept')" title="Chấp nhận" class="dc-friend-action-btn w-9 h-9 rounded-full bg-[#2B2D31] hover:bg-[#248046] text-[#B5BAC1] hover:text-white flex items-center justify-center transition-colors"><i data-lucide="check" class="w-4 h-4"></i></button>` : ''}
@@ -11184,6 +11616,90 @@ beyond the veil, control returns</textarea>
           renderFriendsTopbar();
           renderFriendsBody();
         } catch (e) { specEl.innerHTML = `<div class="p-6 text-rose text-[13px]">Không tải được danh sách Bạn bè.</div>`; }
+      } else if (viewName === 'quests') {
+        if (titleEl) {
+          titleEl.innerHTML = `
+            <div class="flex items-center gap-2 shrink-0"><i data-lucide="award" class="w-5 h-5 text-[#B5BAC1]"></i><span class="font-bold text-white">Nhiệm Vụ</span></div>
+            <div class="w-px h-5 bg-white/10 mx-1 hidden sm:block"></div>
+            <div class="flex items-center gap-1.5 text-[13.5px] font-medium">
+              <button type="button" onclick="renderQuestsTab('all')" id="qtab-all" class="px-2.5 py-1 rounded-[5px] bg-[#3F4147] text-white">Tất Cả Nhiệm Vụ</button>
+              <button type="button" onclick="renderQuestsTab('claimed')" id="qtab-claimed" class="px-2.5 py-1 rounded-[5px] text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">Nhiệm Vụ Đã Nhận Thưởng</button>
+            </div>`;
+        }
+        specEl.innerHTML = `<div class="p-6 text-[13px] text-[#949BA4]">Đang tải danh sách Nhiệm Vụ Discord...</div>`;
+        window._cachedDiscordQuests = [];
+        window._cachedOrbsBalance = 0;
+        window.renderQuestsTab = (mode = 'all') => {
+          document.getElementById('qtab-all')?.classList.toggle('bg-[#3F4147]', mode === 'all');
+          document.getElementById('qtab-all')?.classList.toggle('text-white', mode === 'all');
+          document.getElementById('qtab-claimed')?.classList.toggle('bg-[#3F4147]', mode === 'claimed');
+          document.getElementById('qtab-claimed')?.classList.toggle('text-white', mode === 'claimed');
+          const allQ = window._cachedDiscordQuests || [];
+          const list = mode === 'claimed' ? allQ.filter(q => Boolean(q.claimed_at || q.completed_at)) : allQ;
+          const feat = list[0];
+          const heroHtml = feat ? `
+            <div class="relative rounded-2xl overflow-hidden min-h-[210px] p-6 sm:p-8 flex flex-col justify-end border border-white/10"
+              style="background: linear-gradient(120deg, #1E293B 0%, #312E81 55%, #0F172A 100%); ${feat.hero_image ? `background-image: linear-gradient(90deg, rgba(15,17,22,0.92) 20%, rgba(15,17,22,0.35) 100%), url('${feat.hero_image}'); background-size:cover; background-position:center;` : ''}">
+              <div class="relative z-10 max-w-xl space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#F47FFF]">${escapeHtmlAi(feat.game_publisher || 'DISCORD QUEST')}</div>
+                <h2 class="text-[26px] font-extrabold text-white leading-tight uppercase">${escapeHtmlAi(feat.title)}</h2>
+                <p class="text-[13px] text-[#DBDEE1]">Phần thưởng: <strong class="text-white">${escapeHtmlAi(feat.reward_name)}</strong></p>
+                <div class="pt-1 flex items-center gap-2">
+                  ${!feat.enrolled_at ? `<button type="button" onclick="enrollDiscordQuest('${escapeHtmlAi(feat.id)}')" class="px-4 h-9 rounded-[6px] bg-white text-[#111214] hover:bg-zinc-200 text-[13px] font-bold">Nhận Nhiệm Vụ</button>` : (feat.completed_at && !feat.claimed_at ? `<button type="button" onclick="claimDiscordQuest('${escapeHtmlAi(feat.id)}')" class="px-4 h-9 rounded-[6px] bg-[#248046] hover:bg-[#1A6334] text-white text-[13px] font-bold">Nhận Phần Thưởng</button>` : `<span class="px-3 py-1 rounded-full bg-white/15 text-white text-[12px] font-semibold">Tiến độ: ${feat.progress_pct}%</span>`)}
+                </div>
+              </div>
+            </div>` : '';
+          specEl.innerHTML = `
+            <div class="flex-1 overflow-y-auto dc-scrollbar p-5 space-y-5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[13px] text-[#B5BAC1]">Hoàn thành nhiệm vụ để nhận <strong class="text-white">Orbs</strong> &amp; Vật phẩm trang trí Discord</span>
+                <div class="flex items-center gap-2">
+                  <span class="px-3 h-8 rounded-full bg-[#2B2D31] border border-white/10 inline-flex items-center gap-1.5 text-[13px] font-bold text-white"><span class="text-[#A855F7]">◆</span><span>${Number(window._cachedOrbsBalance || 0).toLocaleString()}</span></span>
+                  <button type="button" onclick="setWorkspace('automation'); setAutomationTab('quest');" class="px-3 h-8 rounded-[6px] bg-[#2B2D31] hover:bg-[#35373C] text-[12px] text-[#DBDEE1]">Mở AutoQuest</button>
+                </div>
+              </div>
+              ${heroHtml}
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                ${list.length ? list.map(q => `
+                  <div class="dc-quest-card rounded-2xl bg-[#2B2D31] border border-white/[0.06] overflow-hidden flex flex-col justify-between">
+                    <div class="p-4 space-y-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-[#B5BAC1]">${escapeHtmlAi(q.game_title || q.game_publisher || 'Quest')}</span>
+                        <span class="px-2 py-0.5 rounded bg-black/40 text-[10.5px] font-semibold text-[#DBDEE1]">${q.claimed_at ? 'ĐÃ NHẬN THƯỞNG' : (q.completed_at ? 'HOÀN THÀNH' : `${q.progress_pct}%`)}</span>
+                      </div>
+                      <div class="flex items-start gap-3">
+                        <div class="w-16 h-16 rounded-xl bg-[#1E1F22] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
+                          ${q.hero_image ? `<img src="${escapeHtmlAi(q.hero_image)}" class="w-full h-full object-cover" />` : `<i data-lucide="sparkles" class="w-7 h-7 text-[#A855F7]"></i>`}
+                        </div>
+                        <div class="min-w-0 flex-1 space-y-1">
+                          <div class="text-[16px] font-bold text-white truncate">${escapeHtmlAi(q.title)}</div>
+                          <div class="text-[12.5px] text-[#A855F7] font-semibold">${escapeHtmlAi(q.reward_name)}</div>
+                          <div class="w-full h-1.5 rounded-full bg-[#1E1F22] overflow-hidden"><div class="h-full bg-[#5865F2]" style="width:${q.progress_pct}%"></div></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="px-4 py-3 bg-[#232428] border-t border-white/[0.06] flex items-center justify-between gap-2">
+                      <span class="text-[11.5px] text-[#949BA4]">${q.claimed_at ? 'Đã nhận vào kho' : (q.enrolled_at ? 'Đang tham gia' : 'Chưa bắt đầu')}</span>
+                      ${q.claimed_at
+                        ? `<span class="text-[12px] font-semibold text-[#23A55A]">✓ Đã nhận</span>`
+                        : (q.completed_at
+                          ? `<button type="button" onclick="claimDiscordQuest('${escapeHtmlAi(q.id)}')" class="px-3.5 h-8 rounded-[5px] bg-[#248046] hover:bg-[#1A6334] text-white text-[12.5px] font-semibold">Nhận Phần Thưởng</button>`
+                          : (!q.enrolled_at
+                            ? `<button type="button" onclick="enrollDiscordQuest('${escapeHtmlAi(q.id)}')" class="px-3.5 h-8 rounded-[5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12.5px] font-semibold">Nhận Nhiệm Vụ</button>`
+                            : `<button type="button" onclick="setWorkspace('automation'); setAutomationTab('quest');" class="px-3.5 h-8 rounded-[5px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[12.5px] font-semibold">Làm với AutoQuest</button>`))}
+                    </div>
+                  </div>`).join('') : `<div class="col-span-full py-12 text-center text-[13px] text-[#949BA4]">Hiện không có Nhiệm Vụ nào trong mục này.</div>`}
+              </div>
+            </div>`;
+          refreshIcons();
+        };
+        try {
+          const rq = await fetch(`/api/discord/quests?account_id=${encodeURIComponent(accParam)}`);
+          const dq = await rq.json();
+          window._cachedDiscordQuests = (dq && dq.quests) || [];
+          window._cachedOrbsBalance = (dq && dq.orbs) || 0;
+          renderQuestsTab('all');
+        } catch (e) { specEl.innerHTML = `<div class="p-6 text-rose text-[13px]">Không tải được Nhiệm Vụ Discord.</div>`; }
       } else if (viewName === 'nitro') {
         if (titleEl) titleEl.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-[#F47FFF]"></i><span>Nitro</span>`;
         specEl.innerHTML = `
@@ -11193,7 +11709,7 @@ beyond the veil, control returns</textarea>
               <p class="text-[13.5px] text-white/90 max-w-2xl leading-relaxed">Biểu cảm tuỳ chỉnh ở mọi nơi, tải lên tệp lớn hơn, stream video HD 4K, ảnh đại diện GIF, hiệu ứng hồ sơ và 2 lần Nâng Cấp Máy Chủ.</p>
               <div class="flex flex-wrap gap-2.5 pt-1">
                 <button type="button" onclick="openDiscordProfileEditorModal()" class="px-4 h-9 rounded-[8px] bg-white text-[#1E1F22] hover:bg-zinc-100 text-[13px] font-bold">Mở Trình Sửa Hồ Sơ</button>
-                <button type="button" onclick="openDiscordSpecialView('shop')" class="px-4 h-9 rounded-[8px] bg-black/25 hover:bg-black/40 text-white text-[13px] font-semibold">Xem Cửa Hàng Hiệu Ứng</button>
+                <button type="button" onclick="openDiscordSpecialView('shop')" class="px-4 h-9 rounded-[8px] bg-black/25 hover:bg-black/40 text-white text-[13px] font-semibold">Xem Cửa Hàng</button>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
@@ -11216,25 +11732,91 @@ beyond the veil, control returns</textarea>
             </div>
           </div>`;
       } else if (viewName === 'shop') {
-        if (titleEl) titleEl.innerHTML = `<i data-lucide="store" class="w-4 h-4 text-teal"></i><span>Cửa hàng Hiệu Ứng Hồ Sơ</span>`;
-        specEl.innerHTML = `<div class="text-[12px] text-zinc-400">Đang tải bộ sưu tập hiệu ứng...</div>`;
-        try {
-          const res = await fetch(`/api/discord/profile?account_id=${encodeURIComponent(accParam)}`);
-          const data = await res.json();
-          const effs = (data && data.available_effects) || [];
-          specEl.innerHTML = `
-            <div class="flex items-center justify-between pb-2 border-b border-white/10">
-              <div class="text-[14px] font-bold text-white">Cửa Hàng Hiệu Ứng Hồ Sơ (${effs.length})</div>
-              <button type="button" onclick="openDiscordProfileEditorModal()" class="px-3 h-7 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-[11.5px] font-semibold text-white">Mở Trình Sửa Hồ Sơ</button>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
-              ${effs.slice(0, 36).map(ef => `
-                <div class="group relative rounded-2xl overflow-hidden bg-[#18191C] border border-white/10 h-36 p-3 flex flex-col justify-end">
-                  ${ef.preview ? `<img src="${ef.preview}" loading="lazy" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:opacity-95 transition-opacity pointer-events-none" />` : ''}
-                  <div class="relative z-10 text-[11.5px] font-semibold text-white bg-black/55 px-2 py-1 rounded-lg truncate">${escapeHtmlAi(ef.title)}</div>
-                </div>`).join('')}
+        if (titleEl) {
+          titleEl.innerHTML = `
+            <div class="flex items-center gap-2 shrink-0"><i data-lucide="store" class="w-5 h-5 text-[#B5BAC1]"></i><span class="font-bold text-white">Cửa hàng</span></div>
+            <div class="w-px h-5 bg-white/10 mx-1 hidden sm:block"></div>
+            <div class="flex items-center gap-1.5 text-[13.5px] font-medium">
+              <button type="button" onclick="renderShopTab('featured')" id="stab-shop-featured" class="px-2.5 py-1 rounded-[5px] bg-[#3F4147] text-white">Nổi Bật</button>
+              <button type="button" onclick="renderShopTab('browse')" id="stab-shop-browse" class="px-2.5 py-1 rounded-[5px] text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">Tìm duyệt</button>
+              <button type="button" onclick="renderShopTab('orbs')" id="stab-shop-orbs" class="px-2.5 py-1 rounded-[5px] text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">Cửa Hàng Orb</button>
+              <button type="button" onclick="renderShopTab('games')" id="stab-shop-games" class="px-2.5 py-1 rounded-[5px] text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">Cửa Hàng Trò Chơi</button>
             </div>`;
-        } catch (e) { specEl.innerHTML = `<div class="text-rose text-[12px]">Không tải được Cửa hàng hiệu ứng.</div>`; }
+        }
+        specEl.innerHTML = `<div class="p-6 text-[13px] text-[#949BA4]">Đang tải Cửa Hàng Discord...</div>`;
+        window._cachedShopCats = [];
+        window._cachedShopOrbs = 0;
+        window.renderShopTab = (tabKey = 'featured', searchVal = '') => {
+          ['featured', 'browse', 'orbs', 'games'].forEach(k => {
+            const btn = document.getElementById(`stab-shop-${k}`);
+            if (btn) {
+              btn.classList.toggle('bg-[#3F4147]', k === tabKey);
+              btn.classList.toggle('text-white', k === tabKey);
+            }
+          });
+          const cats = window._cachedShopCats || [];
+          const needle = (searchVal || '').trim().toLowerCase();
+          let items = [];
+          cats.forEach(c => {
+            (c.products || []).forEach(p => {
+              if (tabKey === 'orbs' && !p.orb_price) return;
+              if (needle && !(p.name || '').toLowerCase().includes(needle) && !(c.name || '').toLowerCase().includes(needle)) return;
+              items.push({ ...p, cat_name: c.name });
+            });
+          });
+          const avSrc = (state.myDiscordProfile && state.myDiscordProfile.avatar_url) || 'https://cdn.discordapp.com/embed/avatars/0.png';
+          specEl.innerHTML = `
+            <div class="flex-1 overflow-y-auto dc-scrollbar p-5 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 px-3 h-9 rounded-lg bg-[#1E1F22] border border-white/[0.06] w-full sm:w-72">
+                  <i data-lucide="search" class="w-4 h-4 text-[#949BA4] shrink-0"></i>
+                  <input type="text" value="${escapeHtmlAi(searchVal)}" oninput="renderShopTab('${tabKey}', this.value)" placeholder="Tìm kiếm vật phẩm Cửa Hàng..."
+                    class="flex-1 bg-transparent text-[13px] text-white placeholder-[#949BA4] focus:outline-none" />
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-3 h-8 rounded-full bg-[#2B2D31] border border-white/10 inline-flex items-center gap-1.5 text-[13px] font-bold text-white"><span class="text-[#A855F7]">◆</span><span>${Number(window._cachedShopOrbs || 0).toLocaleString()}</span></span>
+                  <a href="https://discord.com/shop" target="_blank" rel="noopener" class="px-3 h-8 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5">Mở Cửa Hàng Web <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div class="rounded-2xl p-6 bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0EA5E9] border border-white/10 space-y-2 text-white">
+                  <div class="text-[20px] font-extrabold">Bộ Sưu Tập Trang Trí Hồ Sơ</div>
+                  <p class="text-[12.5px] text-white/85">Thử trực tiếp Trang trí Avatar &amp; Hiệu ứng Hồ sơ Discord trên tài khoản của bạn.</p>
+                </div>
+                <div class="rounded-2xl p-6 bg-gradient-to-r from-[#18181B] via-[#27272A] to-[#3F3F46] border border-white/10 space-y-2 text-white">
+                  <div class="text-[20px] font-extrabold">DARK MODE &amp; ORB DROPS</div>
+                  <p class="text-[12.5px] text-white/80">Đổi Orbs nhận được từ Nhiệm Vụ lấy vật phẩm độc quyền.</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                ${items.length ? items.slice(0, 32).map(p => {
+                  const priceLabel = p.orb_price ? `◆ ${p.orb_price.toLocaleString()} Orbs` : (p.price_amount ? `${(p.price_amount / 1).toLocaleString('vi-VN')} đ` : 'Miễn phí / Nitro');
+                  return `
+                    <div class="dc-shop-card rounded-xl bg-[#2B2D31] border border-white/[0.06] overflow-hidden flex flex-col justify-between hover:border-[#5865F2]/60 transition-colors">
+                      <div class="h-32 bg-[#1E1F22] relative flex items-center justify-center p-3 overflow-hidden">
+                        <img src="${avSrc}" class="w-14 h-14 rounded-full object-cover opacity-55" />
+                        ${p.preview_url ? `<img src="${escapeHtmlAi(p.preview_url)}" loading="lazy" class="absolute inset-0 m-auto w-24 h-24 object-contain pointer-events-none" />` : ''}
+                      </div>
+                      <div class="p-3 space-y-2">
+                        <div class="text-[14px] font-bold text-white truncate">${escapeHtmlAi(p.name)}</div>
+                        <div class="flex items-center justify-between gap-2 text-[12px]">
+                          <span class="text-[#DBDEE1] font-semibold">${escapeHtmlAi(priceLabel)}</span>
+                          <a href="https://discord.com/shop#itemSkuId=${encodeURIComponent(p.sku_id)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-[4px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[11.5px] font-semibold">Mua</a>
+                        </div>
+                      </div>
+                    </div>`;
+                }).join('') : `<div class="col-span-full py-10 text-center text-[13px] text-[#949BA4]">Chưa có vật phẩm phù hợp.</div>`}
+              </div>
+            </div>`;
+          refreshIcons();
+        };
+        try {
+          const rs = await fetch(`/api/discord/shop?account_id=${encodeURIComponent(accParam)}`);
+          const ds = await rs.json();
+          window._cachedShopCats = (ds && ds.categories) || [];
+          window._cachedShopOrbs = (ds && ds.orbs) || 0;
+          renderShopTab('featured', '');
+        } catch (e) { specEl.innerHTML = `<div class="p-6 text-rose text-[13px]">Không tải được Cửa hàng Discord.</div>`; }
       } else if (viewName === 'discover') {
         if (titleEl) titleEl.innerHTML = `<i data-lucide="compass" class="w-4 h-4 text-emerald-400"></i><span>Khám phá Máy chủ</span>`;
         specEl.innerHTML = `
@@ -12373,6 +12955,7 @@ beyond the veil, control returns</textarea>
       }
       if (bnr && p.banner_url) bnr.style.backgroundImage = `url("${p.banner_url}")`;
       if (sel && p.profile_effect_id) sel.value = String(p.profile_effect_id);
+      renderProfileEffectPickerGrid(document.getElementById('dc-prof-effect-search')?.value || '');
       if (pUser) pUser.textContent = p.username || '';
       if (pClan) {
         if (p.clan_tag) {
@@ -12394,7 +12977,10 @@ beyond the veil, control returns</textarea>
       if (pConnsWrap && pConns) {
         const cl = Array.isArray(p.connected_accounts) ? p.connected_accounts : [];
         if (cl.length) {
-          pConns.innerHTML = cl.slice(0, 4).map(c => `<div class="px-2 py-1 rounded bg-black/30 flex items-center justify-between text-[11px]"><span class="capitalize font-semibold">${escapeHtmlAi(c.type)}</span><span class="truncate">${escapeHtmlAi(c.name)}</span></div>`).join('');
+          pConns.innerHTML = cl.slice(0, 6).map(c => {
+            const ext = _getConnectionExternalUrl(c);
+            return `<div class="flex items-center justify-between gap-2 text-[12px] py-0.5"><span class="flex items-center gap-2 min-w-0">${_renderConnectionBrandIcon(c.type)}<span class="truncate text-[#DBDEE1] font-medium">${escapeHtmlAi(c.name)}</span></span>${ext ? `<a href="${ext}" target="_blank" rel="noopener" class="text-[#949BA4] hover:text-white shrink-0"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>` : ''}</div>`;
+          }).join('');
           pConnsWrap.classList.remove('hidden');
         } else pConnsWrap.classList.add('hidden');
       }
@@ -12550,6 +13136,7 @@ beyond the veil, control returns</textarea>
         const data = await res.json();
         if (data && data.success) {
           closeDiscordCaptchaModal();
+          closeDiscordProfileEditorModal();
           closeDiscordProfileModal();
           pendingProfilePayload = null;
           clientAvatarDataUri = '';
@@ -14853,6 +15440,437 @@ beyond the veil, control returns</textarea>
         renderAiHistoryList();
         renderAiMessages();
       }
+    }
+    async function enrollDiscordQuest(questId) {
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/quests/${encodeURIComponent(questId)}/enroll`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account_id: accIdParam })
+        });
+        const data = await res.json();
+        if (data && data.success) { showToast('Đã nhận Nhiệm Vụ Discord!'); openDiscordSpecialView('quests'); }
+        else showToast((data && data.message) || 'Không nhận được nhiệm vụ');
+      } catch (e) {}
+    }
+
+    async function claimDiscordQuest(questId, captchaPayload = null) {
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/quests/${encodeURIComponent(questId)}/claim`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account_id: accIdParam, ...(captchaPayload || {}) })
+        });
+        const data = await res.json();
+        if (data && data.captcha_required) return openDiscordCaptchaModal(data, (cap) => claimDiscordQuest(questId, cap));
+        if (data && data.success) { showToast('Đã nhận Phần Thưởng Nhiệm Vụ!'); openDiscordSpecialView('quests'); }
+        else showToast((data && data.message) || 'Chưa thể nhận phần thưởng');
+      } catch (e) {}
+    }
+
+    /* ---------- SERVER HEADER/RIGHT-CLICK CONTEXT MENU, SERVER SETTINGS & CHANNEL SETTINGS ---------- */
+    let _menuTargetGuildId = '';
+    function _getGuildPermFlags(guildId) {
+      const g = (state.guilds || []).find(x => String(x.id) === String(guildId));
+      if (!g) return { guild: null, isAdmin: false, canManageGuild: false, canManageChannels: false, owner: false };
+      return {
+        guild: g,
+        owner: Boolean(g.owner),
+        isAdmin: Boolean(g.is_admin || g.owner),
+        canManageGuild: Boolean(g.can_manage_guild || g.is_admin || g.owner),
+        canManageChannels: Boolean(g.can_manage_channels || g.is_admin || g.owner),
+      };
+    }
+
+    function openServerContextMenu(guildId, ev, origin = 'rail') {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      const gid = String(guildId || state.activeGuildId || '');
+      if (!gid) return;
+      _menuTargetGuildId = gid;
+      const menu = document.getElementById('dc-server-context-menu');
+      const itemsBox = document.getElementById('dc-server-menu-items');
+      const subBox = document.getElementById('dc-server-settings-submenu');
+      if (!menu || !itemsBox) return;
+
+      const perm = _getGuildPermFlags(gid);
+      const isMuted = Boolean(state.mutedGuilds[gid]);
+      const hideMuted = Boolean(state.hideMutedChannels[gid]);
+      itemsBox.innerHTML = `
+        <button type="button" onclick="readAllDiscord('guilds'); closeServerContextMenu()" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left flex items-center justify-between text-[#B5BAC1] hover:text-white"><span>Đánh Dấu Đã Đọc</span></button>
+        <div class="my-1 border-t border-white/[0.06]"></div>
+        <button type="button" onclick="closeServerContextMenu(); selectInboxGuild('${escapeHtmlAi(gid)}').then(()=>openVoiceInviteModal())" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left font-medium text-[#DBDEE1] hover:text-white">Mời Vào Máy Chủ</button>
+        <div class="my-1 border-t border-white/[0.06]"></div>
+        <button type="button" onclick="toggleGuildMute('${escapeHtmlAi(gid)}')" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left text-[#DBDEE1] hover:text-white">${isMuted ? 'Bỏ tắt âm Máy chủ' : 'Tắt âm Máy chủ'}</button>
+        <label class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] flex items-center justify-between cursor-pointer text-[#DBDEE1] hover:text-white">
+          <span>Ẩn Các Kênh Bị Tắt Âm</span>
+          <input type="checkbox" ${hideMuted ? 'checked' : ''} onchange="state.hideMutedChannels['${escapeHtmlAi(gid)}']=this.checked; closeServerContextMenu(); renderGuildChannelsList();" class="w-4 h-4 accent-[#5865F2]" />
+        </label>
+        <div class="my-1 border-t border-white/[0.06]"></div>
+        <div onmouseenter="showServerSettingsSubmenu('${escapeHtmlAi(gid)}', this)" onclick="showServerSettingsSubmenu('${escapeHtmlAi(gid)}', this)"
+          class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] flex items-center justify-between text-[#DBDEE1] hover:text-white cursor-pointer">
+          <span class="flex items-center gap-1.5"><span>Cài đặt máy chủ</span>${perm.canManageGuild ? '' : '<i data-lucide="lock" class="w-3 h-3 opacity-65"></i>'}</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0"></i>
+        </div>
+        <button type="button" onclick="closeServerContextMenu(); openDiscordProfileEditorModal()" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left text-[#DBDEE1] hover:text-white">Chỉnh Sửa Hồ Sơ Theo Máy Chủ</button>
+        ${perm.canManageChannels ? `
+        <div class="my-1 border-t border-white/[0.06]"></div>
+        <button type="button" onclick="closeServerContextMenu(); openCreateChannelModal(0, '', '${escapeHtmlAi(gid)}')" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left text-[#DBDEE1] hover:text-white">Tạo kênh</button>
+        <button type="button" onclick="closeServerContextMenu(); openCreateChannelModal(4, '', '${escapeHtmlAi(gid)}')" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left text-[#DBDEE1] hover:text-white">Tạo Danh Mục</button>
+        <button type="button" onclick="closeServerContextMenu(); selectInboxGuild('${escapeHtmlAi(gid)}').then(()=>openGuildEventsModal())" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left text-[#DBDEE1] hover:text-white">Tạo Sự kiện</button>` : ''}
+        <div class="my-1 border-t border-white/[0.06]"></div>
+        <button type="button" onclick="navigator.clipboard?.writeText('${escapeHtmlAi(gid)}'); showToast('Đã sao chép ID Máy chủ: ${escapeHtmlAi(gid)}'); closeServerContextMenu()" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left flex items-center justify-between text-[#DBDEE1] hover:text-white"><span>Sao Chép ID Máy Chủ</span><span class="px-1 rounded border border-current text-[9px] font-bold">ID</span></button>
+        ${!perm.owner ? `<button type="button" onclick="leaveActiveGuildMenu('${escapeHtmlAi(gid)}')" class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#DA373C] text-left text-[#F23F43] hover:text-white font-semibold">Rời Máy Chủ</button>` : ''}`;
+
+      if (subBox) subBox.classList.add('hidden');
+      menu.classList.remove('hidden');
+      let x = (ev && ev.clientX) ? ev.clientX : 84;
+      let y = (ev && ev.clientY) ? ev.clientY : 80;
+      if (origin === 'header' && ev?.currentTarget) {
+        const rect = ev.currentTarget.getBoundingClientRect();
+        x = rect.left;
+        y = rect.bottom + 6;
+      }
+      menu.style.left = `${Math.min(window.innerWidth - 260, Math.max(12, Math.round(x)))}px`;
+      menu.style.top = `${Math.min(window.innerHeight - 380, Math.max(48, Math.round(y)))}px`;
+      refreshIcons();
+    }
+
+    function showServerSettingsSubmenu(guildId, rowEl) {
+      const subBox = document.getElementById('dc-server-settings-submenu');
+      if (!subBox || !rowEl) return;
+      const gid = String(guildId || _menuTargetGuildId);
+      const perm = _getGuildPermFlags(gid);
+      const subItems = [
+        ['profile', 'Hồ Sơ Máy Chủ'],
+        ['engagement', 'Tương Tác'],
+        ['boosts', 'Đặc Quyền Nâng Cấp'],
+        ['emojis', 'Emoji'],
+        ['stickers', 'Sticker'],
+        ['soundboard', 'Biểu Cảm Tiếng'],
+        ['members', 'Thành viên'],
+        ['roles', 'Vai trò'],
+        ['invites', 'Lời mời'],
+        ['safety', 'Thiết lập An toàn'],
+        ['audit', 'Nhật Ký Chỉnh Sửa'],
+        ['bans', 'Chặn'],
+      ];
+      subBox.innerHTML = (perm.canManageGuild ? '' : '<div class="px-2 py-1 text-[11px] text-[#F59E0B] border-b border-white/[0.06] mb-1">Chế độ Xem (Cần quyền Quản trị)</div>') +
+        subItems.map(([tab, label]) => `
+          <button type="button" onclick="closeServerContextMenu(); openGuildSettingsModal('${escapeHtmlAi(gid)}', '${tab}')"
+            class="w-full px-2.5 py-1.5 rounded-[4px] hover:bg-[#5865F2] text-left text-[#DBDEE1] hover:text-white">${label}</button>`).join('');
+      const r = rowEl.getBoundingClientRect();
+      const leftPos = (r.right + 230 < window.innerWidth) ? r.right + 4 : Math.max(8, r.left - 228);
+      subBox.style.left = `${Math.round(leftPos)}px`;
+      subBox.style.top = `${Math.min(window.innerHeight - 360, Math.max(48, Math.round(r.top - 10)))}px`;
+      subBox.classList.remove('hidden');
+    }
+
+    function closeServerContextMenu() {
+      document.getElementById('dc-server-context-menu')?.classList.add('hidden');
+      document.getElementById('dc-server-settings-submenu')?.classList.add('hidden');
+    }
+    document.addEventListener('click', () => closeServerContextMenu());
+
+    function toggleGuildMute(gid) {
+      state.mutedGuilds[String(gid)] = !state.mutedGuilds[String(gid)];
+      showToast(state.mutedGuilds[String(gid)] ? 'Đã tắt âm máy chủ này' : 'Đã bỏ tắt âm máy chủ');
+      closeServerContextMenu();
+    }
+
+    async function leaveActiveGuildMenu(gid) {
+      closeServerContextMenu();
+      const perm = _getGuildPermFlags(gid);
+      if (!confirm(`Bạn chắc chắn muốn rời máy chủ "${perm.guild?.name || gid}"?`)) return;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/guild_leave/${encodeURIComponent(gid)}?account_id=${encodeURIComponent(accIdParam)}`, { method: 'DELETE' });
+        const d = await res.json();
+        if (d && d.success) {
+          showToast('Đã rời máy chủ.');
+          state.activeGuildId = null;
+          await syncRealInbox();
+        } else showToast((d && d.message) || 'Không thể rời máy chủ');
+      } catch (e) {}
+    }
+
+    let _gsActiveData = null;
+    let _gsGuildId = '';
+    let _gsBannerBg = 'linear-gradient(135deg,#F8FAFC,#E2E8F0)';
+    const GS_BANNER_SWATCHES = [
+      'linear-gradient(135deg,#F8FAFC,#CBD5E1)',
+      'linear-gradient(135deg,#EC4899,#F43F5E)',
+      'linear-gradient(135deg,#EF4444,#DC2626)',
+      'linear-gradient(135deg,#F97316,#EA580C)',
+      'linear-gradient(135deg,#FACC15,#EAB308)',
+      'linear-gradient(135deg,#8B5CF6,#6D28D9)',
+      'linear-gradient(135deg,#38BDF8,#2563EB)',
+      'linear-gradient(135deg,#2DD4BF,#0D9488)',
+      'linear-gradient(135deg,#65A30D,#3F6212)',
+      'linear-gradient(135deg,#3F3F46,#18181B)',
+    ];
+
+    async function openGuildSettingsModal(guildId, tab = 'profile') {
+      const gid = String(guildId || state.activeGuildId || '');
+      if (!gid) return;
+      _gsGuildId = gid;
+      const modal = document.getElementById('dc-guild-settings-modal');
+      const perm = _getGuildPermFlags(gid);
+      document.getElementById('gs-sidebar-title').textContent = (perm.guild?.name || 'MÁY CHỦ').toUpperCase();
+      document.getElementById('gs-admin-banner').classList.toggle('hidden', perm.canManageGuild);
+      if (modal) modal.classList.remove('hidden');
+      _gsActiveData = { guild: perm.guild || { id: gid, name: 'Server' }, invites: [], bans: [], audit_logs: [] };
+      setGuildSettingsTab(tab);
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/guild_settings/${encodeURIComponent(gid)}?account_id=${encodeURIComponent(accIdParam)}`);
+        const data = await res.json();
+        if (data && data.success) {
+          _gsActiveData = data;
+          if (data.guild?.name) document.getElementById('gs-sidebar-title').textContent = data.guild.name.toUpperCase();
+          setGuildSettingsTab(tab);
+        }
+      } catch (e) {}
+    }
+
+    function closeGuildSettingsModal() {
+      document.getElementById('dc-guild-settings-modal')?.classList.add('hidden');
+    }
+
+    function selectGuildBannerSwatch(bg) {
+      _gsBannerBg = bg;
+      const pv = document.getElementById('gs-preview-banner');
+      if (pv) pv.style.background = bg;
+    }
+
+    function setGuildSettingsTab(tab) {
+      document.querySelectorAll('.gs-tab-btn').forEach(b => {
+        const on = b.dataset.gtab === tab;
+        b.classList.toggle('bg-[#404249]', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('font-medium', on);
+        b.classList.toggle('text-[#B5BAC1]', !on);
+      });
+      const body = document.getElementById('gs-tab-body');
+      if (!body) return;
+      const d = _gsActiveData || { guild: {}, invites: [], bans: [], audit_logs: [] };
+      const g = d.guild || {};
+      const perm = _getGuildPermFlags(_gsGuildId);
+      const roAttr = perm.canManageGuild ? '' : 'disabled';
+
+      if (tab === 'profile') {
+        const gInit = (g.name || 'S').slice(0, 2).toUpperCase();
+        body.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="lg:col-span-7 space-y-6">
+              <div>
+                <h3 class="text-[20px] font-bold text-white">Hồ Sơ Máy Chủ</h3>
+                <p class="text-[13px] text-[#B5BAC1] mt-1">Tùy chỉnh cách máy chủ của bạn xuất hiện trong liên kết mời và tin nhắn Kênh Thông Báo.</p>
+              </div>
+              <div>
+                <label class="block text-[13px] font-semibold text-white mb-1.5">Tên</label>
+                <input id="gs-name-input" ${roAttr} type="text" value="${escapeHtmlAi(g.name || '')}" oninput="const el=document.getElementById('gs-preview-name'); if(el) el.textContent=this.value;"
+                  class="w-full h-10 px-3 rounded-[6px] bg-[#1E1F22] border border-white/[0.08] text-white text-[14px] focus:outline-none focus:border-[#5865F2]" />
+              </div>
+              <div class="border-t border-white/[0.06] pt-4 space-y-2">
+                <div class="text-[14px] font-bold text-white">Biểu tượng</div>
+                <p class="text-[12px] text-[#949BA4]">Chúng tôi khuyến nghị sử dụng hình ảnh có kích thước tối thiểu 512x512.</p>
+                <div class="flex items-center gap-2 pt-1">
+                  <button type="button" ${roAttr} onclick="showToast('Chọn ảnh biểu tượng 512x512')" class="px-4 h-9 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] disabled:opacity-45 text-white text-[13px] font-semibold">Thay Đổi Biểu Tượng Máy Chủ</button>
+                </div>
+              </div>
+              <div class="border-t border-white/[0.06] pt-4 space-y-2.5">
+                <div class="text-[14px] font-bold text-white">Biểu Ngữ</div>
+                <div class="grid grid-cols-5 gap-2">
+                  ${GS_BANNER_SWATCHES.map(sw => `<button type="button" onclick="selectGuildBannerSwatch('${sw}')" class="h-11 rounded-[8px] border border-white/15 hover:scale-105 transition-transform" style="background:${sw};"></button>`).join('')}
+                </div>
+              </div>
+              <div>
+                <label class="block text-[13px] font-semibold text-white mb-1.5">Mô tả</label>
+                <textarea id="gs-desc-input" ${roAttr} rows="3" class="w-full p-3 rounded-[6px] bg-[#1E1F22] border border-white/[0.08] text-white text-[13.5px] resize-none" placeholder="Cho mọi người biết thêm về máy chủ...">${escapeHtmlAi(g.description || '')}</textarea>
+              </div>
+              ${perm.canManageGuild ? `<button type="button" onclick="saveGuildSettings()" class="px-5 h-9 rounded-[6px] bg-[#248046] hover:bg-[#1A6334] text-white text-[13px] font-semibold">Lưu Thay Đổi Máy Chủ</button>` : ''}
+            </div>
+
+            <!-- Right 1:1 Server Profile Preview Card (Ảnh 9/10) -->
+            <div class="lg:col-span-5">
+              <div class="rounded-[12px] overflow-hidden bg-[#232428] border border-white/[0.08] shadow-xl">
+                <div id="gs-preview-banner" class="h-24 w-full" style="background:${g.banner ? `url('${g.banner}') center/cover` : _gsBannerBg};"></div>
+                <div class="px-4 pb-4 -mt-8 relative">
+                  <div class="w-16 h-16 rounded-2xl bg-[#313338] border-4 border-[#232428] overflow-hidden flex items-center justify-center text-lg font-bold text-white mb-2">
+                    ${g.icon ? `<img src="${escapeHtmlAi(g.icon)}" class="w-full h-full object-cover" />` : gInit}
+                  </div>
+                  <div id="gs-preview-name" class="text-[17px] font-bold text-white">${escapeHtmlAi(g.name || 'Server')}</div>
+                  <div class="text-[12px] text-[#B5BAC1] flex items-center gap-3 mt-1">
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#23A55A]"></span>${Number(g.approximate_presence_count || 1)} Trực tuyến</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#80848E]"></span>${Number(g.approximate_member_count || (state.guildMembers || []).length || 1)} thành viên</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      } else if (tab === 'roles') {
+        const roles = state.guildRoles || [];
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white">Vai Trò (${roles.length})</h3>
+          <div class="space-y-1.5">${roles.map(r => `<div class="p-3 rounded-lg bg-[#2B2D31] flex items-center justify-between"><span class="flex items-center gap-2 font-semibold text-white"><span class="w-3 h-3 rounded-full" style="background:${escapeHtmlAi(r.color || '#99aab5')};"></span><span>${escapeHtmlAi(r.name)}</span></span><span class="text-[11px] font-mono text-[#949BA4]">${escapeHtmlAi(r.id)}</span></div>`).join('') || '<div class="text-[#949BA4]">Không có vai trò nào.</div>'}</div>`;
+      } else if (tab === 'members') {
+        const mbs = state.guildMembers || [];
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white">Thành Viên (${mbs.length})</h3>
+          <div class="space-y-1.5">${mbs.slice(0, 50).map(mb => `<div class="p-2.5 rounded-lg bg-[#2B2D31] flex items-center justify-between"><div class="flex items-center gap-2.5"><img src="${escapeHtmlAi(mb.avatar)}" class="w-8 h-8 rounded-full object-cover" /><span class="font-semibold text-white">${escapeHtmlAi(mb.name)}</span></div><span class="text-[11.5px] text-[#949BA4]">${escapeHtmlAi(mb.status)}</span></div>`).join('')}</div>`;
+      } else if (tab === 'invites') {
+        const invs = d.invites || [];
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white">Lời Mời Đang Hoạt Động (${invs.length})</h3>
+          <div class="space-y-1.5">${invs.map(iv => `<div class="p-3 rounded-lg bg-[#2B2D31] flex items-center justify-between font-mono text-[12.5px]"><span class="text-white">discord.gg/${escapeHtmlAi(iv.code)}</span><span class="text-[#B5BAC1]">${iv.uses} lượt dùng • ${escapeHtmlAi(iv.inviter)}</span></div>`).join('') || '<div class="text-[#949BA4]">Không có dữ liệu hoặc thiếu quyền Manage Guild.</div>'}</div>`;
+      } else if (tab === 'bans') {
+        const bans = d.bans || [];
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white">Danh Sách Chặn (${bans.length})</h3>
+          <div class="space-y-1.5">${bans.map(b => `<div class="p-3 rounded-lg bg-[#2B2D31] flex items-center justify-between"><span class="font-semibold text-white">${escapeHtmlAi(b.username)}</span><span class="text-[12px] text-[#949BA4]">${escapeHtmlAi(b.reason || 'Không ghi lý do')}</span></div>`).join('') || '<div class="text-[#949BA4]">Không có người dùng nào bị chặn (hoặc không đủ quyền).</div>'}</div>`;
+      } else if (tab === 'audit') {
+        const logs = d.audit_logs || [];
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white">Nhật Ký Chỉnh Sửa (${logs.length})</h3>
+          <div class="space-y-1.5">${logs.map(lg => `<div class="p-3 rounded-lg bg-[#2B2D31] flex items-center justify-between text-[13px]"><span class="text-white font-semibold">${escapeHtmlAi(lg.user)} • Action #${lg.action_type}</span><span class="text-[#949BA4]">${escapeHtmlAi(lg.reason || '')}</span></div>`).join('') || '<div class="text-[#949BA4]">Không có nhật ký khả dụng.</div>'}</div>`;
+      } else if (tab === 'safety') {
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white">Thiết Lập An Toàn</h3>
+          <div class="p-4 rounded-xl bg-[#2B2D31] space-y-3">
+            <label class="block text-[13px] font-semibold text-white">Cấp độ Xác minh</label>
+            <select id="gs-verify-select" ${roAttr} class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] text-white border border-white/10">
+              <option value="0" ${Number(g.verification_level)===0?'selected':''}>Không giới hạn</option>
+              <option value="1" ${Number(g.verification_level)===1?'selected':''}>Thấp (Email đã xác minh)</option>
+              <option value="2" ${Number(g.verification_level)===2?'selected':''}>Trung bình (Đăng ký > 5 phút)</option>
+              <option value="3" ${Number(g.verification_level)===3?'selected':''}>Cao (Ở server > 10 phút)</option>
+            </select>
+            ${perm.canManageGuild ? `<button type="button" onclick="saveGuildSettings()" class="px-4 h-8 rounded-[5px] bg-[#248046] text-white font-semibold text-[12.5px]">Lưu Bảo Mật</button>` : ''}
+          </div>`;
+      } else {
+        body.innerHTML = `<h3 class="text-[20px] font-bold text-white capitalize">${escapeHtmlAi(tab)}</h3>
+          <div class="p-4 rounded-xl bg-[#2B2D31] text-[13px] text-[#B5BAC1]">Dữ liệu máy chủ đang được đồng bộ trực tiếp từ Discord Gateway v9.</div>`;
+      }
+      refreshIcons();
+    }
+
+    async function saveGuildSettings(captchaPayload = null) {
+      const perm = _getGuildPermFlags(_gsGuildId);
+      if (!perm.canManageGuild) { showToast('Bạn không có quyền Quản trị viên máy chủ này.'); return; }
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      const nameEl = document.getElementById('gs-name-input');
+      const descEl = document.getElementById('gs-desc-input');
+      const verEl = document.getElementById('gs-verify-select');
+      const body = { account_id: accIdParam, ...(captchaPayload || {}) };
+      if (nameEl) body.name = nameEl.value.trim();
+      if (descEl) body.description = descEl.value;
+      if (verEl) body.verification_level = Number(verEl.value);
+      try {
+        const res = await fetch(`/api/discord/guild_settings/${encodeURIComponent(_gsGuildId)}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data && data.captcha_required) return openDiscordCaptchaModal(data, (cap) => saveGuildSettings(cap));
+        if (data && data.success) {
+          showToast('Đã lưu Cài Đặt Máy Chủ!');
+          await syncRealInbox();
+        } else showToast((data && data.message) || 'Không lưu được cài đặt máy chủ');
+      } catch (e) {}
+    }
+
+    let _csChannelId = '';
+    function openChannelSettingsModal(channelId) {
+      const cid = String(channelId || state.activeInboxId || '');
+      if (!cid) return;
+      _csChannelId = cid;
+      const ch = (state.guildChannels || []).find(c => String(c.id) === cid) || { id: cid, name: state.activeGuildChannelName || 'channel', topic: state.activeGuildChannelTopic || '', rate_limit_per_user: 0, nsfw: false };
+      const perm = _getGuildPermFlags(state.activeGuildId);
+      const modal = document.getElementById('dc-channel-settings-modal');
+      document.getElementById('cs-modal-title').textContent = `Cài Đặt Kênh — #${ch.name}`;
+      document.getElementById('cs-name-input').value = ch.name || '';
+      document.getElementById('cs-name-input').disabled = !perm.canManageChannels;
+      document.getElementById('cs-topic-input').value = ch.topic || '';
+      document.getElementById('cs-topic-input').disabled = !perm.canManageChannels;
+      document.getElementById('cs-slowmode-input').value = Number(ch.rate_limit_per_user || 0);
+      document.getElementById('cs-slowmode-val').textContent = `${Number(ch.rate_limit_per_user || 0)}s`;
+      document.getElementById('cs-nsfw-input').checked = Boolean(ch.nsfw);
+      document.getElementById('cs-perm-notice').classList.toggle('hidden', perm.canManageChannels);
+      document.getElementById('cs-save-btn').disabled = !perm.canManageChannels;
+      document.getElementById('cs-delete-btn').disabled = !perm.canManageChannels;
+      const owCount = Array.isArray(ch.permission_overwrites) ? ch.permission_overwrites.length : 0;
+      document.getElementById('cs-overwrites-summary').textContent = `Trạng thái: ${ch.is_private ? 'Kênh Riêng Tư 🔒' : 'Kênh Công Khai'} • ${owCount} quy tắc quyền hạn (Overwrites)`;
+      if (modal) modal.classList.remove('hidden');
+      refreshIcons();
+    }
+    function closeChannelSettingsModal() { document.getElementById('dc-channel-settings-modal')?.classList.add('hidden'); }
+
+    async function saveChannelSettings(captchaPayload = null) {
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/channel/${encodeURIComponent(_csChannelId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            account_id: accIdParam,
+            name: document.getElementById('cs-name-input')?.value.trim(),
+            topic: document.getElementById('cs-topic-input')?.value,
+            rate_limit_per_user: Number(document.getElementById('cs-slowmode-input')?.value || 0),
+            nsfw: Boolean(document.getElementById('cs-nsfw-input')?.checked),
+            ...(captchaPayload || {}),
+          })
+        });
+        const data = await res.json();
+        if (data && data.captcha_required) return openDiscordCaptchaModal(data, (cap) => saveChannelSettings(cap));
+        if (data && data.success) {
+          showToast('Đã lưu cài đặt kênh!');
+          closeChannelSettingsModal();
+          if (state.activeGuildId) await selectInboxGuild(state.activeGuildId);
+        } else showToast((data && data.message) || 'Không lưu được cài đặt kênh');
+      } catch (e) {}
+    }
+
+    async function deleteChannelConfirm() {
+      if (!confirm('Bạn chắc chắn muốn xoá kênh này vĩnh viễn?')) return;
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/channel/${encodeURIComponent(_csChannelId)}?account_id=${encodeURIComponent(accIdParam)}`, { method: 'DELETE' });
+        const d = await res.json();
+        if (d && d.success) {
+          showToast('Đã xoá kênh!');
+          closeChannelSettingsModal();
+          if (state.activeGuildId) await selectInboxGuild(state.activeGuildId);
+        } else showToast((d && d.message) || 'Không đủ quyền xoá kênh');
+      } catch (e) {}
+    }
+
+    let _ccGuildId = '';
+    let _ccParentId = '';
+    function openCreateChannelModal(type = 0, parentId = '', guildId = '') {
+      _ccGuildId = String(guildId || state.activeGuildId || '');
+      _ccParentId = String(parentId || '');
+      document.querySelectorAll('input[name="cc-type"]').forEach(r => { r.checked = Number(r.value) === Number(type); });
+      const inp = document.getElementById('cc-name-input');
+      if (inp) inp.value = '';
+      document.getElementById('dc-create-channel-modal')?.classList.remove('hidden');
+    }
+    function closeCreateChannelModal() { document.getElementById('dc-create-channel-modal')?.classList.add('hidden'); }
+    async function submitCreateChannel() {
+      const name = (document.getElementById('cc-name-input')?.value || '').trim();
+      if (!name || !_ccGuildId) return;
+      const ctype = Number(document.querySelector('input[name="cc-type"]:checked')?.value || 0);
+      const mainAcc = getMainAccount();
+      const accIdParam = mainAcc ? (mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id)) : 'main';
+      try {
+        const res = await fetch(`/api/discord/guild_channels/${encodeURIComponent(_ccGuildId)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account_id: accIdParam, name, type: ctype, parent_id: _ccParentId || undefined })
+        });
+        const d = await res.json();
+        if (d && d.success) {
+          showToast('Đã tạo kênh mới!');
+          closeCreateChannelModal();
+          await selectInboxGuild(_ccGuildId);
+        } else showToast((d && d.message) || 'Không thể tạo kênh');
+      } catch (e) {}
     }
   </script>
 </body>

@@ -15,6 +15,7 @@ _USER_GUILDS_CACHE = {}
 _INVITE_INFO_CACHE = {}
 _NITRO_CACHE = {}
 _ALL_EMOJIS_CACHE = {}
+_SHOP_CACHE = {}
 
 
 def _get_user_nitro_status(token: str):
@@ -721,10 +722,21 @@ def api_discord_inbox():
         for g in guilds_raw:
             gid = str(g.get('id') or '')
             gicon = g.get('icon')
+            try:
+                perms_int = int(g.get('permissions') or 0)
+            except Exception:
+                perms_int = 0
+            is_owner = bool(g.get('owner'))
+            is_admin = is_owner or ((perms_int & 0x8) != 0)
             guilds_list.append({
                 'id': gid,
                 'name': g.get('name', 'Server'),
-                'icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else ''
+                'icon': f"https://cdn.discordapp.com/icons/{gid}/{gicon}.png?size=64" if gicon else '',
+                'owner': is_owner,
+                'permissions': str(perms_int),
+                'is_admin': is_admin,
+                'can_manage_guild': is_admin or ((perms_int & 0x20) != 0),
+                'can_manage_channels': is_admin or ((perms_int & 0x10) != 0),
             })
 
         # Chuẩn Discord: server mới chưa nằm trong guild_positions xếp lên trên (int id giảm dần), rồi tới thứ tự user sắp
@@ -936,21 +948,43 @@ def _format_discord_message(m: dict) -> dict:
     if isinstance(raw_poll, dict):
         q_text = (raw_poll.get('question') or {}).get('text') or ''
         ans_list = []
-        counts_map = {str(c.get('id')): int(c.get('count') or 0) for c in ((raw_poll.get('results') or {}).get('answer_counts') or []) if isinstance(c, dict)}
+        res_block = raw_poll.get('results') or {}
+        counts_map = {}
+        me_voted_map = {}
+        for c in (res_block.get('answer_counts') or []):
+            if isinstance(c, dict):
+                cid = str(c.get('id') or '')
+                counts_map[cid] = int(c.get('count') or 0)
+                me_voted_map[cid] = bool(c.get('me_voted'))
+        total_votes = 0
         for ans in (raw_poll.get('answers') or []):
             if not isinstance(ans, dict):
                 continue
-            aid = str(ans.get('answer_id') or '')
+            aid_raw = ans.get('answer_id')
+            aid = str(aid_raw or '')
+            pm = ans.get('poll_media') or {}
+            em = pm.get('emoji') or {}
+            em_id = em.get('id')
+            em_anim = bool(em.get('animated'))
+            cnt = counts_map.get(aid, 0)
+            total_votes += cnt
             ans_list.append({
                 'id': aid,
-                'text': ((ans.get('poll_media') or {}).get('text')) or '',
-                'count': counts_map.get(aid, 0),
+                'answer_id': int(aid_raw) if str(aid_raw).isdigit() else aid,
+                'text': pm.get('text') or '',
+                'emoji': em.get('name') or '',
+                'emoji_url': f"https://cdn.discordapp.com/emojis/{em_id}.{'gif' if em_anim else 'webp'}?size=32" if em_id else '',
+                'count': cnt,
+                'me_voted': me_voted_map.get(aid, False),
             })
         if q_text:
             poll_obj = {
                 'question': q_text,
                 'answers': ans_list,
+                'total_votes': total_votes,
+                'expiry': raw_poll.get('expiry') or '',
                 'allow_multiselect': bool(raw_poll.get('allow_multiselect')),
+                'is_finalized': bool(res_block.get('is_finalized')),
             }
 
     attachments = []
@@ -1143,12 +1177,26 @@ def api_discord_guild_channels(guild_id):
                 pid = str(ch.get('parent_id') or '')
                 cinfo = cats.get(pid)
                 is_v = ctype in (2, 13)
+                raw_ows = ch.get('permission_overwrites') or []
+                is_priv = False
+                for ow in raw_ows:
+                    if isinstance(ow, dict) and str(ow.get('id') or '') == str(guild_id):
+                        try:
+                            if (int(ow.get('deny') or 0) & 1024) != 0:
+                                is_priv = True
+                        except Exception:
+                            pass
                 chs.append({
                     'id': ch_id_str,
                     'name': ch.get('name', 'channel'),
                     'topic': ch.get('topic') or '',
                     'type': ctype,
                     'is_voice': is_v,
+                    'is_announcement': ctype == 5,
+                    'is_private': is_priv,
+                    'nsfw': bool(ch.get('nsfw')),
+                    'rate_limit_per_user': int(ch.get('rate_limit_per_user') or 0),
+                    'permission_overwrites': raw_ows[:25] if isinstance(raw_ows, list) else [],
                     'parent_id': pid,
                     'parent_name': cinfo['name'] if cinfo else '',
                     'parent_position': cinfo['position'] if cinfo else -1,
@@ -1430,18 +1478,75 @@ def api_discord_profile():
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
 
-    def _build_available_effects():
+    def _build_available_effects(tok: str = None):
+        from modules.account.discord_effects import _extract_effect_urls_from_dict
+        by_id = {}
+        owned_skus = set()
+        if tok:
+            try:
+                rp_own = _DISCORD_HTTP.get(
+                    'https://discord.com/api/v9/users/@me/collectibles-purchases',
+                    headers={**headers_base, 'Authorization': tok},
+                    timeout=5,
+                )
+                if rp_own.status_code == 200 and isinstance(rp_own.json(), list):
+                    for item in rp_own.json():
+                        if isinstance(item, dict):
+                            for key in ('sku_id', 'id'):
+                                if item.get(key):
+                                    owned_skus.add(str(item[key]))
+                            pe = item.get('profile_effect') if isinstance(item.get('profile_effect'), dict) else item
+                            entry = _extract_effect_urls_from_dict(pe)
+                            if entry:
+                                entry['owned'] = True
+                                eid = str(entry.get('sku_id') or entry.get('id') or '')
+                                if eid:
+                                    owned_skus.add(eid)
+                                    by_id[eid] = entry
+            except Exception:
+                pass
+            try:
+                rp_cat = _DISCORD_HTTP.get(
+                    'https://discord.com/api/v9/user-profile-effects',
+                    headers={**headers_base, 'Authorization': tok},
+                    timeout=6,
+                )
+                if rp_cat.status_code == 200:
+                    body = rp_cat.json() or {}
+                    cfgs = body.get('profile_effect_configs') if isinstance(body, dict) else (body if isinstance(body, list) else [])
+                    for cfg in (cfgs or []):
+                        entry = _extract_effect_urls_from_dict(cfg)
+                        if not entry:
+                            continue
+                        eid = str(cfg.get('id') or entry.get('id') or '')
+                        sku = str(cfg.get('sku_id') or entry.get('sku_id') or eid)
+                        is_own = (eid in owned_skus) or (sku in owned_skus)
+                        entry['owned'] = is_own
+                        entry['id'] = eid or sku
+                        entry['sku_id'] = sku or eid
+                        key = entry['id']
+                        if key not in by_id or is_own:
+                            by_id[key] = entry
+            except Exception:
+                pass
         raw = load_effects() or {}
-        out = []
         for k, v in raw.items():
             if isinstance(v, dict):
-                out.append({
-                    'id': str(k),
-                    'title': v.get('title') or f'Effect {k}',
-                    'loop': v.get('loop') or v.get('intro') or '',
-                    'reduced': v.get('reduced') or v.get('loop') or ''
-                })
-        return out
+                sk = str(k)
+                if sk not in by_id:
+                    by_id[sk] = {
+                        'id': sk,
+                        'sku_id': sk,
+                        'title': v.get('title') or f'Effect {sk}',
+                        'intro': v.get('intro') or v.get('loop') or '',
+                        'loop': v.get('loop') or v.get('intro') or '',
+                        'reduced': v.get('reduced') or v.get('loop') or '',
+                        'thumbnail': v.get('thumbnail') or v.get('reduced') or v.get('loop') or '',
+                        'owned': sk in owned_skus,
+                    }
+        out = list(by_id.values())
+        out.sort(key=lambda x: (0 if x.get('owned') else 1, str(x.get('title') or '').lower()))
+        return out[:80]
 
     if request.method == 'GET':
         account_id = request.args.get('account_id')
@@ -1561,7 +1666,7 @@ def api_discord_profile():
                     'profile_frame_id': frame_id,
                     'profile_frame_data': frame_data,
                 },
-                'available_effects': _build_available_effects(),
+                'available_effects': _build_available_effects(token),
             })
         except Exception as e:
             return jsonify({'success': False, 'message': str(e)}), 500
@@ -1640,6 +1745,13 @@ def api_discord_profile():
             rp = requests.patch('https://discord.com/api/v9/users/@me/profile', headers=req_headers, json=prof_payload, timeout=10)
             discord_guard.record_response(token, rp.status_code, rp.headers, rp.text)
             pbody = rp.json() if rp.content else {}
+            if rp.status_code == 400 and isinstance(pbody, dict) and 'profile_effect_id' in prof_payload and not (pbody.get('captcha_sitekey') or pbody.get('captcha_key')):
+                alt_payload = {k: v for k, v in prof_payload.items() if k != 'profile_effect_id'}
+                eff_v = prof_payload['profile_effect_id']
+                alt_payload['profile_effect'] = {'sku_id': eff_v} if eff_v else None
+                rp = requests.patch('https://discord.com/api/v9/users/@me/profile', headers=req_headers, json=alt_payload, timeout=10)
+                discord_guard.record_response(token, rp.status_code, rp.headers, rp.text)
+                pbody = rp.json() if rp.content else {}
             if rp.status_code == 400 and isinstance(pbody, dict) and (pbody.get('captcha_sitekey') or pbody.get('captcha_key')):
                 return _captcha_resp(pbody)
             if rp.status_code != 200:
@@ -3560,6 +3672,492 @@ def api_discord_connections():
     except Exception:
         pass
     return jsonify({'success': True, 'connections': connections})
+
+
+@account_bp.route('/api/discord/poll_vote', methods=['POST'])
+@login_required
+def api_discord_poll_vote():
+    """Bỏ phiếu hoặc xoá phiếu bầu trực tiếp trên Discord Poll thật."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    message_id = str(data.get('message_id') or '').strip()
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token or not channel_id or not message_id:
+        return jsonify({'success': False, 'message': 'Thiếu thông tin Poll'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+
+    raw_ids = data.get('answer_ids') or []
+    answer_ids = []
+    for x in raw_ids:
+        try:
+            answer_ids.append(int(x))
+        except Exception:
+            pass
+    remove_id = data.get('remove_answer_id')
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+    try:
+        url = f'https://discord.com/api/v9/channels/{channel_id}/polls/{message_id}/answers'
+        res = _DISCORD_HTTP.put(url, headers=headers, json={'answer_ids': answer_ids}, timeout=8)
+        if res.status_code in (404, 405) and not answer_ids and remove_id is not None:
+            res = _DISCORD_HTTP.delete(f'{url}/{remove_id}/@me', headers=headers, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 204):
+            return jsonify({'success': True, 'answer_ids': answer_ids})
+        cap = _extract_discord_captcha(res, 'Discord yêu cầu xác minh CAPTCHA để bỏ phiếu.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Poll vote trả về {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/quests', methods=['GET'])
+@login_required
+def api_discord_quests():
+    """Lấy danh sách Nhiệm Vụ Discord thật (/quests/@me) và số dư Orbs."""
+    user_id = session['user_id']
+    token = _resolve_active_token(user_id, request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'quests': [], 'orbs': 0})
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    quests = []
+    orbs = 0
+    try:
+        r_bal = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me/virtual-currency/balance', headers=headers, timeout=5)
+        if r_bal.status_code == 200 and isinstance(r_bal.json(), dict):
+            orbs = int(r_bal.json().get('balance') or 0)
+    except Exception:
+        pass
+    try:
+        r_q = _DISCORD_HTTP.get('https://discord.com/api/v9/quests/@me', headers=headers, timeout=8)
+        if r_q.status_code == 200 and isinstance(r_q.json(), dict):
+            for q in (r_q.json().get('quests') or []):
+                if not isinstance(q, dict):
+                    continue
+                qid = str(q.get('id') or '')
+                cfg = q.get('config') or {}
+                msgs = cfg.get('messages') or {}
+                assets = cfg.get('assets') or {}
+                rewards_cfg = cfg.get('rewards_config') or {}
+                rw_list = rewards_cfg.get('rewards') or []
+                first_rw = rw_list[0] if (isinstance(rw_list, list) and rw_list) else {}
+                orbs_amt = 0
+                if isinstance(first_rw, dict):
+                    orbs_amt = int(first_rw.get('orb_quantity') or 0)
+                hero = assets.get('hero') or assets.get('quest_bar_hero') or ''
+                hero_url = f"https://cdn.discordapp.com/quests/{qid}/{hero}" if (qid and hero and not str(hero).startswith('http')) else (hero or '')
+                rw_name = ((first_rw.get('messages') or {}).get('name') or '') if isinstance(first_rw, dict) else ''
+                us = q.get('user_status') or {}
+                prog_map = us.get('progress') or {}
+                tasks_v2 = (cfg.get('task_config_v2') or cfg.get('task_config') or {}).get('tasks') or {}
+                pct = 0
+                task_lines = []
+                if isinstance(tasks_v2, dict):
+                    vals = []
+                    for tname, tinfo in tasks_v2.items():
+                        if not isinstance(tinfo, dict):
+                            continue
+                        target = max(1, int(tinfo.get('target') or 1))
+                        cur_v = int(((prog_map.get(tname) or {}).get('value')) or 0) if isinstance(prog_map, dict) else 0
+                        vals.append(min(100, int(cur_v * 100 / target)))
+                        task_lines.append({'name': tname.replace('_', ' ').title(), 'value': cur_v, 'target': target, 'done': cur_v >= target})
+                    if vals:
+                        pct = int(sum(vals) / len(vals))
+                if us.get('completed_at'):
+                    pct = 100
+                quests.append({
+                    'id': qid,
+                    'title': msgs.get('quest_name') or cfg.get('application', {}).get('name') or 'Discord Quest',
+                    'game_title': msgs.get('game_title') or '',
+                    'game_publisher': msgs.get('game_publisher') or '',
+                    'hero_image': hero_url,
+                    'reward_name': rw_name or (f'{orbs_amt} Orbs' if orbs_amt else 'Phần thưởng Discord'),
+                    'orbs_amount': orbs_amt,
+                    'expires_at': cfg.get('expires_at') or '',
+                    'enrolled_at': us.get('enrolled_at') or '',
+                    'completed_at': us.get('completed_at') or '',
+                    'claimed_at': us.get('claimed_at') or '',
+                    'progress_pct': pct,
+                    'tasks': task_lines,
+                })
+    except Exception:
+        pass
+    return jsonify({'success': True, 'quests': quests, 'orbs': orbs})
+
+
+@account_bp.route('/api/discord/quests/<quest_id>/enroll', methods=['POST'])
+@login_required
+def api_discord_quest_enroll(quest_id):
+    """Nhận nhiệm vụ Discord (/quests/{id}/enroll)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    try:
+        r = _DISCORD_HTTP.post(
+            f'https://discord.com/api/v9/quests/{quest_id}/enroll',
+            headers=headers,
+            json={'location': 11, 'is_targeted': False},
+            timeout=8,
+        )
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 201, 204):
+            return jsonify({'success': True})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để nhận nhiệm vụ.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Nhận nhiệm vụ trả về {r.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/quests/<quest_id>/claim', methods=['POST'])
+@login_required
+def api_discord_quest_claim(quest_id):
+    """Nhận phần thưởng Nhiệm vụ Discord đã hoàn thành."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+    try:
+        r = _DISCORD_HTTP.post(
+            f'https://discord.com/api/v9/quests/{quest_id}/claim-reward',
+            headers=headers,
+            json={'platform': 0},
+            timeout=8,
+        )
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 201, 204):
+            return jsonify({'success': True})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để nhận thưởng nhiệm vụ.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Nhận thưởng trả về {r.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/shop', methods=['GET'])
+@login_required
+def api_discord_shop():
+    """Lấy danh mục Cửa hàng Collectibles Discord thật + số dư Orbs."""
+    import hashlib
+    import time as _time
+    user_id = session['user_id']
+    token = _resolve_active_token(user_id, request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'categories': [], 'orbs': 0})
+    th = hashlib.sha256(token.encode('utf-8')).hexdigest()[:16]
+    cached = _SHOP_CACHE.get(th)
+    if cached and (_time.time() - cached[0]) < 300:
+        return jsonify(cached[1])
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    orbs = 0
+    try:
+        rb = _DISCORD_HTTP.get('https://discord.com/api/v9/users/@me/virtual-currency/balance', headers=headers, timeout=5)
+        if rb.status_code == 200 and isinstance(rb.json(), dict):
+            orbs = int(rb.json().get('balance') or 0)
+    except Exception:
+        pass
+    categories = []
+    try:
+        rs = _DISCORD_HTTP.get(
+            'https://discord.com/api/v9/collectibles-categories?include_bundles=true&country_code=VN',
+            headers=headers,
+            timeout=8,
+        )
+        if rs.status_code == 200:
+            raw_cats = rs.json()
+            if isinstance(raw_cats, dict):
+                raw_cats = raw_cats.get('categories') or []
+            for cat in (raw_cats or [])[:12]:
+                if not isinstance(cat, dict):
+                    continue
+                prods = []
+                for prod in (cat.get('products') or [])[:16]:
+                    if not isinstance(prod, dict):
+                        continue
+                    items = prod.get('items') or []
+                    first_it = items[0] if (isinstance(items, list) and items) else {}
+                    asset = first_it.get('asset') or prod.get('banner') or ''
+                    preview_url = ''
+                    if isinstance(asset, str) and asset:
+                        if asset.startswith('http'):
+                            preview_url = asset
+                        elif first_it.get('type') == 0 or prod.get('type') == 0:
+                            preview_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{asset}.png?size=160&passthrough=true"
+                        else:
+                            clean_a = asset.lstrip('/')
+                            preview_url = f"https://cdn.discordapp.com/assets/collectibles/{clean_a}static.png"
+                    prices = prod.get('prices') or {}
+                    p_vnd = ((prices.get('0') or {}).get('country_prices') or {}).get('prices') or []
+                    p_amt = int(p_vnd[0].get('amount') or 0) if (isinstance(p_vnd, list) and p_vnd) else 0
+                    p_cur = (p_vnd[0].get('currency') or 'vnd') if (isinstance(p_vnd, list) and p_vnd) else 'vnd'
+                    orb_p = int(((prices.get('4') or {}).get('orb_price')) or prod.get('orb_price') or 0)
+                    prods.append({
+                        'sku_id': str(prod.get('sku_id') or prod.get('id') or ''),
+                        'name': prod.get('name') or 'Vật phẩm Discord',
+                        'summary': prod.get('summary') or '',
+                        'type': int(prod.get('type') or 0),
+                        'preview_url': preview_url,
+                        'price_amount': p_amt,
+                        'price_currency': p_cur,
+                        'orb_price': orb_p,
+                    })
+                if prods:
+                    categories.append({
+                        'sku_id': str(cat.get('sku_id') or ''),
+                        'name': cat.get('name') or 'Bộ sưu tập',
+                        'summary': cat.get('summary') or '',
+                        'products': prods,
+                    })
+    except Exception:
+        pass
+    payload = {'success': True, 'categories': categories, 'orbs': orbs}
+    if len(_SHOP_CACHE) >= 20:
+        _SHOP_CACHE.pop(next(iter(_SHOP_CACHE)), None)
+    _SHOP_CACHE[th] = (_time.time(), payload)
+    return jsonify(payload)
+
+
+@account_bp.route('/api/discord/guild_settings/<guild_id>', methods=['GET', 'PATCH'])
+@login_required
+def api_discord_guild_settings(guild_id):
+    """Đọc hoặc cập nhật Cài Đặt Máy Chủ (Hồ sơ máy chủ, Vai trò, Lời mời, Chặn, Audit Log)."""
+    user_id = session['user_id']
+    headers_base = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    if request.method == 'GET':
+        token = _resolve_active_token(user_id, request.args.get('account_id'))
+        if not token:
+            return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+        h = {**headers_base, 'Authorization': token}
+        guild_info = {}
+        invites = []
+        bans = []
+        audit_logs = []
+        try:
+            rg = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}?with_counts=true', headers=h, timeout=6)
+            if rg.status_code == 200 and isinstance(rg.json(), dict):
+                gd = rg.json()
+                gicon = gd.get('icon') or ''
+                gbnr = gd.get('banner') or ''
+                guild_info = {
+                    'id': str(gd.get('id') or guild_id),
+                    'name': gd.get('name') or 'Server',
+                    'description': gd.get('description') or '',
+                    'icon': f"https://cdn.discordapp.com/icons/{guild_id}/{gicon}.png?size=256" if gicon else '',
+                    'banner': f"https://cdn.discordapp.com/banners/{guild_id}/{gbnr}.png?size=600" if gbnr else '',
+                    'verification_level': int(gd.get('verification_level') or 0),
+                    'default_message_notifications': int(gd.get('default_message_notifications') or 0),
+                    'explicit_content_filter': int(gd.get('explicit_content_filter') or 0),
+                    'approximate_member_count': int(gd.get('approximate_member_count') or 0),
+                    'approximate_presence_count': int(gd.get('approximate_presence_count') or 0),
+                    'premium_tier': int(gd.get('premium_tier') or 0),
+                    'premium_subscription_count': int(gd.get('premium_subscription_count') or 0),
+                }
+        except Exception:
+            pass
+        try:
+            ri = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/invites', headers=h, timeout=5)
+            if ri.status_code == 200 and isinstance(ri.json(), list):
+                invites = [{'code': x.get('code'), 'uses': x.get('uses', 0), 'max_uses': x.get('max_uses', 0), 'inviter': ((x.get('inviter') or {}).get('username')) or ''} for x in ri.json()[:20]]
+        except Exception:
+            pass
+        try:
+            rb = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/bans?limit=20', headers=h, timeout=5)
+            if rb.status_code == 200 and isinstance(rb.json(), list):
+                bans = [{'user_id': str((b.get('user') or {}).get('id') or ''), 'username': (b.get('user') or {}).get('username') or 'User', 'reason': b.get('reason') or ''} for b in rb.json()[:20]]
+        except Exception:
+            pass
+        try:
+            ra = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/audit-logs?limit=15', headers=h, timeout=5)
+            if ra.status_code == 200 and isinstance(ra.json(), dict):
+                umap = {str(u.get('id')): (u.get('global_name') or u.get('username') or 'User') for u in (ra.json().get('users') or []) if isinstance(u, dict)}
+                for ent in (ra.json().get('audit_log_entries') or [])[:15]:
+                    audit_logs.append({'id': ent.get('id'), 'action_type': ent.get('action_type'), 'user': umap.get(str(ent.get('user_id') or ''), 'Moderator'), 'reason': ent.get('reason') or ''})
+        except Exception:
+            pass
+        return jsonify({'success': True, 'guild': guild_info, 'invites': invites, 'bans': bans, 'audit_logs': audit_logs})
+
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    patch_body = {}
+    for k in ('name', 'description', 'verification_level', 'default_message_notifications', 'explicit_content_filter', 'icon', 'banner'):
+        if k in data and data[k] is not None:
+            patch_body[k] = data[k]
+    h = {**headers_base, 'Authorization': token, 'Content-Type': 'application/json'}
+    if data.get('captcha_key'):
+        h['X-Captcha-Key'] = str(data['captcha_key']).strip()
+    if data.get('captcha_rqtoken'):
+        h['X-Captcha-Rqtoken'] = str(data['captcha_rqtoken']).strip()
+    try:
+        r = _DISCORD_HTTP.patch(f'https://discord.com/api/v9/guilds/{guild_id}', headers=h, json=patch_body, timeout=10)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code == 200:
+            return jsonify({'success': True, 'guild': r.json()})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để lưu cài đặt máy chủ.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Không đủ quyền Quản Trị hoặc lỗi HTTP {r.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_leave/<guild_id>', methods=['DELETE'])
+@login_required
+def api_discord_guild_leave(guild_id):
+    """Rời khỏi một máy chủ Discord."""
+    user_id = session['user_id']
+    token = _resolve_active_token(user_id, request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    try:
+        r = _DISCORD_HTTP.delete(
+            f'https://discord.com/api/v9/users/@me/guilds/{guild_id}',
+            headers={'Authorization': token, 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'},
+            timeout=8,
+        )
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 204):
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'message': f'Rời máy chủ trả về {r.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_channels/<guild_id>', methods=['POST'])
+@login_required
+def api_discord_create_channel(guild_id):
+    """Tạo Kênh / Danh mục mới trong máy chủ Discord."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    name = (data.get('name') or '').strip()
+    if not name:
+        return jsonify({'success': False, 'message': 'Cần nhập tên kênh'}), 400
+    payload = {'name': name[:100], 'type': int(data.get('type') or 0)}
+    if data.get('topic'):
+        payload['topic'] = str(data['topic'])[:1024]
+    if data.get('parent_id'):
+        payload['parent_id'] = str(data['parent_id'])
+    h = {'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        r = _DISCORD_HTTP.post(f'https://discord.com/api/v9/guilds/{guild_id}/channels', headers=h, json=payload, timeout=8)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 201):
+            return jsonify({'success': True, 'channel': r.json()})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để tạo kênh.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Không đủ quyền Quản Lý Kênh hoặc lỗi HTTP {r.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/channel/<channel_id>', methods=['PATCH', 'DELETE'])
+@login_required
+def api_discord_channel_manage(channel_id):
+    """Cập nhật hoặc Xoá một kênh Discord (cần quyền Quản Lý Kênh)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id') or request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    h = {'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        if request.method == 'DELETE':
+            r = _DISCORD_HTTP.delete(f'https://discord.com/api/v9/channels/{channel_id}', headers=h, timeout=8)
+            discord_guard.record_response(token, r.status_code, r.headers, r.text)
+            if r.status_code in (200, 204):
+                return jsonify({'success': True})
+            return jsonify({'success': False, 'message': f'Không đủ quyền xoá kênh (HTTP {r.status_code})'}), 400
+        patch_body = {}
+        for k in ('name', 'topic', 'rate_limit_per_user', 'nsfw'):
+            if k in data and data[k] is not None:
+                patch_body[k] = data[k]
+        r = _DISCORD_HTTP.patch(f'https://discord.com/api/v9/channels/{channel_id}', headers=h, json=patch_body, timeout=8)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code == 200:
+            return jsonify({'success': True, 'channel': r.json()})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để lưu cài đặt kênh.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Không đủ quyền Quản Lý Kênh (HTTP {r.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/channel_follow/<channel_id>', methods=['POST'])
+@login_required
+def api_discord_channel_follow(channel_id):
+    """Theo dõi một Kênh Thông Báo (Announcement Channel) vào kênh đích của bạn."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    webhook_ch = str(data.get('webhook_channel_id') or '').strip()
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token or not webhook_ch:
+        return jsonify({'success': False, 'message': 'Cần chọn kênh đích để nhận tin theo dõi'}), 400
+    h = {'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        r = _DISCORD_HTTP.post(f'https://discord.com/api/v9/channels/{channel_id}/followers', headers=h, json={'webhook_channel_id': webhook_ch}, timeout=8)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 201):
+            return jsonify({'success': True, 'follower': r.json()})
+        return jsonify({'success': False, 'message': f'Không thể theo dõi kênh (HTTP {r.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
 
 
 @account_bp.route('/api/dashboard/stats', methods=['GET'])
