@@ -966,6 +966,18 @@
       background: rgba(53, 55, 60, 0.76);
     }
 
+    #sim-status-cycle-btn,
+    #sim-status-bubble,
+    #sim-badges-list,
+    #sim-inline-status-row {
+      background-color: rgba(24, 25, 28, 0.56) !important;
+      backdrop-filter: blur(8px);
+    }
+
+    #sim-status-bubble {
+      background-color: rgba(17, 18, 20, 0.56) !important;
+    }
+
     html[data-theme="light"] #sim-profile-card .text-white,
     html[data-theme="light"] #sim-display-name,
     html[data-theme="light"] #sim-rpc-title {
@@ -975,13 +987,13 @@
     html[data-theme="light"] #sim-inline-status-row,
     html[data-theme="light"] #sim-badges-list,
     html[data-theme="light"] #sim-rpc-empty {
-      background: #F2F3F5 !important;
+      background: rgba(242, 243, 245, 0.56) !important;
       border-color: #E3E5E8 !important;
       color: #313338 !important;
     }
 
     html[data-theme="light"] #sim-rpc-btns button {
-      background: #E3E5E8 !important;
+      background: rgba(227, 229, 232, 0.62) !important;
       color: #060607 !important;
     }
 
@@ -990,9 +1002,14 @@
     }
 
     html[data-theme="light"] #sim-status-cycle-btn {
-      background: #F2F3F5 !important;
+      background: rgba(242, 243, 245, 0.62) !important;
       color: #060607 !important;
       border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #sim-status-bubble {
+      background: rgba(242, 243, 245, 0.56) !important;
+      color: #313338 !important;
     }
 
     html[data-theme="light"] #floating-ai-btn {
@@ -4394,7 +4411,7 @@ beyond the veil, control returns</textarea>
           <span class="font-mono text-[11px] uppercase tracking-wider text-muted">DISCORD 1:1 SIMULATOR</span>
         </div>
         <button onclick="cycleSimStatus()"
-          class="font-mono text-[10.5px] px-2 py-0.5 rounded bg-panel border border-hairline text-zinc-300 hover:border-zinc-500 transition-colors"
+          class="font-mono text-[10.5px] px-2 py-0.5 rounded border border-hairline text-zinc-300 hover:border-zinc-500 transition-colors"
           id="sim-status-cycle-btn">
           STATUS: ONLINE
         </button>
@@ -4417,7 +4434,7 @@ beyond the veil, control returns</textarea>
             <div id="sim-banner" class="h-[74px] w-full relative bg-cover bg-center transition-all duration-300"
               style="background: linear-gradient(125deg, #18181B 0%, #1F2937 55%, #0F2E2A 100%);">
               <div id="sim-status-bubble"
-                class="hidden absolute bottom-2 right-2.5 max-w-[195px] px-2.5 py-1 rounded-full bg-[#111214]/90 border border-white/10 text-[11px] text-zinc-200 truncate shadow z-10">
+                class="hidden absolute bottom-2 right-2.5 max-w-[195px] px-2.5 py-1 rounded-full border border-white/10 text-[11px] text-zinc-200 truncate shadow z-10">
                 💻 Đang code DIPRE Studio
               </div>
             </div>
@@ -4440,7 +4457,7 @@ beyond the veil, control returns</textarea>
                 </button>
 
                 <div id="sim-badges-list"
-                  class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#18191C] border border-white/[0.06] mb-1">
+                  class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-white/[0.06] mb-1">
                   <span title="Discord Nitro" class="text-[#F47FFF]"><i data-lucide="sparkles"
                       class="w-3.5 h-3.5"></i></span>
                   <span title="HypeSquad Balance" class="text-[#1FCAAD]"><i data-lucide="diamond"
@@ -4458,7 +4475,7 @@ beyond the veil, control returns</textarea>
 
               <!-- Custom Status Inline Line -->
               <div id="sim-inline-status-row"
-                class="mb-3 px-2.5 py-1.5 rounded-md bg-[#18191C] border border-white/[0.05] text-[12px] text-zinc-200 flex items-center gap-2">
+                class="mb-3 px-2.5 py-1.5 rounded-md border border-white/[0.05] text-[12px] text-zinc-200 flex items-center gap-2">
                 <span id="sim-inline-emoji">💻</span>
                 <span id="sim-inline-text" class="truncate">Đang code DIPRE Studio v5.0</span>
               </div>
@@ -4477,7 +4494,7 @@ beyond the veil, control returns</textarea>
                     <!-- Stylized Thumbnail (zero broken images) -->
                     <div id="sim-rpc-thumb"
                       class="w-14 h-14 rounded-md shrink-0 flex flex-col items-center justify-center border border-white/10 overflow-hidden relative"
-                      style="background: linear-gradient(135deg, #161619, #0F2E2A);">
+                      style="background: linear-gradient(135deg, rgba(22,22,25,.72), rgba(15,46,42,.68)); backdrop-filter: blur(8px);">
                       <img id="sim-rpc-thumb-img" src="" alt="RPC" class="hidden w-full h-full object-cover" />
                       <i id="sim-rpc-thumb-icon" data-lucide="cpu" class="w-6 h-6 text-teal"></i>
                       <span id="sim-rpc-thumb-tag"
