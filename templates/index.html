@@ -848,6 +848,12 @@
       color: #060607 !important;
     }
 
+    html[data-theme="light"] #inbox-special-view .dc-quest-card .text-white,
+    html[data-theme="light"] #inbox-special-view .dc-quest-hero .text-white,
+    html[data-theme="light"] #inbox-special-view .dc-quest-balance.text-white {
+      color: #F2F3F5 !important;
+    }
+
     html[data-theme="light"] #dc-media-picker,
     html[data-theme="light"] #dc-reaction-picker-popover,
     html[data-theme="light"] #dc-search-popover,
@@ -915,6 +921,11 @@
     html[data-theme="light"] #sim-profile-card {
       background: #FFFFFF !important;
       color: #313338 !important;
+    }
+
+    #sim-profile-effect-wrap {
+      border-radius: 10px;
+      clip-path: inset(0 round 10px);
     }
 
     html[data-theme="light"] #sim-profile-card .text-white,
@@ -5080,7 +5091,7 @@ beyond the veil, control returns</textarea>
             <section class="dipre-settings-card p-4 sm:p-6 rounded-2xl space-y-4">
               <div>
                 <h4 class="font-semibold text-[14px]">Ảnh nền</h4>
-                <p class="text-[11px] text-muted mt-1">Chọn nền dựng sẵn, tải ảnh lên thiết bị hoặc dùng URL HTTPS.</p>
+                <p class="text-[11px] text-muted mt-1">Chọn nền dựng sẵn, dùng URL HTTPS hoặc tải ảnh lên. GIF/WebP được lưu trên máy chủ để giữ chuyển động.</p>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" onclick="setUiWallpaperPreset('none')" class="settings-wallpaper-preset h-16 rounded-xl border border-white/15" data-preset="none" style="background:linear-gradient(135deg,#15181e,#25333b)">Mặc định</button>
@@ -5098,9 +5109,9 @@ beyond the veil, control returns</textarea>
               </div>
               <div class="flex flex-wrap items-center gap-3">
                 <label for="settings-wallpaper-file" class="dipre-settings-secondary-btn h-9 px-3 rounded-xl inline-flex items-center gap-2 cursor-pointer text-[12px]">
-                  <i data-lucide="image-up" class="w-4 h-4"></i>Tải ảnh từ thiết bị
+                  <i data-lucide="image-up" class="w-4 h-4"></i>Tải ảnh/GIF động
                 </label>
-                <input id="settings-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleSettingsWallpaperFile(this)" />
+                <input id="settings-wallpaper-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="hidden" onchange="handleSettingsWallpaperFile(this)" />
                 <button type="button" onclick="setUiWallpaperPreset('none')" class="text-[12px] text-muted hover:text-ink">Xóa ảnh nền</button>
               </div>
             </section>
@@ -5170,7 +5181,7 @@ beyond the veil, control returns</textarea>
               <h4 class="font-semibold text-[14px]">Dữ liệu tài khoản</h4>
               <p class="text-muted">Tên người dùng, URL ảnh đại diện và danh tính Google/Discord đã liên kết được lưu trong cơ sở dữ liệu máy chủ. Ảnh đại diện tải lên được lưu trong thư mục ảnh của máy chủ để hiển thị hồ sơ.</p>
               <p class="text-muted">Nếu bạn thêm Discord User Token vào Vault, token đó được lưu để thực hiện các tính năng Discord mà bạn yêu cầu. Chỉ liên kết OAuth trong mục Kết nối không lưu access token OAuth.</p>
-              <p class="text-muted">Tùy chọn giao diện, ảnh nền đã tải lên và một số tùy chọn Discord Lite được lưu trong bộ nhớ cục bộ của trình duyệt này; chúng không tự đồng bộ sang thiết bị khác.</p>
+              <p class="text-muted">Tùy chọn giao diện, ảnh nền tĩnh và một số tùy chọn Discord Lite được lưu trong bộ nhớ cục bộ của trình duyệt này. Tệp GIF/WebP tải lên để giữ chuyển động được lưu trong thư mục ảnh của máy chủ; cài đặt không tự đồng bộ sang thiết bị khác.</p>
               <p class="text-muted">Nếu dùng URL ảnh nền, trình duyệt tải ảnh trực tiếp từ máy chủ bên ngoài; nhà cung cấp ảnh có thể nhận địa chỉ IP của bạn.</p>
               <p class="text-muted">Google chỉ được yêu cầu thông tin hồ sơ và email; Discord chỉ được yêu cầu danh tính và email. DIPRE không yêu cầu quyền đọc thư Gmail.</p>
             </section>
@@ -13487,8 +13498,8 @@ beyond the veil, control returns</textarea>
           const list = mode === 'claimed' ? allQ.filter(q => Boolean(q.claimed_at || q.completed_at)) : allQ;
           const feat = list[0];
           const heroHtml = feat ? `
-            <div class="relative rounded-2xl overflow-hidden min-h-[210px] p-6 sm:p-8 flex flex-col justify-end border border-white/10"
-              style="background: linear-gradient(120deg, #1E293B 0%, #312E81 55%, #0F172A 100%); ${feat.hero_image ? `background-image: linear-gradient(90deg, rgba(15,17,22,0.92) 20%, rgba(15,17,22,0.35) 100%), url('${feat.hero_image}'); background-size:cover; background-position:center;` : ''}">
+            <div class="dc-quest-hero relative rounded-2xl overflow-hidden min-h-[210px] p-6 sm:p-8 flex flex-col justify-end border border-white/10"
+              style="background: linear-gradient(120deg, #1E293B 0%, #312E81 55%, #0F172A 100%); ${feat.hero_image ? `background-image: linear-gradient(90deg, rgba(15,17,22,0.92) 20%, rgba(15,17,22,0.62) 100%), url('${feat.hero_image}'); background-size:cover; background-position:center;` : ''}">
               <div class="relative z-10 max-w-xl space-y-2">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-[#F47FFF]">${escapeHtmlAi(feat.game_publisher || 'DISCORD QUEST')}</div>
                 <h2 class="text-[26px] font-extrabold text-white leading-tight uppercase">${escapeHtmlAi(feat.title)}</h2>
@@ -13503,7 +13514,7 @@ beyond the veil, control returns</textarea>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[13px] text-[#B5BAC1]">Hoàn thành nhiệm vụ để nhận <strong class="text-white">Orbs</strong> &amp; Vật phẩm trang trí Discord</span>
                 <div class="flex items-center gap-2">
-                  <span class="px-3 h-8 rounded-full bg-[#2B2D31] border border-white/10 inline-flex items-center gap-1.5 text-[13px] font-bold text-white"><span class="text-[#A855F7]">◆</span><span>${Number(window._cachedOrbsBalance || 0).toLocaleString()}</span></span>
+                  <span class="dc-quest-balance px-3 h-8 rounded-full bg-[#2B2D31] border border-white/10 inline-flex items-center gap-1.5 text-[13px] font-bold text-white"><span class="text-[#A855F7]">◆</span><span>${Number(window._cachedOrbsBalance || 0).toLocaleString()}</span></span>
                   <button type="button" onclick="setWorkspace('automation'); setAutomationTab('quest');" class="px-3 h-8 rounded-[6px] bg-[#2B2D31] hover:bg-[#35373C] text-[12px] text-[#DBDEE1]">Mở AutoQuest</button>
                 </div>
               </div>
@@ -13517,8 +13528,9 @@ beyond the veil, control returns</textarea>
                         <span class="px-2 py-0.5 rounded bg-black/40 text-[10.5px] font-semibold text-[#DBDEE1]">${q.claimed_at ? 'ĐÃ NHẬN THƯỞNG' : (q.completed_at ? 'HOÀN THÀNH' : `${q.progress_pct}%`)}</span>
                       </div>
                       <div class="flex items-start gap-3">
-                        <div class="w-16 h-16 rounded-xl bg-[#1E1F22] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-                          ${q.hero_image ? `<img src="${escapeHtmlAi(q.hero_image)}" class="w-full h-full object-cover" />` : `<i data-lucide="sparkles" class="w-7 h-7 text-[#A855F7]"></i>`}
+                        <div class="relative w-16 h-16 rounded-xl bg-[#1E1F22] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
+                          <i data-lucide="sparkles" class="w-7 h-7 text-[#A855F7]"></i>
+                          ${q.hero_image ? `<img src="${escapeHtmlAi(q.hero_image)}" alt="" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover" />` : ''}
                         </div>
                         <div class="min-w-0 flex-1 space-y-1">
                           <div class="text-[16px] font-bold text-white truncate">${escapeHtmlAi(q.title)}</div>
@@ -14366,6 +14378,9 @@ beyond the veil, control returns</textarea>
       if (/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(wallpaper) && wallpaper.length <= 1500000) {
         return `url("${wallpaper}")`;
       }
+      if (/^\/static\/uploads\/[a-f0-9]{32}\.(?:gif|webp)$/i.test(wallpaper)) {
+        return `url("${wallpaper}")`;
+      }
       if (/^https:\/\//i.test(wallpaper)) {
         try {
           const parsed = new URL(wallpaper);
@@ -14457,13 +14472,17 @@ beyond the veil, control returns</textarea>
     async function handleSettingsWallpaperFile(input) {
       const file = input && input.files && input.files[0];
       if (!file) return;
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-        showToast('Chọn ảnh JPG, PNG hoặc WebP có dung lượng tối đa 8 MB.');
+      const allowedTypes = {
+        'image/jpeg': ['jpg', 'jpeg'],
+        'image/png': ['png'],
+        'image/gif': ['gif'],
+        'image/webp': ['webp']
+      };
+      const fileType = String(file.type || '').toLowerCase();
+      const extension = String(file.name || '').split('.').pop().toLowerCase();
+      if (!allowedTypes[fileType] || !allowedTypes[fileType].includes(extension) || file.size > 8 * 1024 * 1024) {
+        showToast('Chọn ảnh JPG, PNG, GIF hoặc WebP đúng định dạng, tối đa 8 MB.');
         input.value = '';
-        releaseDipreAvatarPreviewUrl();
-        setDipreSettingsAvatar(dipreProfileAvatarUrl, document.getElementById('dipre-profile-username')?.value || 'D');
-        const status = document.getElementById('dipre-profile-avatar-status');
-        if (status) status.textContent = dipreProfileAvatarUrl ? 'Đang dùng ảnh hiện tại. Chọn URL hoặc ảnh mới để thay.' : 'Chưa chọn ảnh mới.';
         return;
       }
       const objectUrl = URL.createObjectURL(file);
@@ -14476,6 +14495,27 @@ beyond the veil, control returns</textarea>
         });
         if (!image.width || !image.height || image.width * image.height > 100000000) {
           throw new Error('Kích thước ảnh không hợp lệ hoặc quá lớn.');
+        }
+        if (fileType === 'image/gif' || fileType === 'image/webp') {
+          const formData = new FormData();
+          formData.append('image', file);
+          const response = await fetch('/api/upload', { method: 'POST', body: formData });
+          if (!response.ok) {
+            throw new Error(response.status === 401 || response.redirected
+              ? 'Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử tải ảnh nền động.'
+              : `Không thể tải ảnh nền lên máy chủ (HTTP ${response.status}).`);
+          }
+          if (!(response.headers.get('content-type') || '').includes('application/json')) {
+            throw new Error('Máy chủ không trả về kết quả tải ảnh nền hợp lệ.');
+          }
+          const result = await response.json();
+          const uploadedWallpaper = String(result && result.url || '');
+          if (!result.success || !/^\/static\/uploads\/[a-f0-9]{32}\.(?:gif|webp)$/i.test(uploadedWallpaper)) {
+            throw new Error(result.message || 'Máy chủ trả về đường dẫn ảnh nền không hợp lệ.');
+          }
+          applyUiCustomVars({ wallpaper: uploadedWallpaper, wallpaperPreset: 'none' });
+          showToast('Đã tải ảnh nền động lên máy chủ DIPRE.');
+          return;
         }
         const scale = Math.min(1, 1600 / image.width, 1000 / image.height);
         const canvas = document.createElement('canvas');
