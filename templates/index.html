@@ -411,6 +411,12 @@
       --glass-blur: 22px;
       --glass-alpha: 0.68;
       --glass-radius: 16px;
+      --glass-tint: rgba(255, 255, 255, 0.025);
+      --glass-highlight: rgba(255, 255, 255, 0.16);
+      --glass-edge: rgba(255, 255, 255, 0.2);
+      --glass-active-wash: rgba(255, 255, 255, 0.045);
+      --glass-active-ink: #F4F4F5;
+      --glass-shadow: rgba(0, 0, 0, 0.24);
       --studio-wallpaper: none;
       --dc-rail: #1E1F22;
       --dc-sidebar: #2B2D31;
@@ -461,6 +467,14 @@
       background: #111214;
       border: 2px solid transparent;
       background-clip: padding-box;
+    }
+
+    html[data-theme="light"] .dc-scrollbar::-webkit-scrollbar-thumb {
+      background: #C8CBD1;
+    }
+
+    html[data-theme="light"] .dc-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #AEB3BB;
     }
 
     .bento-spotlight {
@@ -543,6 +557,12 @@
       --dc-composer: #EBEDEF;
       --dc-hover: rgba(6, 6, 7, 0.045);
       --dc-border: rgba(6, 6, 7, 0.09);
+      --glass-tint: rgba(255, 255, 255, 0.035);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
+      --glass-edge: rgba(100, 116, 139, 0.18);
+      --glass-active-wash: rgba(255, 255, 255, 0.055);
+      --glass-active-ink: #1E2025;
+      --glass-shadow: rgba(15, 23, 42, 0.13);
       color-scheme: light;
     }
 
@@ -552,6 +572,11 @@
       background-image:
         radial-gradient(ellipse 75% 42% at 15% -5%, rgba(88, 101, 242, 0.08), transparent 60%),
         radial-gradient(ellipse 65% 38% at 88% 4%, rgba(31, 202, 173, 0.08), transparent 58%);
+    }
+
+    html[data-theme="light"] body ::selection {
+      background: rgba(31, 202, 173, 0.24);
+      color: #1E2025;
     }
 
     html[data-theme="light"] header,
@@ -568,10 +593,38 @@
     }
 
     html[data-theme="light"] .bg-obsidian,
+    html[data-theme="light"] [class*="bg-obsidian/"] {
+      background-color: var(--arc-bg) !important;
+      border-color: rgba(6, 6, 7, 0.1) !important;
+    }
+
     html[data-theme="light"] .bg-carbon,
-    html[data-theme="light"] .bg-panel {
+    html[data-theme="light"] [class*="bg-carbon/"] {
+      background-color: #EEF0F4 !important;
+      border-color: rgba(6, 6, 7, 0.1) !important;
+    }
+
+    html[data-theme="light"] .bg-panel,
+    html[data-theme="light"] [class*="bg-panel/"] {
       background-color: #FFFFFF !important;
       border-color: rgba(6, 6, 7, 0.1) !important;
+    }
+
+    html[data-theme="light"] .border-hairline,
+    html[data-theme="light"] [class~="divide-hairline"] > :not([hidden]) ~ :not([hidden]) {
+      border-color: var(--arc-border) !important;
+    }
+
+    html[data-theme="light"] [class*="border-white/"] {
+      border-color: rgba(15, 23, 42, 0.1) !important;
+    }
+
+    html[data-theme="light"] [class~="bg-[#050507]"],
+    html[data-theme="light"] [class~="bg-[#1B1C20]"],
+    html[data-theme="light"] [class~="bg-[#18191C]"],
+    html[data-theme="light"] [class~="bg-[#1E1F22]"],
+    html[data-theme="light"] [class~="bg-[#232329]"] {
+      background-color: #F0F2F5 !important;
     }
 
     html[data-theme="light"] .text-ink,
@@ -604,22 +657,31 @@
       color: #FFFFFF !important;
     }
 
-    html[data-theme="light"] .liquid-glass-nav {
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid rgba(6, 6, 7, 0.1);
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    html[data-theme="light"] .hw-switch:not(.on) {
+      background-color: #E3E5E8;
+      border-color: #C8CBD1;
     }
 
-    html[data-theme="light"] .ws-tab-active-glass {
-      background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
-      color: #FFFFFF !important;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+    html[data-theme="light"] .hw-switch:not(.on)::after {
+      background-color: #FFFFFF;
     }
 
     /* Official Discord Light UI System (separate intentional palette, NOT inverted dark) */
     html[data-theme="light"] #inbox-shell {
       border-color: rgba(6, 6, 7, 0.12) !important;
       color: #313338;
+    }
+
+    html[data-theme="light"] #inbox-rail [class~="bg-[#313338]"] {
+      background: #F2F3F5 !important;
+      color: #4E5058 !important;
+      border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #inbox-create-guild-btn:hover,
+    html[data-theme="light"] #inbox-discover-btn:hover {
+      background: #248046 !important;
+      color: #FFFFFF !important;
     }
 
     html[data-theme="light"] #inbox-chat-topbar {
@@ -783,9 +845,7 @@
     }
 
     html[data-theme="light"] #studio-header {
-      background: rgba(244, 246, 250, 0.9) !important;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(244, 246, 250, 0.24) !important;
       border-bottom: 1px solid rgba(6, 6, 7, 0.07) !important;
     }
 
@@ -1085,22 +1145,27 @@
 
     /* iOS 26 Liquid Glass Floating Pills (Clean Subtle Edge, Zero White Rim Glare) */
     .liquid-glass-nav {
-      background: rgba(138, 142, 150, 0.42);
-      backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-      border: 1px solid rgba(220, 225, 235, 0.2);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+      background:
+        radial-gradient(135% 180% at 12% 0%, var(--glass-highlight), transparent 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.008)),
+        var(--glass-tint);
+      backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.04);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.04);
+      border: 1px solid var(--glass-edge);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.035),
+        0 12px 32px var(--glass-shadow);
       border-radius: 9999px;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+
+    .liquid-glass-nav:focus-within {
+      border-color: var(--glass-edge);
     }
 
     #top-nav .ws-tab {
       pointer-events: auto;
-    }
-
-    html[data-theme="light"] .liquid-glass-nav {
-      background: rgba(255, 255, 255, 0.74);
-      border: 1px solid rgba(15, 23, 42, 0.1);
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
     }
 
     #nav-liquid-pill {
@@ -1111,25 +1176,29 @@
       border-radius: 9999px;
       pointer-events: none;
       z-index: 0;
-      background: linear-gradient(180deg, rgba(160, 165, 174, 0.78) 0%, rgba(119, 124, 134, 0.72) 100%);
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--glass-edge);
+      background:
+        radial-gradient(120% 160% at 20% 0%, var(--glass-highlight), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)),
+        var(--glass-active-wash);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        0 3px 12px var(--glass-shadow);
       transition: transform 320ms cubic-bezier(0.22, 1.12, 0.36, 1), width 320ms cubic-bezier(0.22, 1.12, 0.36, 1), opacity 180ms ease;
     }
 
     #nav-liquid-pill.scrubbing {
       transition: transform 60ms linear, width 60ms linear;
-      box-shadow: 0 4px 20px rgba(31, 202, 173, 0.35);
-    }
-
-    html[data-theme="light"] #nav-liquid-pill {
-      background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+      box-shadow: inset 0 0 0 1px var(--glass-edge), 0 4px 16px var(--glass-shadow);
     }
 
     .ws-tab-active-glass {
-      background: linear-gradient(180deg, rgba(160, 165, 174, 0.78) 0%, rgba(119, 124, 134, 0.72) 100%);
-      color: #09090B;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+      background:
+        radial-gradient(120% 160% at 20% 0%, var(--glass-highlight), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)),
+        var(--glass-active-wash);
+      color: var(--glass-active-ink);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 3px 12px var(--glass-shadow);
     }
 
     /* Discord Spoiler & Mention */
@@ -1155,6 +1224,10 @@
       min-height: 500px;
       background: var(--dc-chat);
       border-color: var(--dc-border);
+    }
+
+    #inbox-mobile-sidebar-backdrop {
+      display: none;
     }
 
     .dc-rail-bg {
@@ -1281,6 +1354,296 @@
     #voice-stage-bottombar.voice-chrome-hidden {
       transform: translateY(6px);
     }
+
+    @media (max-width: 1439px) {
+      #studio-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "brand controls"
+          "navigation navigation";
+        height: auto;
+        min-height: 56px;
+        padding: 8px 12px 10px;
+        gap: 8px;
+      }
+
+      #header-brand-pill {
+        grid-area: brand;
+      }
+
+      #header-right-pill {
+        grid-area: controls;
+      }
+
+      #top-nav {
+        grid-area: navigation;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin: 0;
+        justify-content: flex-start;
+        scrollbar-width: none;
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        z-index: auto !important;
+      }
+
+      #nav-drag-handle {
+        display: none;
+      }
+
+      #inbox-shell {
+        height: calc(100dvh - 104px);
+        min-height: 0;
+      }
+
+      #studio-body.h-screen #studio-main {
+        min-height: 0;
+      }
+    }
+
+    @media (min-width: 640px) and (max-width: 799px) {
+      #nav-drag-handle {
+        display: none;
+      }
+
+      #top-nav {
+        gap: 0;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+
+      #top-nav .ws-tab {
+        gap: 4px;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        font-size: 11.5px;
+      }
+
+      #floating-ai-btn {
+        right: 12px;
+        bottom: 40px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        gap: 0;
+      }
+
+      #floating-ai-btn > span:not(:first-child) {
+        display: none;
+      }
+    }
+
+    @media (min-width: 640px) and (max-width: 681px) {
+      #top-nav .ws-tab span,
+      #top-nav .ws-tab kbd {
+        display: none;
+      }
+
+      #top-nav .ws-tab {
+        flex: 0 0 40px;
+        width: 40px;
+        justify-content: center;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+    }
+
+    @media (min-width: 1440px) and (max-width: 1499px) {
+      #nav-drag-handle {
+        display: none;
+      }
+
+      #top-nav {
+        gap: 2px;
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        z-index: auto !important;
+      }
+
+      #top-nav .ws-tab {
+        gap: 4px;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        font-size: 11.5px;
+      }
+    }
+
+    @media (max-width: 639px) {
+      #studio-header {
+        grid-template-columns: 36px minmax(0, 1fr);
+        padding: 8px 8px 10px;
+        gap: 7px;
+      }
+
+      #header-brand-pill {
+        width: 36px;
+        height: 36px;
+        justify-content: center;
+        padding: 4px;
+      }
+
+      #header-brand-pill > .flex.items-baseline {
+        display: none;
+      }
+
+      #header-right-pill {
+        height: 36px;
+        gap: 1px;
+        padding: 0 4px;
+      }
+
+      #header-right-pill > button,
+      #header-right-pill > a {
+        flex: 0 0 28px;
+      }
+
+      #header-account-pill {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      #header-account-pill #header-acc-label,
+      #header-account-pill > i {
+        display: none;
+      }
+
+      #header-account-pill #header-acc-dot {
+        width: 9px;
+        height: 9px;
+      }
+
+      #top-nav {
+        height: 42px;
+        gap: 2px;
+        padding: 4px;
+      }
+
+      #nav-drag-handle {
+        display: none;
+      }
+
+      #top-nav .ws-tab {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 34px;
+        justify-content: center;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+
+      #top-nav .ws-tab span,
+      #top-nav .ws-tab kbd {
+        display: none;
+      }
+
+      #studio-main {
+        padding: 16px 12px 52px;
+      }
+
+      #studio-body.h-screen #studio-main {
+        padding: 0;
+      }
+
+      #studio-footer {
+        height: 30px;
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 9px;
+      }
+
+      #studio-footer > div {
+        gap: 6px;
+      }
+
+      #inbox-shell {
+        height: calc(100dvh - 104px);
+        min-height: 0;
+        position: relative;
+      }
+
+      #inbox-mobile-sidebar-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        border: 0;
+        background: rgba(0, 0, 0, 0.52);
+        backdrop-filter: blur(2px);
+      }
+
+      #inbox-mobile-sidebar-backdrop:not(.hidden) {
+        display: block;
+      }
+
+      #inbox-left-sidebar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 40;
+        width: min(336px, 88vw);
+        height: 100%;
+        transform: translateX(-105%);
+        visibility: hidden;
+        box-shadow: 16px 0 40px rgba(0, 0, 0, 0.36);
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms;
+      }
+
+      #inbox-shell.mobile-sidebar-open #inbox-left-sidebar {
+        transform: translateX(0);
+        visibility: visible;
+      }
+
+      #inbox-mobile-sidebar-btn {
+        display: flex;
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #inbox-chat-topbar {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      #inbox-active-title {
+        flex: 1;
+        min-width: 0;
+        font-size: 13px;
+      }
+
+      #inbox-topbar-channel-actions {
+        gap: 7px;
+      }
+
+      #floating-ai-btn {
+        right: 10px;
+        bottom: 38px;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        gap: 0;
+      }
+
+      #floating-ai-btn > span:not(:first-child) {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .liquid-glass-nav,
+      #nav-liquid-pill,
+      #inbox-left-sidebar {
+        transition-duration: 0.01ms;
+      }
+    }
   </style>
 </head>
 
@@ -1338,37 +1701,37 @@
         class="relative z-10 w-6 h-7 rounded-full flex items-center justify-center text-muted hover:text-ink cursor-grab active:cursor-grabbing shrink-0 select-none">
         <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
       </button>
-      <button data-ws="overview" onclick="setWorkspace('overview')"
+      <button data-ws="overview" aria-label="Tổng Quan" title="Tổng Quan" onclick="setWorkspace('overview')"
         class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
         <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
         <span>Tổng Quan</span>
         <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">1</kbd>
       </button>
-      <button data-ws="presence" onclick="setWorkspace('presence')"
+      <button data-ws="presence" aria-label="Presence Studio" title="Presence Studio" onclick="setWorkspace('presence')"
         class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
         <i data-lucide="radio" class="w-3.5 h-3.5"></i>
         <span>Presence Studio</span>
         <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">2</kbd>
       </button>
-      <button data-ws="userbot" onclick="setWorkspace('userbot')"
+      <button data-ws="userbot" aria-label="UserBot Core" title="UserBot Core" onclick="setWorkspace('userbot')"
         class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
         <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
         <span>UserBot Core</span>
         <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">3</kbd>
       </button>
-      <button data-ws="voice" onclick="setWorkspace('voice')"
+      <button data-ws="voice" aria-label="Voice & Audio" title="Voice & Audio" onclick="setWorkspace('voice')"
         class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
         <i data-lucide="mic" class="w-3.5 h-3.5"></i>
         <span>Voice &amp; Audio</span>
         <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">4</kbd>
       </button>
-      <button data-ws="automation" onclick="setWorkspace('automation')"
+      <button data-ws="automation" aria-label="Automation" title="Automation" onclick="setWorkspace('automation')"
         class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
         <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
         <span>Automation</span>
         <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">5</kbd>
       </button>
-      <button data-ws="vault" onclick="setWorkspace('vault')"
+      <button data-ws="vault" aria-label="Vault & Inbox" title="Vault & Inbox" onclick="setWorkspace('vault')"
         class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
         <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
         <span>Vault &amp; Inbox</span>
@@ -2875,6 +3238,8 @@ beyond the veil, control returns</textarea>
 
       <!-- EDGE-TO-EDGE FULL-SCREEN DISCORD LITE (1:1 DISCORD VISUAL REFRESH) -->
       <div id="inbox-shell" class="w-full overflow-hidden flex flex-col border-0 select-none">
+        <button id="inbox-mobile-sidebar-backdrop" type="button" aria-label="Đóng danh sách kênh"
+          onclick="toggleInboxMobileSidebar(false)" class="hidden"></button>
         <div class="flex flex-1 min-h-0 overflow-hidden">
           <!-- Combined Left Sidebar (72px Rail + 264px Sidebar = 336px, Floating User Panel Spans Bottom) -->
           <div id="inbox-left-sidebar"
@@ -3187,8 +3552,14 @@ beyond the veil, control returns</textarea>
             <!-- Channel Topbar (Exact 48px Discord Header spanning full right side so Search Bar sits above Trực tuyến — 1) -->
             <div id="inbox-chat-topbar"
               class="dc-topbar-bg dc-topbar-shadow h-12 px-4 flex items-center justify-between gap-2 shrink-0">
+              <button id="inbox-mobile-sidebar-btn" type="button" aria-label="Mở danh sách kênh"
+                aria-controls="inbox-left-sidebar" aria-expanded="false" title="Mở máy chủ và kênh"
+                onclick="toggleInboxMobileSidebar()"
+                class="hidden rounded-md text-[#B5BAC1] hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+              </button>
               <div id="inbox-active-title"
-                class="text-[15px] font-semibold text-white truncate flex items-center gap-2">
+                class="text-[15px] font-semibold text-white truncate flex items-center gap-2 min-w-0">
                 <span class="text-[#80848E] text-[18px] font-normal">#</span>
                 <span>Chọn hội thoại hoặc kênh</span>
               </div>
@@ -6287,6 +6658,9 @@ beyond the veil, control returns</textarea>
       initDraggableLiquidNav();
       initLiquidNavScrub();
       initInboxDragDropPaste();
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 639) toggleInboxMobileSidebar(false);
+      });
 
       initSoundboardVisualizer();
       renderSoundboardPads();
@@ -6369,6 +6743,7 @@ beyond the veil, control returns</textarea>
 
     function setWorkspace(ws) {
       state.workspace = ws;
+      if (ws !== 'vault') toggleInboxMobileSidebar(false);
       const allWs = ['overview', 'presence', 'userbot', 'voice', 'automation', 'vault'];
       allWs.forEach((id) => {
         document.getElementById(`ws-${id}`).classList.toggle('hidden', id !== ws);
@@ -6378,7 +6753,7 @@ beyond the veil, control returns</textarea>
       document.querySelectorAll('.ws-tab').forEach((btn) => {
         const active = btn.dataset.ws === ws;
         btn.className = active
-          ? 'ws-tab relative z-10 px-3 py-1.5 rounded-full text-[12px] font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors text-[#09090B]'
+          ? 'ws-tab relative z-10 px-3 py-1.5 rounded-full text-[12px] font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors text-ink'
           : 'ws-tab relative z-10 px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors text-zinc-400 hover:text-ink';
       });
       requestAnimationFrame(() => positionNavLiquidPill(ws));
@@ -8402,6 +8777,7 @@ beyond the veil, control returns</textarea>
     }
 
     async function selectInboxGuild(guildId) {
+      toggleInboxMobileSidebar(false);
       const prevGuild = state.activeGuildId;
       state.activeGuildId = guildId ? String(guildId) : null;
       state.guildMembers = [];
@@ -8799,6 +9175,7 @@ beyond the veil, control returns</textarea>
     }
 
     async function openGuildChannel(channelId, channelName) {
+      toggleInboxMobileSidebar(false);
       const chObj = (state.guildChannels || []).find(c => String(c.id) === String(channelId));
       if (chObj && chObj.is_forum) {
         openForumChannel(channelId, channelName || chObj.name);
@@ -10760,6 +11137,7 @@ beyond the veil, control returns</textarea>
     function applyStudioTheme(theme) {
       const t = theme === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.toggle('dark', t === 'dark');
       localStorage.setItem('dipre_theme', t);
       const icon = document.getElementById('theme-toggle-icon');
       if (icon) {
@@ -10862,13 +11240,7 @@ beyond the veil, control returns</textarea>
       pill.style.width = `${btn.offsetWidth}px`;
       pill.style.transform = `translateX(${x}px)`;
       pill.style.opacity = '1';
-      if (document.documentElement.getAttribute('data-theme') === 'light') {
-        document.querySelectorAll('.ws-tab').forEach(b => {
-          b.style.color = b.dataset.ws === (ws || state.workspace) ? '#FFFFFF' : '';
-        });
-      } else {
-        document.querySelectorAll('.ws-tab').forEach(b => { b.style.color = ''; });
-      }
+      document.querySelectorAll('.ws-tab').forEach(b => { b.style.color = ''; });
     }
 
     function initLiquidNavScrub() {
@@ -10917,6 +11289,19 @@ beyond the veil, control returns</textarea>
       if (e) e.stopPropagation();
       const m = document.getElementById('inbox-plus-menu');
       if (m) m.classList.toggle('hidden');
+    }
+
+    function toggleInboxMobileSidebar(open = null) {
+      const shell = document.getElementById('inbox-shell');
+      if (!shell) return;
+      const isOpen = open === null
+        ? !shell.classList.contains('mobile-sidebar-open')
+        : Boolean(open);
+      shell.classList.toggle('mobile-sidebar-open', isOpen);
+      const backdrop = document.getElementById('inbox-mobile-sidebar-backdrop');
+      if (backdrop) backdrop.classList.toggle('hidden', !isOpen);
+      const button = document.getElementById('inbox-mobile-sidebar-btn');
+      if (button) button.setAttribute('aria-expanded', String(isOpen));
     }
 
     /* ---------- VOICE STAGE (PARTICIPANTS, LIVE MIC METER, PUSH-TO-TALK) ---------- */
@@ -12370,6 +12755,7 @@ beyond the veil, control returns</textarea>
     }
 
     async function openDiscordSpecialView(viewName) {
+      toggleInboxMobileSidebar(false);
       if (viewName !== 'boost') {
         state.activeGuildId = null;
         renderInboxRail();
