@@ -48,6 +48,34 @@ def _extract_activity(acts: list) -> Tuple[str, str, str]:
     return '', '', ''
 
 
+def _extract_rich_activity(acts: list) -> Dict[str, str]:
+    """Trích xuất metadata chi tiết cho Active Now (app_name, details, state, large_image)."""
+    if not isinstance(acts, list):
+        return {'app_name': '', 'details': '', 'state': '', 'large_image': ''}
+    for a in acts:
+        if not isinstance(a, dict):
+            continue
+        atype = a.get('type', 0)
+        if atype == 4:
+            continue
+        aname = str(a.get('name') or '')
+        details = str(a.get('details') or '')
+        state_txt = str(a.get('state') or '')
+        assets = a.get('assets') or {}
+        lg = str(assets.get('large_image') or '')
+        app_id = str(a.get('application_id') or '')
+        lg_url = ''
+        if lg.startswith('spotify:'):
+            lg_url = f"https://i.scdn.co/image/{lg.split(':', 1)[1]}"
+        elif lg.startswith('mp:external/'):
+            lg_url = f"https://media.discordapp.net/external/{lg[len('mp:external/'):]}"
+        elif lg and app_id:
+            lg_url = f"https://cdn.discordapp.com/app-assets/{app_id}/{lg}.png"
+        if aname or details or state_txt:
+            return {'app_name': aname, 'details': details, 'state': state_txt, 'large_image': lg_url}
+    return {'app_name': '', 'details': '', 'state': '', 'large_image': ''}
+
+
 class _DiscordGatewayHub:
     """Worker Gateway chuẩn Discord Web: giữ WS theo Token để chạy Opcode 14 Member List, Opcode 4 Voice, Presence, Ephemeral & Modal."""
 
@@ -58,6 +86,7 @@ class _DiscordGatewayHub:
         self._workers: Dict[str, str] = {}
         self._ws: Dict[str, Any] = {}
         self._sessions: Dict[str, str] = {}
+        self._self_user_ids: Dict[str, str] = {}
         self._ready_events: Dict[str, threading.Event] = {}
         self._presences: Dict[str, Dict[str, Dict[str, Any]]] = {}
         self._typers: Dict[str, Dict[str, Dict[str, Tuple[str, float]]]] = {}
@@ -135,6 +164,7 @@ class _DiscordGatewayHub:
         cs = p.get('client_status') or {}
         mobile = bool(cs.get('mobile')) and not bool(cs.get('desktop')) and not bool(cs.get('web'))
         act_txt, act_type, act_emoji = _extract_activity(p.get('activities') or [])
+        rich = _extract_rich_activity(p.get('activities') or [])
         with self._lock:
             self._presences.setdefault(th, {})[uid] = {
                 'status': status,
@@ -142,6 +172,10 @@ class _DiscordGatewayHub:
                 'activity': act_txt,
                 'activity_type': act_type,
                 'activity_emoji': act_emoji,
+                'activity_app_name': rich['app_name'],
+                'activity_details': rich['details'],
+                'activity_state': rich['state'],
+                'activity_large_image': rich['large_image'],
             }
 
     def _parse_member_entry(self, th: str, gid: str, m: dict) -> Dict[str, Any]:
@@ -325,6 +359,9 @@ class _DiscordGatewayHub:
                                     with self._lock:
                                         if d.get('session_id'):
                                             self._sessions[th] = str(d['session_id'])
+                                        self_uid = str((d.get('user') or {}).get('id') or '')
+                                        if self_uid:
+                                            self._self_user_ids[th] = self_uid
                                         ev = self._ready_events.get(th)
                                         if ev:
                                             ev.set()
@@ -554,10 +591,16 @@ class _DiscordGatewayHub:
                 pg = uobj.get('primary_guild') or {}
                 pg_gid = pg.get('identity_guild_id') or ''
                 pg_b = pg.get('badge') or ''
+                vs_sid = str(vs.get('session_id') or '')
+                self_uid = str(self._self_user_ids.get(th) or '')
+                cur_sid = str(self._sessions.get(th) or '')
+                is_other_device = bool(self_uid and uid == self_uid and vs_sid and cur_sid and vs_sid != cur_sid)
                 member_info = {
                     'id': uid,
                     'guild_id': guild_id,
                     'channel_id': cid,
+                    'session_id': vs_sid,
+                    'other_device': is_other_device,
                     'name': mem.get('nick') or uobj.get('global_name') or uobj.get('username') or f'User {uid[-4:]}',
                     'avatar': f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=128" if av else '',
                     'decoration': f"https://cdn.discordapp.com/avatar-decoration-presets/{dec}.png?size=96&passthrough=true" if dec else '',
@@ -652,6 +695,33 @@ class _DiscordGatewayHub:
             th_vs = self._voice_states.get(th, {})
             return {cid: list(mmap.values()) for cid, mmap in th_vs.items() if mmap}
 
+    def get_self_user_id(self, token: str) -> str:
+        th = _tok_hash(token)
+        with self._lock:
+            return self._self_user_ids.get(th, '')
+
+    def get_guild_roles(self, token: str, guild_id: str) -> List[Dict[str, Any]]:
+        th = _tok_hash(token)
+        gid = str(guild_id or '').strip()
+        if not gid:
+            return []
+        with self._lock:
+            rmap = self._guild_roles.get(th, {}).get(gid) or {}
+            out = []
+            for rid, info in rmap.items():
+                if not info.get('name') or info.get('name') == '@everyone':
+                    continue
+                col_int = int(info.get('color') or 0)
+                out.append({
+                    'id': str(rid),
+                    'name': info.get('name') or 'Role',
+                    'color': f"#{col_int:06x}" if col_int else '#99aab5',
+                    'position': int(info.get('position') or 0),
+                    'mentionable': True,
+                })
+        out.sort(key=lambda r: r['position'], reverse=True)
+        return out
+
 
 _HUB = _DiscordGatewayHub()
 
@@ -702,6 +772,14 @@ def get_voice_states(token: str, channel_id: str) -> List[Dict[str, Any]]:
 
 def get_guild_voice_map(token: str) -> Dict[str, List[Dict[str, Any]]]:
     return _HUB.get_guild_voice_map(token)
+
+
+def get_self_user_id(token: str) -> str:
+    return _HUB.get_self_user_id(token)
+
+
+def get_guild_roles(token: str, guild_id: str) -> List[Dict[str, Any]]:
+    return _HUB.get_guild_roles(token, guild_id)
 
 
 def subscribe(token: str) -> Tuple[str, queue.Queue]:

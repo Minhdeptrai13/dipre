@@ -12,6 +12,26 @@ _DISCORD_HTTP = requests.Session()
 _DISCORD_HTTP.mount('https://', HTTPAdapter(pool_connections=16, pool_maxsize=32))
 _LOTTIE_CACHE = {}
 _USER_GUILDS_CACHE = {}
+_INVITE_INFO_CACHE = {}
+
+
+def _extract_discord_captcha(res, default_msg='Discord yêu cầu bạn xác minh CAPTCHA trực tiếp trên trình duyệt.'):
+    """Kiểm tra phản hồi lỗi Discord xem có yêu cầu CAPTCHA client-side hay không (không bao giờ bypass phía server)."""
+    try:
+        body = res.json() if getattr(res, 'content', None) else {}
+    except Exception:
+        body = {}
+    if getattr(res, 'status_code', 0) == 400 and isinstance(body, dict) and (body.get('captcha_sitekey') or body.get('captcha_key')):
+        return jsonify({
+            'success': False,
+            'captcha_required': True,
+            'captcha_service': body.get('captcha_service') or 'hcaptcha',
+            'captcha_sitekey': body.get('captcha_sitekey') or '',
+            'captcha_rqdata': body.get('captcha_rqdata') or '',
+            'captcha_rqtoken': body.get('captcha_rqtoken') or '',
+            'message': default_msg,
+        }), 400
+    return None
 
 
 def _get_live_presence_map(token: str) -> dict:
@@ -994,6 +1014,18 @@ def _format_discord_message(m: dict) -> dict:
             'me': bool(rx.get('me')),
         })
 
+    mentions_map = {}
+    for mu in (m.get('mentions') or []):
+        if isinstance(mu, dict) and mu.get('id'):
+            muid = str(mu.get('id'))
+            mentions_map[muid] = mu.get('global_name') or mu.get('username') or 'User'
+    if ref and isinstance(ref, dict):
+        ra = ref.get('author') or {}
+        if ra.get('id'):
+            mentions_map.setdefault(str(ra.get('id')), ra.get('global_name') or ra.get('username') or 'User')
+    if a_id:
+        mentions_map.setdefault(str(a_id), author.get('global_name') or author.get('username') or 'User')
+
     return {
         'id': m.get('id'),
         'content': m.get('content', ''),
@@ -1011,6 +1043,8 @@ def _format_discord_message(m: dict) -> dict:
         'channel_id': str(m.get('channel_id') or ''),
         'ephemeral': bool(int(m.get('flags') or 0) & 64),
         'interaction_user': ((m.get('interaction') or {}).get('user') or {}).get('global_name') or '',
+        'mentions_map': mentions_map,
+        'mention_roles': [str(r) for r in (m.get('mention_roles') or [])],
         'timestamp': m.get('timestamp', ''),
         'edited': bool(m.get('edited_timestamp')),
         'attachments': attachments,
@@ -1116,13 +1150,21 @@ def api_discord_channel_messages(channel_id):
         discord_guard.record_response(token, res.status_code, res.headers, res.text)
         if res.status_code == 200:
             msgs = res.json() if isinstance(res.json(), list) else []
-            formatted = [_format_discord_message(m) for m in reversed(msgs)]
+            formatted = []
+            for m in reversed(msgs):
+                fm = _format_discord_message(m)
+                if not fm.get('channel_id'):
+                    fm['channel_id'] = str(channel_id)
+                formatted.append(fm)
             typers = []
             ephemeral_messages = []
             try:
                 from modules.account import gateway_presence
                 typers = gateway_presence.get_typers(token, channel_id)
-                ephemeral_messages = [_format_discord_message(e) for e in gateway_presence.get_ephemeral_messages(token, channel_id)]
+                for e in gateway_presence.get_ephemeral_messages(token, channel_id):
+                    fe = _format_discord_message(e)
+                    if str(fe.get('channel_id') or '') == str(channel_id):
+                        ephemeral_messages.append(fe)
             except Exception:
                 pass
             return jsonify({'success': True, 'messages': formatted, 'typers': typers, 'ephemeral_messages': ephemeral_messages})
@@ -1172,6 +1214,11 @@ def api_discord_send_message():
             'Authorization': token,
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         }
+        if not is_multipart:
+            if data.get('captcha_key'):
+                headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+            if data.get('captcha_rqtoken'):
+                headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
         payload = {}
         if content:
             payload['content'] = content
@@ -1209,6 +1256,9 @@ def api_discord_send_message():
         discord_guard.record_response(token, res.status_code, res.headers, res.text)
         if res.status_code in (200, 201):
             return jsonify({'success': True, 'message': 'Đã gửi tin nhắn thành công', 'data': _format_discord_message(res.json())})
+        cap = _extract_discord_captcha(res, 'Discord yêu cầu bạn xác minh CAPTCHA để gửi tin nhắn.')
+        if cap:
+            return cap
         return jsonify({'success': False, 'message': f'Lỗi Discord API ({res.status_code})'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
@@ -2373,16 +2423,26 @@ def api_discord_relationships():
                 av = u.get('avatar') or ''
                 dec = (u.get('avatar_decoration_data') or {}).get('asset') or ''
                 info = pres_map.get(uid, {})
+                pg_u = u.get('primary_guild') or {}
+                pg_gid = pg_u.get('identity_guild_id') or ''
+                pg_badge = pg_u.get('badge') or ''
                 friends.append({
                     'id': uid,
                     'username': u.get('username') or '',
                     'global_name': u.get('global_name') or u.get('username') or 'User',
                     'avatar': f"https://cdn.discordapp.com/avatars/{uid}/{av}.png?size=64" if av else "https://cdn.discordapp.com/embed/avatars/0.png",
                     'decoration': f"https://cdn.discordapp.com/avatar-decoration-presets/{dec}.png?size=96&passthrough=true" if dec else '',
+                    'clan_tag': pg_u.get('tag') or '',
+                    'clan_badge': f"https://cdn.discordapp.com/clan-badges/{pg_gid}/{pg_badge}.png?size=16" if (pg_gid and pg_badge) else '',
                     'type': int(rel.get('type') or 1),
                     'status': info.get('status', 'offline'),
                     'mobile': bool(info.get('mobile')),
                     'activity': info.get('activity', ''),
+                    'activity_type': info.get('activity_type', ''),
+                    'activity_app_name': info.get('activity_app_name', ''),
+                    'activity_details': info.get('activity_details', ''),
+                    'activity_state': info.get('activity_state', ''),
+                    'activity_large_image': info.get('activity_large_image', ''),
                 })
     except Exception:
         pass
@@ -2483,15 +2543,90 @@ def api_discord_component_interact():
         return jsonify({'success': False, 'message': str(e)}), 500
 
 
+_DEFAULT_DISCORD_SOUNDS = [
+    {'sound_id': '1', 'name': 'quack', 'emoji_name': '🦆', 'emoji_id': '', 'guild_id': '', 'available': True, 'audio_url': 'https://cdn.discordapp.com/soundboard-sounds/1'},
+    {'sound_id': '2', 'name': 'airhorn', 'emoji_name': '📣', 'emoji_id': '', 'guild_id': '', 'available': True, 'audio_url': 'https://cdn.discordapp.com/soundboard-sounds/2'},
+    {'sound_id': '3', 'name': 'cricket', 'emoji_name': '🦗', 'emoji_id': '', 'guild_id': '', 'available': True, 'audio_url': 'https://cdn.discordapp.com/soundboard-sounds/3'},
+    {'sound_id': '4', 'name': 'golf clap', 'emoji_name': '👏', 'emoji_id': '', 'guild_id': '', 'available': True, 'audio_url': 'https://cdn.discordapp.com/soundboard-sounds/4'},
+    {'sound_id': '5', 'name': 'sad horn', 'emoji_name': '🎺', 'emoji_id': '', 'guild_id': '', 'available': True, 'audio_url': 'https://cdn.discordapp.com/soundboard-sounds/5'},
+    {'sound_id': '6', 'name': 'ba dum tss', 'emoji_name': '🥁', 'emoji_id': '', 'guild_id': '', 'available': True, 'audio_url': 'https://cdn.discordapp.com/soundboard-sounds/6'},
+]
+
+_OFFICIAL_DISCORD_ACTIVITIES = [
+    {'id': '880218394199220334', 'name': 'Watch Together', 'description': 'Tạo phòng xem YouTube cùng bạn bè trên Discord.', 'icon_url': 'https://cdn.discordapp.com/app-icons/880218394199220334/ec0ebaa404a33dc8f12c9a6e82b47c24.png', 'max_participants': 0, 'is_official': True},
+    {'id': '945737671223947305', 'name': 'Putt Party', 'description': 'Chơi golf mini nhiều người trực tiếp trong phòng thoại.', 'icon_url': 'https://cdn.discordapp.com/app-icons/945737671223947305/b34c3cb7cf9c7a4e67be67b2e7e77ef0.png', 'max_participants': 8, 'is_official': True},
+    {'id': '755827207812677713', 'name': 'Poker Night', 'description': 'Bàn Texas Hold’em Poker chính thức của Discord.', 'icon_url': 'https://cdn.discordapp.com/app-icons/755827207812677713/0f92b36e3edbe3c4a46a4a1b5f0a5c8d.png', 'max_participants': 7, 'is_official': True},
+    {'id': '832012774040141894', 'name': 'Chess in the Park', 'description': 'Đấu Cờ Vua trực tuyến trong kênh thoại.', 'icon_url': 'https://cdn.discordapp.com/app-icons/832012774040141894/53e140f921678f24d4f7b0cf26c62b5c.png', 'max_participants': 2, 'is_official': True},
+    {'id': '1007373802981822582', 'name': 'Gartic Phone', 'description': 'Tam sao thất bản vẽ hình hài hước cùng bạn bè.', 'icon_url': 'https://cdn.discordapp.com/app-icons/1007373802981822582/6a40b3d00cc62d31b8ee90e6e7d8b58f.png', 'max_participants': 14, 'is_official': True},
+    {'id': '902271654783242291', 'name': 'Sketch Heads', 'description': 'Đoán từ qua hình vẽ tốc độ cao.', 'icon_url': 'https://cdn.discordapp.com/app-icons/902271654783242291/21d542d401e63b4b5f9cf7e967aa2a06.png', 'max_participants': 16, 'is_official': True},
+    {'id': '879863686565621790', 'name': 'Letter League', 'description': 'Xếp chữ đối kháng cùng thành viên Voice.', 'icon_url': 'https://cdn.discordapp.com/app-icons/879863686565621790/3d4b8c30b427180c2495ef9ef756721b.png', 'max_participants': 8, 'is_official': True},
+    {'id': '832025144389533716', 'name': 'Blazing 8s', 'description': 'Đánh bài Blazing 8s phiên bản Discord Activity.', 'icon_url': 'https://cdn.discordapp.com/app-icons/832025144389533716/b3b659346f85cf864f9df00705f0a214.png', 'max_participants': 5, 'is_official': True},
+    {'id': '947957217959759964', 'name': 'Bobble League', 'description': 'Đá bóng chiến thuật theo lượt trên Discord.', 'icon_url': 'https://cdn.discordapp.com/app-icons/947957217959759964/9b0fb05a74d8ef4c8fd559d4bf7e10fa.png', 'max_participants': 8, 'is_official': True},
+]
+
+
+def _format_soundboard_item(s: dict) -> dict:
+    sid = str(s.get('sound_id') or s.get('id') or '')
+    return {
+        'sound_id': sid,
+        'name': str(s.get('name') or f'Sound {sid}'),
+        'emoji_name': str(s.get('emoji_name') or '🔊'),
+        'emoji_id': str(s.get('emoji_id') or ''),
+        'volume': float(s.get('volume') if s.get('volume') is not None else 1.0),
+        'guild_id': str(s.get('guild_id') or ''),
+        'available': bool(s.get('available', True)),
+        'audio_url': f'https://cdn.discordapp.com/soundboard-sounds/{sid}' if sid else '',
+    }
+
+
+@account_bp.route('/api/discord/soundboard', methods=['GET'])
+@login_required
+def api_discord_get_soundboard():
+    """Lấy danh sách biểu cảm tiếng (Soundboard mặc định & của Server hiện tại) thật từ Discord."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    guild_id = str(request.args.get('guild_id') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+    if not token:
+        return jsonify({'success': True, 'default_sounds': list(_DEFAULT_DISCORD_SOUNDS), 'guild_sounds': []})
+    headers = {
+        'Authorization': token,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    default_sounds = []
+    guild_sounds = []
+    try:
+        r_def = _DISCORD_HTTP.get('https://discord.com/api/v9/soundboard-default-sounds', headers=headers, timeout=6)
+        if r_def.status_code == 200 and isinstance(r_def.json(), list):
+            default_sounds = [_format_soundboard_item(s) for s in r_def.json() if isinstance(s, dict) and s.get('sound_id')]
+    except Exception:
+        pass
+    if guild_id:
+        try:
+            r_g = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/soundboard-sounds', headers=headers, timeout=6)
+            if r_g.status_code == 200:
+                raw_g = r_g.json()
+                items = raw_g.get('items') if isinstance(raw_g, dict) else (raw_g if isinstance(raw_g, list) else [])
+                guild_sounds = [_format_soundboard_item(s) for s in (items or []) if isinstance(s, dict) and s.get('sound_id')]
+        except Exception:
+            pass
+    if not default_sounds:
+        default_sounds = list(_DEFAULT_DISCORD_SOUNDS)
+    return jsonify({'success': True, 'default_sounds': default_sounds, 'guild_sounds': guild_sounds})
+
+
 @account_bp.route('/api/discord/soundboard', methods=['POST'])
+@account_bp.route('/api/discord/send_soundboard', methods=['POST'])
 @login_required
 def api_discord_soundboard():
-    """Phát hiệu ứng Soundboard vào phòng Voice hiện tại."""
+    """Phát hiệu ứng Soundboard thật vào phòng Voice hiện tại trên Discord."""
     user_id = session['user_id']
     data = request.get_json(silent=True) or {}
     channel_id = str(data.get('channel_id') or '').strip()
     sound_id = str(data.get('sound_id') or '').strip()
-    source_guild_id = data.get('source_guild_id')
+    source_guild_id = str(data.get('source_guild_id') or '').strip()
+    emoji_id = str(data.get('emoji_id') or '').strip()
+    emoji_name = str(data.get('emoji_name') or '').strip()
     account_id = data.get('account_id')
     if not channel_id or not sound_id:
         return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc sound_id'}), 400
@@ -2505,10 +2640,310 @@ def api_discord_soundboard():
     }
     payload = {'sound_id': sound_id}
     if source_guild_id:
-        payload['source_guild_id'] = str(source_guild_id)
+        payload['source_guild_id'] = source_guild_id
+    if emoji_id:
+        payload['emoji_id'] = emoji_id
+    elif emoji_name:
+        payload['emoji_name'] = emoji_name
     try:
         res = _DISCORD_HTTP.post(f'https://discord.com/api/v9/channels/{channel_id}/send-soundboard-sound', headers=headers, json=payload, timeout=6)
-        return jsonify({'success': res.status_code in (200, 204), 'status_code': res.status_code})
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        body = res.json() if (res.content and res.headers.get('content-type', '').startswith('application/json')) else {}
+        return jsonify({
+            'success': res.status_code in (200, 204),
+            'status_code': res.status_code,
+            'message': body.get('message') or ('' if res.status_code in (200, 204) else f'Discord trả về {res.status_code}')
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/activities', methods=['GET'])
+@login_required
+def api_discord_get_activities():
+    """Lấy danh sách Hoạt động (Embedded Activities) thật từ Discord API."""
+    user_id = session['user_id']
+    account_id = request.args.get('account_id')
+    guild_id = str(request.args.get('guild_id') or '').strip()
+    token = _resolve_active_token(user_id, account_id)
+    activities = []
+    if token:
+        headers = {
+            'Authorization': token,
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        try:
+            url = f'https://discord.com/api/v9/activities/shelf?guild_id={urllib.parse.quote(guild_id)}' if guild_id else 'https://discord.com/api/v9/activities/shelf'
+            res = _DISCORD_HTTP.get(url, headers=headers, timeout=6)
+            if res.status_code == 200:
+                body = res.json()
+                apps = body.get('applications') if isinstance(body, dict) else (body if isinstance(body, list) else [])
+                for app in (apps or []):
+                    if not isinstance(app, dict) or not app.get('id'):
+                        continue
+                    aid = str(app.get('id'))
+                    ic = app.get('icon') or ''
+                    activities.append({
+                        'id': aid,
+                        'name': app.get('name') or f'Activity {aid}',
+                        'description': app.get('description') or app.get('summary') or 'Hoạt động chính thức trên Discord Voice.',
+                        'icon_url': f'https://cdn.discordapp.com/app-icons/{aid}/{ic}.png?size=128' if ic else '',
+                        'max_participants': int((app.get('embedded_activity_config') or {}).get('max_participants') or 0),
+                        'is_official': True,
+                    })
+        except Exception:
+            pass
+    if not activities:
+        activities = list(_OFFICIAL_DISCORD_ACTIVITIES)
+    return jsonify({'success': True, 'activities': activities})
+
+
+@account_bp.route('/api/discord/create_invite', methods=['POST'])
+@login_required
+def api_discord_create_invite():
+    """Tạo link mời thật (https://discord.gg/<code>) cho kênh thoại hoặc kênh text."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    channel_id = str(data.get('channel_id') or '').strip()
+    if not channel_id:
+        return jsonify({'success': False, 'message': 'Thiếu channel_id'}), 400
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    payload = {
+        'max_age': int(data.get('max_age') if data.get('max_age') is not None else 2592000),
+        'max_uses': int(data.get('max_uses') or 0),
+        'temporary': bool(data.get('temporary', False)),
+    }
+    try:
+        res = _DISCORD_HTTP.post(f'https://discord.com/api/v9/channels/{channel_id}/invites', headers=headers, json=payload, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        body = res.json() if res.content else {}
+        if res.status_code in (200, 201) and body.get('code'):
+            code = body['code']
+            return jsonify({'success': True, 'code': code, 'url': f'https://discord.gg/{code}', 'expires_at': body.get('expires_at') or ''})
+        cap = _extract_discord_captcha(res, 'Discord yêu cầu xác minh CAPTCHA để tạo link mời.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': body.get('message') or f'Discord API {res.status_code}'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/invite_info/<code>', methods=['GET'])
+@login_required
+def api_discord_invite_info(code):
+    """Lấy thông tin chi tiết lời mời discord.gg/<code> để dựng Rich Invite Card."""
+    import time as _time
+    clean_code = ''.join(ch for ch in str(code or '') if ch.isalnum() or ch in ('-', '_'))
+    if not clean_code:
+        return jsonify({'success': False, 'message': 'Mã lời mời không hợp lệ'}), 400
+    cached = _INVITE_INFO_CACHE.get(clean_code)
+    if cached and (_time.time() - cached[0]) < 120:
+        return jsonify({'success': True, 'invite': cached[1]})
+
+    user_id = session['user_id']
+    token = _resolve_active_token(user_id, request.args.get('account_id'))
+    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    if token:
+        headers['Authorization'] = token
+    try:
+        res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/invites/{clean_code}?with_counts=true&with_expiration=true', headers=headers, timeout=6)
+        if res.status_code != 200:
+            return jsonify({'success': False, 'message': f'Invite trả về {res.status_code}'}), 404
+        b = res.json() or {}
+        g = b.get('guild') or {}
+        ch = b.get('channel') or {}
+        inv = b.get('inviter') or {}
+        gid = str(g.get('id') or '')
+        g_icon = g.get('icon') or ''
+        inv_id = str(inv.get('id') or '')
+        inv_av = inv.get('avatar') or ''
+        info = {
+            'code': clean_code,
+            'url': f'https://discord.gg/{clean_code}',
+            'guild': {
+                'id': gid,
+                'name': g.get('name') or clean_code,
+                'icon': f'https://cdn.discordapp.com/icons/{gid}/{g_icon}.png?size=128' if (gid and g_icon) else '',
+            },
+            'channel': {
+                'id': str(ch.get('id') or ''),
+                'name': ch.get('name') or 'chat',
+                'type': int(ch.get('type') or 0),
+            },
+            'inviter': {
+                'id': inv_id,
+                'name': inv.get('global_name') or inv.get('username') or '',
+                'avatar': f'https://cdn.discordapp.com/avatars/{inv_id}/{inv_av}.png?size=128' if (inv_id and inv_av) else '',
+            } if inv_id else None,
+            'approximate_member_count': int(b.get('approximate_member_count') or 0),
+            'approximate_presence_count': int(b.get('approximate_presence_count') or 0),
+            'target_application': b.get('target_application') or None,
+        }
+        _INVITE_INFO_CACHE[clean_code] = (_time.time(), info)
+        return jsonify({'success': True, 'invite': info})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/send_dm_invite', methods=['POST'])
+@login_required
+def api_discord_send_dm_invite():
+    """Mở DM với người dùng đích và gửi link mời phòng thoại/server thật."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    recipient_id = str(data.get('recipient_id') or '').strip()
+    invite_url = str(data.get('invite_url') or '').strip()
+    if not recipient_id or not invite_url:
+        return jsonify({'success': False, 'message': 'Thiếu recipient_id hoặc invite_url'}), 400
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+    try:
+        r_dm = _DISCORD_HTTP.post('https://discord.com/api/v9/users/@me/channels', headers=headers, json={'recipient_id': recipient_id}, timeout=8)
+        if r_dm.status_code not in (200, 201):
+            cap = _extract_discord_captcha(r_dm, 'Discord yêu cầu xác minh CAPTCHA để mở DM.')
+            return cap if cap else (jsonify({'success': False, 'message': f'Không mở được DM ({r_dm.status_code})'}), 400)
+        dm_id = str((r_dm.json() or {}).get('id') or '')
+        r_msg = _DISCORD_HTTP.post(f'https://discord.com/api/v9/channels/{dm_id}/messages', headers=headers, json={'content': invite_url}, timeout=8)
+        discord_guard.record_response(token, r_msg.status_code, r_msg.headers, r_msg.text)
+        if r_msg.status_code in (200, 201):
+            return jsonify({'success': True, 'channel_id': dm_id, 'data': _format_discord_message(r_msg.json())})
+        cap = _extract_discord_captcha(r_msg, 'Discord yêu cầu xác minh CAPTCHA để gửi lời mời.')
+        return cap if cap else (jsonify({'success': False, 'message': f'Gửi lời mời thất bại ({r_msg.status_code})'}), 400)
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_roles/<guild_id>', methods=['GET'])
+@login_required
+def api_discord_guild_roles(guild_id):
+    """Lấy danh sách Vai trò (Roles) của Server phục vụ autocomplete @Role và tô màu mention."""
+    user_id = session['user_id']
+    token = _resolve_active_token(user_id, request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'roles': []})
+    roles = []
+    try:
+        from modules.account import gateway_presence
+        gateway_presence.ensure_gateway(token)
+        roles = gateway_presence.get_guild_roles(token, guild_id)
+    except Exception:
+        pass
+    if not roles:
+        try:
+            headers = {'Authorization': token, 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+            res = _DISCORD_HTTP.get(f'https://discord.com/api/v9/guilds/{guild_id}/roles', headers=headers, timeout=6)
+            if res.status_code == 200 and isinstance(res.json(), list):
+                for r in res.json():
+                    if not isinstance(r, dict) or not r.get('id') or r.get('name') == '@everyone':
+                        continue
+                    col = int(r.get('color') or 0)
+                    roles.append({
+                        'id': str(r['id']),
+                        'name': r.get('name') or 'Role',
+                        'color': f'#{col:06x}' if col else '#99aab5',
+                        'position': int(r.get('position') or 0),
+                        'mentionable': bool(r.get('mentionable', True)),
+                    })
+                roles.sort(key=lambda x: x['position'], reverse=True)
+        except Exception:
+            pass
+    return jsonify({'success': True, 'roles': roles})
+
+
+@account_bp.route('/api/discord/add_friend', methods=['POST'])
+@login_required
+def api_discord_add_friend():
+    """Gửi lời mời kết bạn theo username Discord thật (hỗ trợ CAPTCHA handoff về client)."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    raw_user = str(data.get('username') or '').strip()
+    if not raw_user:
+        return jsonify({'success': False, 'message': 'Vui lòng nhập tên người dùng Discord.'}), 400
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    if data.get('captcha_key'):
+        headers['X-Captcha-Key'] = str(data.get('captcha_key')).strip()
+    if data.get('captcha_rqtoken'):
+        headers['X-Captcha-Rqtoken'] = str(data.get('captcha_rqtoken')).strip()
+    if '#' in raw_user:
+        uname, discrim = raw_user.split('#', 1)
+        payload = {'username': uname.strip(), 'discriminator': discrim.strip()}
+    else:
+        payload = {'username': raw_user, 'discriminator': None}
+    try:
+        res = _DISCORD_HTTP.post('https://discord.com/api/v9/users/@me/relationships', headers=headers, json=payload, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 204):
+            return jsonify({'success': True, 'message': f'Đã gửi lời mời kết bạn tới {raw_user}!'})
+        cap = _extract_discord_captcha(res, 'Discord yêu cầu bạn xác minh CAPTCHA để gửi lời mời kết bạn.')
+        if cap:
+            return cap
+        body = res.json() if res.content else {}
+        return jsonify({'success': False, 'message': body.get('message') or f'Không thể kết bạn ({res.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/relationship_action', methods=['POST'])
+@login_required
+def api_discord_relationship_action():
+    """Chấp nhận / Từ chối / Huỷ kết bạn / Chặn / Bỏ chặn bạn bè."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    target_id = str(data.get('target_id') or '').strip()
+    action = str(data.get('action') or '').strip().lower()
+    if not target_id or action not in ('accept', 'remove', 'decline', 'unblock', 'block'):
+        return jsonify({'success': False, 'message': 'Thiếu target_id hoặc action không hợp lệ'}), 400
+    token = _resolve_active_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+    headers = {
+        'Authorization': token,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    }
+    url = f'https://discord.com/api/v9/users/@me/relationships/{target_id}'
+    try:
+        if action == 'accept':
+            res = _DISCORD_HTTP.put(url, headers=headers, json={}, timeout=8)
+        elif action == 'block':
+            res = _DISCORD_HTTP.put(url, headers=headers, json={'type': 2}, timeout=8)
+        else:
+            res = _DISCORD_HTTP.delete(url, headers=headers, timeout=8)
+        discord_guard.record_response(token, res.status_code, res.headers, res.text)
+        if res.status_code in (200, 204):
+            return jsonify({'success': True})
+        body = res.json() if res.content else {}
+        return jsonify({'success': False, 'message': body.get('message') or f'Discord trả về {res.status_code}'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 

@@ -653,18 +653,50 @@ def api_voice_status():
 @voice_bp.route('/api/voice/members/<guild_id>/<channel_id>', methods=['GET'])
 @login_required
 def api_voice_members(guild_id, channel_id):
-    """Lấy danh sách thành viên đang ở trong phòng Voice (từ Live UserBot hoặc trạng thái hiện tại)."""
+    """Lấy danh sách thành viên đang ở trong phòng Voice (gộp Gateway Voice States + Live UserBot + Dipre worker)."""
     user_id = session['user_id']
     account_id = request.args.get('account_id')
     token, acc_name, _, _ = _resolve_voice_token(user_id, account_id)
     members = []
+    seen_ids = set()
+    my_uid = ''
     if token:
+        try:
+            from modules.account import gateway_presence
+            gateway_presence.ensure_gateway(token)
+            my_uid = gateway_presence.get_self_user_id(token) or ''
+            gw_vs = gateway_presence.get_voice_states(token, channel_id)
+            for item in (gw_vs or []):
+                uid = str(item.get('id') or '')
+                if not uid or uid in seen_ids:
+                    continue
+                seen_ids.add(uid)
+                members.append({
+                    'id': uid,
+                    'self': bool(my_uid and uid == str(my_uid)),
+                    'other_device': bool(item.get('other_device')),
+                    'session_id': item.get('session_id', ''),
+                    'name': item['name'],
+                    'avatar': item['avatar'],
+                    'decoration': item['decoration'],
+                    'muted': item.get('mute', False),
+                    'deafened': item.get('deaf', False),
+                })
+        except Exception:
+            pass
         live_bot = voice_worker._get_live_userbot(token)
         if live_bot and not live_bot.is_closed():
             try:
+                bot_uid = str(getattr(getattr(live_bot, 'user', None), 'id', '') or '')
+                if bot_uid and not my_uid:
+                    my_uid = bot_uid
                 ch = live_bot.get_channel(int(channel_id))
                 if ch and getattr(ch, 'members', None):
                     for m in ch.members:
+                        uid = str(m.id)
+                        if uid in seen_ids:
+                            continue
+                        seen_ids.add(uid)
                         av = str(m.display_avatar.url) if getattr(m, 'display_avatar', None) else ''
                         dec = ''
                         try:
@@ -674,7 +706,10 @@ def api_voice_members(guild_id, channel_id):
                             pass
                         vs = getattr(m, 'voice', None)
                         members.append({
-                            'id': str(m.id),
+                            'id': uid,
+                            'self': bool(my_uid and uid == str(my_uid)),
+                            'other_device': False,
+                            'session_id': '',
                             'name': getattr(m, 'display_name', '') or getattr(m, 'name', 'User'),
                             'avatar': av,
                             'decoration': dec,
@@ -683,24 +718,8 @@ def api_voice_members(guild_id, channel_id):
                         })
             except Exception:
                 pass
-        if not members:
-            try:
-                from modules.account import gateway_presence
-                gateway_presence.ensure_gateway(token)
-                gw_vs = gateway_presence.get_voice_states(token, channel_id)
-                if gw_vs:
-                    for item in gw_vs:
-                        members.append({
-                            'id': item['id'],
-                            'name': item['name'],
-                            'avatar': item['avatar'],
-                            'decoration': item['decoration'],
-                            'muted': item.get('mute', False),
-                            'deafened': item.get('deaf', False),
-                        })
-            except Exception:
-                pass
-    if not members and voice_worker.is_running and str(voice_worker.channel_id) == str(channel_id):
+    has_self = any(m.get('self') for m in members)
+    if not has_self and voice_worker.is_running and str(voice_worker.channel_id) == str(channel_id):
         my_av = ''
         my_dec = ''
         try:
@@ -711,8 +730,11 @@ def api_voice_members(guild_id, channel_id):
                     my_dec = row['avatar_decoration'] or ''
         except Exception:
             pass
-        members.append({
-            'id': 'self',
+        members.insert(0, {
+            'id': my_uid or 'self',
+            'self': True,
+            'other_device': False,
+            'session_id': '',
             'name': acc_name or 'Bạn',
             'avatar': my_av,
             'decoration': my_dec,
