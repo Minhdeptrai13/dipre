@@ -2484,44 +2484,44 @@ beyond the veil, control returns</textarea>
               </div>
             </div>
 
-            <!-- Discord Rich Floating User Profile & Status Popover Card (Portaled + Frame + Effect) -->
+            <!-- Discord Rich Floating User Profile & Status Popover Card (Exact 300px, 4px Nitro Border, 105px Banner, Frame + Effect) -->
             <div id="inbox-status-popover" onclick="event.stopPropagation()"
-              class="hidden fixed z-[95] w-[312px] p-[2.5px] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.75)] text-[12px] overflow-visible"
-              style="background: linear-gradient(145deg, rgba(31,202,173,0.65), rgba(88,101,242,0.55));">
+              class="hidden fixed z-[95] w-[300px] p-[4px] rounded-[12px] shadow-[0_12px_36px_rgba(0,0,0,0.72)] text-[12px] overflow-visible"
+              style="background: #2B2D31;">
               <div id="dock-card-frame-layers" class="pointer-events-none select-none"></div>
-              <div id="dock-card-inner" class="relative rounded-[14px] overflow-hidden bg-[#111214]">
+              <div id="dock-card-inner" class="relative rounded-[8px] overflow-hidden bg-[#111214]">
                 <!-- Live Animated Profile Effect APNG Overlay -->
                 <img id="dock-card-effect-img" src="{{ (profile_effect_data.loop or profile_effect_data.intro) if profile_effect_data else '' }}" alt=""
                   class="{% if not profile_effect_data %}hidden{% endif %} absolute inset-0 w-full h-full object-cover pointer-events-none select-none z-20 opacity-95" />
                 <div id="dock-card-tint" class="relative z-10">
-                  <!-- Banner -->
-                  <div id="dock-card-banner" class="h-[88px] w-full bg-cover bg-center relative"
+                  <!-- Banner (Exact 105px) -->
+                  <div id="dock-card-banner" class="h-[105px] w-full bg-cover bg-center relative"
                     style="{% if banner %}background-image:url('{{ banner }}');{% else %}background:linear-gradient(135deg,#222638,#142b2a);{% endif %}"></div>
                   <!-- Content -->
-                  <div class="relative px-3.5 pb-3.5">
-                    <div class="flex items-end justify-between -mt-10 mb-2">
-                      <div class="relative w-[72px] h-[72px] rounded-full p-[3px] bg-[#111214] shrink-0">
+                  <div class="relative px-4 pb-4">
+                    <div class="flex items-end justify-between -mt-[44px] mb-2.5">
+                      <div class="relative w-[80px] h-[80px] rounded-full p-[5px] bg-[#111214] shrink-0">
                         <img id="dock-card-avatar" src="{{ discord_avatar or 'https://cdn.discordapp.com/embed/avatars/0.png' }}"
-                          class="w-full h-full rounded-full object-cover border border-white/10" />
+                          class="w-full h-full rounded-full object-cover" />
                         <img id="dock-card-dec" src="{{ avatar_decoration or '' }}" alt=""
-                          class="{% if not avatar_decoration %}hidden{% endif %} absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />
-                        <span id="dock-card-status-dot" class="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full ring-[3px] ring-[#111214] z-20" style="background:#23A55A;"></span>
+                          class="{% if not avatar_decoration %}hidden{% endif %} absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.22] z-10" />
+                        <span id="dock-card-status-dot" class="absolute bottom-1 right-1 w-4 h-4 rounded-full ring-[4px] ring-[#111214] z-20" style="background:#23A55A;"></span>
                       </div>
                       <div class="flex flex-col items-end gap-1.5 mb-0.5">
-                        <div id="dock-card-badges" class="hidden items-center gap-1 px-1.5 py-0.5 rounded-lg bg-black/50 border border-white/10"></div>
-                        <button type="button" onclick="openDiscordProfileModal('profile')"
-                          class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-medium text-white transition-colors">
+                        <div id="dock-card-badges" class="hidden items-center gap-1 px-1.5 py-1 rounded-[6px] bg-black/45 border border-white/[0.06]"></div>
+                        <button type="button" onclick="openDiscordProfileEditorModal()"
+                          class="px-2.5 h-7 rounded-[6px] bg-white/10 hover:bg-white/20 text-[12px] font-medium text-white transition-colors">
                           Sửa Hồ Sơ
                         </button>
                       </div>
                     </div>
 
-                    <div class="mb-2">
+                    <div class="mb-2.5">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span id="dock-card-display-name" class="text-[16px] font-bold text-white leading-tight">{{ discord_username or username }}</span>
-                        <span id="dock-card-clan-badge" class="hidden px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold text-zinc-200"></span>
+                        <span id="dock-card-display-name" class="text-[20px] font-bold text-white leading-6">{{ discord_username or username }}</span>
+                        <span id="dock-card-clan-badge" class="hidden px-1.5 py-0.5 rounded-[4px] bg-white/10 text-[10.5px] font-semibold text-zinc-200"></span>
                       </div>
-                      <div id="dock-card-username" class="text-[11.5px] text-zinc-400 font-mono mt-0.5">{{ discord_username or username }}</div>
+                      <div id="dock-card-username" class="text-[14px] text-[#DBDEE1] mt-0.5">{{ discord_username or username }}</div>
                     </div>
 
                     <!-- Priority Status Switcher Directly Under Username -->
@@ -3715,9 +3715,9 @@ beyond the veil, control returns</textarea>
 
       <!-- MIDDLE COLUMN (340px): Live 1:1 Discord Profile Preview with Frame + Effect (Screenshot 11) -->
       <div class="w-[330px] sm:w-[350px] shrink-0 px-5 pt-10 pb-6 flex flex-col items-center justify-start overflow-y-auto dc-scrollbar bg-[#2B2D31]">
-        <div id="dc-prof-preview-outer" class="relative w-full max-w-[300px] overflow-visible p-[2px] rounded-[16px]">
+        <div id="dc-prof-preview-outer" class="relative w-[300px] overflow-visible p-[4px] rounded-[12px]">
           <div id="dc-prof-frame-layers" class="pointer-events-none select-none"></div>
-          <div id="dc-prof-preview-card" class="relative rounded-[14px] overflow-hidden bg-[#111214] shadow-2xl border border-white/10">
+          <div id="dc-prof-preview-card" class="relative rounded-[8px] overflow-hidden bg-[#111214] shadow-2xl">
             <img id="dc-prof-effect-overlay" src="" class="hidden absolute inset-0 w-full h-full object-cover pointer-events-none z-20 opacity-95" />
             <div id="dc-prof-banner-preview" class="h-24 w-full bg-cover bg-center relative" style="background: linear-gradient(125deg, #2b3248, #1a2433);"></div>
             <div class="px-4 pb-4 relative z-10">
@@ -4024,11 +4024,11 @@ beyond the veil, control returns</textarea>
     </div>
   </div>
 
-  <!-- Member List Floating Mini Popout (Screenshot 1: Nitro Border + Roles + Quick DM) -->
+  <!-- Member List Floating Mini Popout (Exact 300px Discord Popout: 4px Nitro Border, overflow-visible Frame, 105px Banner) -->
   <div id="dc-member-mini-popout" onclick="event.stopPropagation()"
-    class="hidden fixed z-[92] w-[308px] p-[2.5px] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.78)]"
-    style="background: linear-gradient(145deg, #1FCAAD, #5865F2);">
-    <div id="dc-member-mini-body" class="rounded-[14px] overflow-hidden bg-[#111214]"></div>
+    class="hidden fixed z-[92] w-[300px] p-[4px] rounded-[12px] overflow-visible shadow-[0_8px_24px_rgba(0,0,0,0.65)]"
+    style="background: #2B2D31;">
+    <div id="dc-member-mini-body" class="relative rounded-[8px] overflow-visible bg-[#111214]"></div>
   </div>
 
   <!-- Full User Inspect Modal (Screenshot 2: 2-Column Nitro Full Profile) -->
@@ -6192,13 +6192,13 @@ beyond the veil, control returns</textarea>
             ? [{ src: frameData.animated_url || frameData.static_url, order: 1 }]
             : []);
       if (!layers.length) return '';
-      const ovTop = Math.min(48, Math.max(8, Number(frameData.overflow_top || 18)));
-      const ovSide = Math.min(28, Math.max(6, Number(frameData.overflow_horizontal || 10)));
-      const ovBot = Math.min(28, Math.max(6, Number(frameData.overflow_bottom || 10)));
+      const ovTop = Math.min(56, Math.max(10, Number(frameData.overflow_top || 18)));
+      const ovSide = Math.min(32, Math.max(8, Number(frameData.overflow_horizontal || 12)));
+      const ovBot = Math.min(32, Math.max(8, Number(frameData.overflow_bottom || 12)));
       return layers.map((ly, idx) => {
         const u = ly.src || ly.static_src || '';
         if (!u) return '';
-        return `<img src="${u}" alt="Profile Frame" class="dc-profile-frame-layer absolute pointer-events-none select-none" style="z-index:${25 + idx}; left:-${ovSide}px; right:-${ovSide}px; top:-${ovTop}px; bottom:-${ovBot}px; width:calc(100% + ${ovSide * 2}px); height:calc(100% + ${ovTop + ovBot}px); object-fit:fill;" loading="lazy" />`;
+        return `<img src="${u}" alt="Profile Frame" class="dc-profile-frame-layer absolute pointer-events-none select-none" style="z-index:${30 + idx}; left:-${ovSide}px; right:-${ovSide}px; top:-${ovTop}px; bottom:-${ovBot}px; width:calc(100% + ${ovSide * 2}px); height:calc(100% + ${ovTop + ovBot}px); object-fit:fill;" loading="lazy" />`;
       }).join('');
     }
 
@@ -6206,12 +6206,12 @@ beyond the veil, control returns</textarea>
       if (Array.isArray(themeColors) && themeColors.length === 2) {
         const c0 = '#' + Number(themeColors[0]).toString(16).padStart(6, '0');
         const c1 = '#' + Number(themeColors[1]).toString(16).padStart(6, '0');
-        return `background:linear-gradient(145deg, ${c0}, ${c1});`;
+        return `background:linear-gradient(180deg, ${c0} 0%, ${c1} 100%);`;
       }
       if (frameData && (frameData.animated_url || frameData.static_url || (frameData.layers || []).length)) {
-        return 'background:linear-gradient(145deg, rgba(139,92,246,0.75), rgba(56,189,248,0.65));';
+        return 'background:linear-gradient(180deg, rgba(139,92,246,0.85) 0%, rgba(56,189,248,0.75) 100%);';
       }
-      return 'background:linear-gradient(145deg, rgba(31,202,173,0.45), rgba(88,101,242,0.45));';
+      return 'background:#2B2D31;';
     }
 
     function applyMyDockBranding(p) {
@@ -6271,13 +6271,13 @@ beyond the veil, control returns</textarea>
         if (Array.isArray(p.theme_colors) && p.theme_colors.length === 2) {
           const c0 = '#' + Number(p.theme_colors[0]).toString(16).padStart(6, '0');
           const c1 = '#' + Number(p.theme_colors[1]).toString(16).padStart(6, '0');
-          popOuter.style.background = `linear-gradient(145deg, ${c0}, ${c1})`;
-          if (cardTint) cardTint.style.background = `linear-gradient(180deg, ${c0}33 0%, ${c1}22 100%)`;
+          popOuter.style.background = `linear-gradient(180deg, ${c0} 0%, ${c1} 100%)`;
+          if (cardTint) cardTint.style.background = `linear-gradient(180deg, ${c0}38 0%, ${c1}26 100%)`;
         } else if (p.profile_frame_data) {
-          popOuter.style.background = 'linear-gradient(145deg, rgba(139,92,246,0.75), rgba(56,189,248,0.65))';
+          popOuter.style.background = 'linear-gradient(180deg, rgba(139,92,246,0.85) 0%, rgba(56,189,248,0.75) 100%)';
           if (cardTint) cardTint.style.background = '';
         } else {
-          popOuter.style.background = 'linear-gradient(145deg, rgba(31,202,173,0.65), rgba(88,101,242,0.55))';
+          popOuter.style.background = '#2B2D31';
           if (cardTint) cardTint.style.background = '';
         }
       }
@@ -6285,7 +6285,7 @@ beyond the veil, control returns</textarea>
       if (cBadges) {
         const bList = Array.isArray(p.badges) ? p.badges : [];
         if (bList.length) {
-          cBadges.innerHTML = bList.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description || '')}" class="w-4 h-4 object-contain" loading="lazy" />`).join('');
+          cBadges.innerHTML = bList.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description || '')}" class="w-[18px] h-[18px] object-contain" loading="lazy" />`).join('');
           cBadges.classList.remove('hidden');
           cBadges.classList.add('inline-flex');
         } else {
@@ -7740,54 +7740,67 @@ beyond the veil, control returns</textarea>
       pop.classList.remove('hidden');
       if (ev && ev.currentTarget) {
         const r = ev.currentTarget.getBoundingClientRect();
-        pop.style.left = `${Math.max(12, Math.round(r.left - 320))}px`;
-        pop.style.top = `${Math.max(58, Math.min(window.innerHeight - 430, Math.round(r.top - 30)))}px`;
+        pop.style.left = `${Math.max(12, Math.round(r.left - 316))}px`;
+        pop.style.top = `${Math.max(58, Math.min(window.innerHeight - 450, Math.round(r.top - 16)))}px`;
       }
       const rolesHtml = (mb.roles || []).length
-        ? `<div class="flex flex-wrap gap-1 mt-2">${mb.roles.map(rl => `<span class="px-2 py-0.5 rounded bg-black/40 border border-white/10 text-[10.5px] text-zinc-200 inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtmlAi(rl.color || '#99aab5')}"></span><span>${escapeHtmlAi(rl.name)}</span></span>`).join('')}</div>`
+        ? `<div class="flex flex-wrap items-center gap-1 mt-3">${mb.roles.map(rl => `<span class="h-[22px] px-2 rounded-[4px] bg-black/35 border border-white/[0.08] text-[12px] font-medium text-[#DBDEE1] inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHtmlAi(rl.color || '#99aab5')}"></span><span>${escapeHtmlAi(rl.name)}</span></span>`).join('')}<button type="button" onclick="openUserInspectModal('${escapeHtmlAi(mb.id)}')" title="Xem thêm" class="w-[22px] h-[22px] rounded-[4px] bg-black/35 hover:bg-white/10 text-[#B5BAC1] flex items-center justify-center text-[13px]">+</button></div>`
         : '';
 
       const renderMini = (p) => {
         const merged = { ...mb, ...(p || {}) };
+        let cardTintStyle = '';
         if (Array.isArray(merged.theme_colors) && merged.theme_colors.length === 2) {
           const c0 = '#' + Number(merged.theme_colors[0]).toString(16).padStart(6, '0');
           const c1 = '#' + Number(merged.theme_colors[1]).toString(16).padStart(6, '0');
-          pop.style.background = `linear-gradient(145deg, ${c0}, ${c1})`;
+          pop.style.background = `linear-gradient(180deg, ${c0} 0%, ${c1} 100%)`;
+          cardTintStyle = `background:linear-gradient(180deg, ${c0}33 0%, ${c1}24 100%);`;
+        } else if (merged.profile_frame_data) {
+          pop.style.background = 'linear-gradient(180deg, rgba(139,92,246,0.85) 0%, rgba(56,189,248,0.75) 100%)';
         } else {
-          pop.style.background = 'linear-gradient(145deg, #1FCAAD, #5865F2)';
+          pop.style.background = '#2B2D31';
         }
         const frameHtml = _renderProfileFrameHtml(merged.profile_frame_data);
-        const effHtml = _renderProfileEffectHtml(merged.profile_effect_data, 'opacity-90');
+        const effHtml = _renderProfileEffectHtml(merged.profile_effect_data, 'opacity-95');
         const bnrStyle = merged.banner_url ? `background-image:url('${merged.banner_url}')` : `background:${merged.banner_color || 'linear-gradient(135deg,#222638,#142b2a)'}`;
-        const badges = (merged.badges || []).length ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/45 border border-white/10">${merged.badges.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description || '')}" class="w-3.5 h-3.5 object-contain" />`).join('')}</div>` : '';
+        const badges = (merged.badges || []).length ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-black/40 border border-white/[0.06]">${merged.badges.map(b => `<img src="${b.url}" title="${escapeHtmlAi(b.description || '')}" class="w-[18px] h-[18px] object-contain" />`).join('')}</div>` : '';
         pop.style.overflow = 'visible';
         body.innerHTML = `
           <div class="relative text-[12px] overflow-visible">
             ${frameHtml}
-            <div class="relative overflow-hidden rounded-[14px]">
+            <div class="relative overflow-hidden rounded-[8px] bg-[#111214]" style="${cardTintStyle}">
             ${effHtml}
-            <div class="h-20 w-full bg-cover bg-center relative" style="${bnrStyle}">
-              <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="Xem hồ sơ đầy đủ" class="absolute top-2 right-2 z-30 w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+            <div class="h-[105px] w-full bg-cover bg-center relative" style="${bnrStyle}">
+              <div class="absolute top-3 right-3 z-30 flex items-center gap-1.5">
+                <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="So sánh / Trò chơi" class="w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="swords" class="w-4 h-4"></i></button>
+                <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="Hồ sơ đầy đủ" class="w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="user-round-check" class="w-4 h-4"></i></button>
+                <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="Tùy chọn" class="w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
+              </div>
             </div>
-            <div class="px-3.5 pb-3.5 relative z-10">
-              <div class="relative w-[68px] h-[68px] -mt-9 mb-2 rounded-full p-[3px] bg-[#111214]">
+            <div class="px-4 pb-4 relative z-10">
+              <div onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="Xem hồ sơ đầy đủ"
+                class="relative w-[80px] h-[80px] -mt-[44px] mb-3 rounded-full p-[5px] bg-[#111214] cursor-pointer">
                 <img src="${merged.avatar_url || merged.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-full h-full rounded-full object-cover" />
-                ${(merged.avatar_decoration_url || merged.decoration) ? `<img src="${merged.avatar_decoration_url || merged.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />` : ''}
-                ${renderDiscordStatusBadge(merged.status || 'offline', merged.mobile, '#111214', 12)}
+                ${(merged.avatar_decoration_url || merged.decoration) ? `<img src="${merged.avatar_decoration_url || merged.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.22] z-10" />` : ''}
+                ${renderDiscordStatusBadge(merged.status || 'offline', merged.mobile, '#111214', 16)}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[15.5px] font-bold text-white">${escapeHtmlAi(merged.global_name || merged.name)}</span>
-                ${merged.clan_tag ? `<span class="px-1.5 py-0.5 rounded bg-white/10 text-[9.5px] font-mono text-zinc-200">${escapeHtmlAi(merged.clan_tag)}</span>` : ''}
+                <span onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" class="text-[20px] font-bold text-white leading-6 cursor-pointer hover:underline">${escapeHtmlAi(merged.global_name || merged.name)}</span>
+                ${merged.clan_tag ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-white/10 text-[10.5px] font-semibold text-zinc-200">${escapeHtmlAi(merged.clan_tag)}</span>` : ''}
               </div>
-              <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                <span class="text-[11px] font-mono text-zinc-400">${escapeHtmlAi(merged.username || merged.name)}</span>
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <span class="text-[14px] text-[#DBDEE1]">${escapeHtmlAi(merged.username || merged.name)}</span>
                 ${badges}
               </div>
-              ${(merged.mutual_guilds_count || merged.mutual_friends_count) ? `<div class="mt-2 text-[11px] text-zinc-300">${merged.mutual_friends_count || 0} Bạn Chung • ${merged.mutual_guilds_count || 0} Máy Chủ Chung</div>` : ''}
+              ${(merged.mutual_guilds_count || merged.mutual_friends_count) ? `
+              <div class="mt-3 flex items-center gap-1.5 text-[12.5px] text-[#DBDEE1]">
+                <span class="w-4 h-4 rounded-full bg-[#EB459E]/90 flex items-center justify-center text-[9px] text-white font-bold shrink-0">●</span>
+                <span>${merged.mutual_friends_count || 0} Bạn Chung • ${merged.mutual_guilds_count || 0} Máy Chủ Chung</span>
+              </div>` : ''}
               ${rolesHtml}
-              <div class="mt-2.5 flex items-center gap-1.5">
-                <input type="text" autocomplete="off" placeholder="Tin nhắn @${escapeHtmlAi(merged.global_name || merged.name)}" onkeydown="if(event.key==='Enter') sendQuickMiniDm('${escapeHtmlAi(merged.id)}', this)" class="flex-1 h-8 px-2.5 rounded-lg bg-[#1E1F22] border border-white/10 text-[11.5px] text-white placeholder-zinc-400 focus:outline-none" />
-                <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" class="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white shrink-0">Hồ sơ đầy đủ</button>
+              <div class="mt-3.5 h-[40px] px-3 rounded-[8px] bg-[#1E1F22]/85 border border-white/[0.08] flex items-center gap-2">
+                <input type="text" autocomplete="off" data-lpignore="true" placeholder="Tin nhắn @${escapeHtmlAi(merged.global_name || merged.name)}" onkeydown="if(event.key==='Enter') sendQuickMiniDm('${escapeHtmlAi(merged.id)}', this)" class="flex-1 min-w-0 bg-transparent text-[13.5px] text-[#DBDEE1] placeholder-[#949BA4] focus:outline-none" />
+                <button type="button" onclick="openUserInspectModal('${escapeHtmlAi(merged.id)}')" title="Mở hồ sơ đầy đủ" class="text-[#B5BAC1] hover:text-white shrink-0"><i data-lucide="smile" class="w-4 h-4"></i></button>
               </div>
             </div>
             </div>

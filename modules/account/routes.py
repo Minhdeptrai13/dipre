@@ -84,16 +84,21 @@ def _extract_collectibles_meta(pdata: dict, u_data: dict, u_prof: dict, token: s
     u_prof = u_prof if isinstance(u_prof, dict) else {}
     p_user = pdata.get('user') if isinstance(pdata.get('user'), dict) else {}
 
+    p_user_col = p_user.get('collectibles') if isinstance(p_user.get('collectibles'), dict) else {}
+    u_data_col = u_data.get('collectibles') if isinstance(u_data.get('collectibles'), dict) else {}
+    u_prof_col = u_prof.get('collectibles') if isinstance(u_prof.get('collectibles'), dict) else {}
+
     eff_obj = (
         u_prof.get('profile_effect')
         or pdata.get('profile_effect')
         or u_data.get('profile_effect')
-        or (p_user.get('collectibles') or {}).get('profile_effect') if isinstance(p_user.get('collectibles'), dict) else None
+        or p_user.get('profile_effect')
+        or p_user_col.get('profile_effect')
+        or u_data_col.get('profile_effect')
+        or u_prof_col.get('profile_effect')
     )
-    if not eff_obj and isinstance(u_data.get('collectibles'), dict):
-        eff_obj = u_data['collectibles'].get('profile_effect')
     if not eff_obj:
-        for coll_src in (u_data.get('collectibles'), p_user.get('collectibles'), pdata.get('collectibles')):
+        for coll_src in (u_data.get('collectibles'), p_user.get('collectibles'), u_prof.get('collectibles'), pdata.get('collectibles')):
             if isinstance(coll_src, list):
                 for item in coll_src:
                     if isinstance(item, dict) and item.get('type') == 1:
@@ -122,13 +127,13 @@ def _extract_collectibles_meta(pdata: dict, u_data: dict, u_prof: dict, token: s
         u_prof.get('profile_frame')
         or pdata.get('profile_frame')
         or u_data.get('profile_frame')
+        or p_user.get('profile_frame')
+        or p_user_col.get('profile_frame')
+        or u_data_col.get('profile_frame')
+        or u_prof_col.get('profile_frame')
     )
-    if not frame_obj and isinstance(p_user.get('collectibles'), dict):
-        frame_obj = p_user['collectibles'].get('profile_frame')
-    if not frame_obj and isinstance(u_data.get('collectibles'), dict):
-        frame_obj = u_data['collectibles'].get('profile_frame')
     if not frame_obj:
-        for coll_src in (u_data.get('collectibles'), p_user.get('collectibles'), pdata.get('collectibles')):
+        for coll_src in (u_data.get('collectibles'), p_user.get('collectibles'), u_prof.get('collectibles'), pdata.get('collectibles')):
             if isinstance(coll_src, list):
                 for item in coll_src:
                     if isinstance(item, dict) and item.get('type') == 3:
@@ -1382,10 +1387,22 @@ def api_discord_profile():
             except Exception:
                 pass
 
+            p_user = pdata.get('user') if isinstance(pdata.get('user'), dict) else {}
+            if not dec_asset:
+                dec_asset = (p_user.get('avatar_decoration_data') or {}).get('asset') or ''
+                if dec_asset:
+                    dec_url = f"https://cdn.discordapp.com/avatar-decoration-presets/{dec_asset}.png?size=160&passthrough=true"
+            if not banner_url:
+                banner_hash = p_user.get('banner') or user_prof.get('banner') or ''
+                banner_ext = 'gif' if str(banner_hash).startswith('a_') else 'png'
+                banner_url = f"https://cdn.discordapp.com/banners/{uid}/{banner_hash}.{banner_ext}?size=600" if (uid and banner_hash) else ''
+
             eff_id, eff_data, frame_id, frame_data = _extract_collectibles_meta(pdata, u, user_prof, token)
-            my_np_asset = ((u.get('collectibles') or {}).get('nameplate') or {}).get('asset') or ''
+            u_col = u.get('collectibles') if isinstance(u.get('collectibles'), dict) else {}
+            pu_col = p_user.get('collectibles') if isinstance(p_user.get('collectibles'), dict) else {}
+            my_np_asset = (u_col.get('nameplate') or pu_col.get('nameplate') or {}).get('asset') or ''
             my_np_clean = str(my_np_asset).lstrip('/') if my_np_asset else ''
-            my_clan = u.get('primary_guild') or {}
+            my_clan = u.get('primary_guild') or p_user.get('primary_guild') or {}
             my_clan_gid = my_clan.get('identity_guild_id') or ''
             my_clan_b = my_clan.get('badge') or ''
             my_badges = [
@@ -1422,9 +1439,9 @@ def api_discord_profile():
                     'premium_type': int(u.get('premium_type') or 0),
                     'bio': user_prof.get('bio') if user_prof.get('bio') is not None else (u.get('bio') or ''),
                     'pronouns': user_prof.get('pronouns') if user_prof.get('pronouns') is not None else (u.get('pronouns') or ''),
-                    'accent_color': user_prof.get('accent_color') or u.get('accent_color'),
-                    'banner_color': u.get('banner_color') or '',
-                    'theme_colors': user_prof.get('theme_colors') or [],
+                    'accent_color': user_prof.get('accent_color') or u.get('accent_color') or p_user.get('accent_color'),
+                    'banner_color': u.get('banner_color') or p_user.get('banner_color') or '',
+                    'theme_colors': user_prof.get('theme_colors') or p_user.get('theme_colors') or [],
                     'avatar_url': av_url,
                     'banner_url': banner_url,
                     'avatar_decoration_url': dec_url,

@@ -1,11 +1,69 @@
 import os
 import json
+import re
+
+
+def _clean_snowflake_id(raw) -> str:
+    if not raw:
+        return ''
+    if isinstance(raw, dict):
+        raw = raw.get('sku_id') or raw.get('id') or ''
+    s = str(raw).strip()
+    if not s or s.startswith('http'):
+        return s
+    if s.isdigit():
+        return s
+    m = re.search(r'\b(\d{17,20})\b', s)
+    return m.group(1) if m else s
 
 EFFECTS_FILE = os.path.join(os.path.dirname(__file__), 'discord_effects_data.json')
 _EFFECTS_CACHE = None
 _LIVE_EFFECTS_CACHE = None
 _LIVE_PRODUCTS_CACHE = {}
 _LIVE_FRAMES_CACHE = {}
+_LIVE_SHOP_CATALOG = None
+
+
+def _fetch_collectibles_catalog(token: str = None) -> dict:
+    """Fetch và cache catalog /collectibles-categories làm fallback cho Profile Effects & Frames."""
+    global _LIVE_SHOP_CATALOG
+    if _LIVE_SHOP_CATALOG is not None:
+        return _LIVE_SHOP_CATALOG
+    if not token:
+        return {}
+    indexed = {}
+    try:
+        import requests
+        r = requests.get(
+            'https://discord.com/api/v9/collectibles-categories?include_bundles=false',
+            headers={
+                'Authorization': token,
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            },
+            timeout=6,
+        )
+        if r.status_code == 200:
+            cats = r.json() or []
+            if isinstance(cats, dict):
+                cats = cats.get('categories') or []
+            for cat in (cats or []):
+                if not isinstance(cat, dict):
+                    continue
+                for prod in (cat.get('products') or []):
+                    if not isinstance(prod, dict):
+                        continue
+                    psku = str(prod.get('sku_id') or prod.get('id') or '').strip()
+                    if psku:
+                        indexed[psku] = prod
+                    for it in (prod.get('items') or []):
+                        if isinstance(it, dict):
+                            isku = str(it.get('sku_id') or it.get('id') or '').strip()
+                            if isku:
+                                indexed[isku] = it
+    except Exception:
+        pass
+    _LIVE_SHOP_CATALOG = indexed
+    return _LIVE_SHOP_CATALOG
 
 
 def _fetch_collectibles_product(sku_id: str, token: str = None) -> dict:
@@ -77,7 +135,7 @@ def resolve_profile_effect_live(effect_id: str, token: str = None) -> dict:
     if res or not effect_id:
         return res
     global _LIVE_EFFECTS_CACHE
-    eff_id_str = str(effect_id).strip()
+    eff_id_str = _clean_snowflake_id(effect_id)
     if (not _LIVE_EFFECTS_CACHE) and token:
         fetched = {}
         try:
@@ -111,6 +169,8 @@ def resolve_profile_effect_live(effect_id: str, token: str = None) -> dict:
         return _LIVE_EFFECTS_CACHE[eff_id_str]
 
     prod = _fetch_collectibles_product(eff_id_str, token)
+    if not prod:
+        prod = _fetch_collectibles_catalog(token).get(eff_id_str)
     if isinstance(prod, dict):
         candidates = [prod] + ([it for it in (prod.get('items') or []) if isinstance(it, dict)])
         for c in candidates:
@@ -124,13 +184,42 @@ def resolve_profile_effect_live(effect_id: str, token: str = None) -> dict:
     return None
 
 
+def _asset_hash_to_cdn(asset_val: str, filename: str = 'asset.png') -> str:
+    val = str(asset_val or '').strip()
+    if not val:
+        return ''
+    if val.startswith('http'):
+        return val
+    clean = val.lstrip('/')
+    if clean.endswith('.png') or clean.endswith('.webp') or clean.endswith('.webm') or clean.endswith('.gif'):
+        return f'https://cdn.discordapp.com/assets/collectibles/{clean}'
+    if not clean.endswith('/'):
+        clean += '/'
+    return f'https://cdn.discordapp.com/assets/collectibles/{clean}{filename}'
+
+
 def _normalize_frame_layers(raw_layers) -> list:
     out = []
     for idx, ly in enumerate(raw_layers or []):
         if not isinstance(ly, dict):
             continue
-        src = ly.get('animated_image_url') or ly.get('src') or ly.get('url') or ''
-        static_src = ly.get('static_image_url') or ly.get('static_src') or src
+        assets_d = ly.get('assets') if isinstance(ly.get('assets'), dict) else {}
+        src = (
+            ly.get('animated_image_url')
+            or assets_d.get('animated')
+            or ly.get('src')
+            or ly.get('asset_url')
+            or ly.get('url')
+            or _asset_hash_to_cdn(ly.get('asset'), 'asset.png')
+            or ''
+        )
+        static_src = (
+            ly.get('static_image_url')
+            or assets_d.get('static')
+            or ly.get('static_src')
+            or _asset_hash_to_cdn(ly.get('asset'), 'static.png')
+            or src
+        )
         if not (src or static_src):
             continue
         out.append({
@@ -151,8 +240,22 @@ def _extract_frame_from_dict(fobj: dict, fallback_sku: str = '') -> dict:
         return None
     sku = str(fobj.get('sku_id') or fobj.get('id') or fallback_sku or '').strip()
     layers = _normalize_frame_layers(fobj.get('layers'))
-    anim_u = fobj.get('animated_image_url') or ''
-    stat_u = fobj.get('static_image_url') or fobj.get('thumbnail_preview_src') or ''
+    assets_d = fobj.get('assets') if isinstance(fobj.get('assets'), dict) else {}
+    raw_asset = fobj.get('asset') or ''
+    anim_u = (
+        fobj.get('animated_image_url')
+        or assets_d.get('animated')
+        or fobj.get('asset_url')
+        or _asset_hash_to_cdn(raw_asset, 'asset.png')
+        or ''
+    )
+    stat_u = (
+        fobj.get('static_image_url')
+        or assets_d.get('static')
+        or fobj.get('thumbnail_preview_src')
+        or _asset_hash_to_cdn(raw_asset, 'static.png')
+        or ''
+    )
     if not anim_u and layers:
         anim_u = layers[0].get('src') or ''
     if not stat_u and layers:
@@ -161,19 +264,19 @@ def _extract_frame_from_dict(fobj: dict, fallback_sku: str = '') -> dict:
         return None
     return {
         'sku_id': sku,
-        'title': fobj.get('label') or fobj.get('title') or fobj.get('name') or 'Discord Profile Frame',
+        'title': fobj.get('label') or fobj.get('accessibility_label') or fobj.get('title') or fobj.get('name') or 'Discord Profile Frame',
         'static_url': stat_u or anim_u,
         'animated_url': anim_u or stat_u,
-        'inner_width': fobj.get('inner_width') or 340,
-        'overflow_top': fobj.get('overflow_top') or 0,
-        'overflow_bottom': fobj.get('overflow_bottom') or 0,
-        'overflow_horizontal': fobj.get('overflow_horizontal') or 0,
+        'inner_width': fobj.get('inner_width') or 300,
+        'overflow_top': fobj.get('overflow_top') or 16,
+        'overflow_bottom': fobj.get('overflow_bottom') or 12,
+        'overflow_horizontal': fobj.get('overflow_horizontal') or 12,
         'layers': layers,
     }
 
 
 def resolve_profile_frame_live(frame_obj, token: str = None) -> dict:
-    """Resolve Profile Frame (Viền/Khung hồ sơ) từ inline payload hoặc /collectibles-products/{sku_id}."""
+    """Resolve Profile Frame (Viền/Khung hồ sơ) từ inline payload, /collectibles-products/{sku_id} hoặc /collectibles-categories."""
     if not frame_obj:
         return None
     if isinstance(frame_obj, str):
@@ -194,13 +297,15 @@ def resolve_profile_frame_live(frame_obj, token: str = None) -> dict:
         return _LIVE_FRAMES_CACHE[sku]
 
     prod = _fetch_collectibles_product(sku, token)
+    if not prod:
+        prod = _fetch_collectibles_catalog(token).get(sku)
     if isinstance(prod, dict):
         candidates = []
         for it in (prod.get('items') or []):
             if isinstance(it, dict):
                 if isinstance(it.get('profile_frame'), dict):
                     candidates.append(it.get('profile_frame'))
-                if it.get('type') == 3 or it.get('layers') or it.get('inner_width') or it.get('static_image_url') or it.get('animated_image_url'):
+                if it.get('type') == 3 or it.get('layers') or it.get('inner_width') or it.get('static_image_url') or it.get('animated_image_url') or it.get('asset_url') or it.get('asset'):
                     candidates.append(it)
         if isinstance(prod.get('profile_frame'), dict):
             candidates.append(prod.get('profile_frame'))
@@ -232,8 +337,8 @@ def resolve_profile_effect(effect_id: str) -> dict:
     """Chuyển đổi SKU ID / Effect ID của Discord thành URL APNG động thực tế 1:1"""
     if not effect_id:
         return None
-        
-    eff_id_str = str(effect_id).strip()
+
+    eff_id_str = _clean_snowflake_id(effect_id)
     effects = load_effects()
     
     if eff_id_str in effects:
