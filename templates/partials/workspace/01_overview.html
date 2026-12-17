@@ -1,0 +1,299 @@
+    <!-- ====================================================================== -->
+    <!-- VIEW 1: TỔNG QUAN (SWISS EDITORIAL ASYMMETRIC GRID 8:4)                -->
+    <!-- ====================================================================== -->
+    <section id="ws-overview" class="space-y-6">
+      <!-- Clean Compact Header Strip (NO giant gradient hero box) -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-hairline">
+        <div>
+          <div class="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.08em] text-muted mb-1">
+            <span>WORKSPACE 01</span>
+            <span>/</span>
+            <span id="ov-status-tag" class="text-teal">GATEWAY OPERATIONAL</span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-ink">
+            Xin chào, <span id="ov-greeting-name">minhnvb</span>
+          </h1>
+          <p class="text-[13px] text-muted mt-0.5">
+            Bảng điều khiển đồng bộ Presence, UserBot, Voice AFK và tự động hóa thời gian thực.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openTokenDrawer()"
+            class="btn-secondary h-9 px-3.5 rounded-md text-[12.5px] font-medium flex items-center gap-2">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-muted"></i>
+            <span>Quản Lý Token</span>
+          </button>
+          <button id="ov-primary-cta" onclick="handleOverviewPrimaryCta()"
+            class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold flex items-center gap-2">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            <span id="ov-primary-cta-text">Mở Presence Studio</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Multi-Account Telemetry Bar -->
+      <div id="ov-telemetry-bar"
+        class="surface-carbon bento-spotlight rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 border border-white/[0.08]">
+        <div class="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-muted shrink-0">
+          <span class="w-2 h-2 rounded-full bg-teal pulse-live"></span>
+          <span>Live Account Telemetry</span>
+        </div>
+        <div id="ov-telemetry-chips" class="flex flex-wrap items-center gap-2 flex-1 justify-end">
+          <!-- Rendered by renderOverview() -->
+        </div>
+      </div>
+
+      <!-- Asymmetric 8:4 Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT MAIN COLUMN (8 Cols) -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- 2x2 Architectural Engine Control Matrix (1px hairline grid, zero overlapping sparklines) -->
+          <div class="surface-carbon rounded-lg overflow-hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 divide-hairline">
+
+              <!-- Cell 1: Tokens Đã Nạp -->
+              <div class="p-4 sm:p-5 sm:border-r sm:border-b border-hairline flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-muted">Tokens Đã Nạp</span>
+                  <button onclick="openTokenDrawer()"
+                    class="text-[11.5px] font-medium text-ink hover:underline flex items-center gap-1">
+                    <i data-lucide="plus" class="w-3 h-3"></i> Thêm
+                  </button>
+                </div>
+                <div class="flex items-end justify-between">
+                  <div>
+                    <div class="font-mono tabular-nums text-3xl font-semibold text-ink leading-none"
+                      id="ov-token-count">0</div>
+                    <div class="text-[12px] text-muted mt-1.5" id="ov-token-sub">Đang hoạt động: minhnvb [Chính]</div>
+                  </div>
+                  <span id="ov-token-pill"
+                    class="font-mono text-[10.5px] px-2 py-0.5 rounded bg-teal/10 text-teal border border-teal/25">SYNCED</span>
+                </div>
+              </div>
+
+              <!-- Cell 2: UserBot Engine -->
+              <div class="p-4 sm:p-5 sm:border-b border-hairline flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-muted">UserBot Engine</span>
+                  <button id="ov-bot-switch" onclick="toggleMasterBot()" class="hw-switch"
+                    aria-label="Bật/Tắt UserBot"></button>
+                </div>
+                <div class="flex items-end justify-between">
+                  <div>
+                    <div class="font-display text-2xl font-semibold leading-none" id="ov-bot-status">Đã Tắt</div>
+                    <div class="text-[12px] text-muted mt-1.5 font-mono" id="ov-bot-meta">Prefix: m • 32 Cogs • SQLite
+                    </div>
+                  </div>
+                  <button onclick="setWorkspace('userbot')"
+                    class="text-[11.5px] text-muted hover:text-ink transition-colors">Cấu hình →</button>
+                </div>
+              </div>
+
+              <!-- Cell 3: Discord Gateway + Crisp 10-bar Equalizer (Cleanly right-aligned) -->
+              <div class="p-4 sm:p-5 sm:border-r border-hairline flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-muted">Discord Gateway</span>
+                  <span class="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-teal">
+                    <span class="w-1.5 h-1.5 rounded-full bg-teal pulse-live"></span> WSS v10
+                  </span>
+                </div>
+                <div class="flex items-end justify-between gap-4">
+                  <div>
+                    <div class="flex items-baseline gap-1">
+                      <span id="ov-ping-val"
+                        class="font-mono tabular-nums text-3xl font-semibold text-ink leading-none">18</span>
+                      <span class="font-mono text-[12px] text-muted">ms</span>
+                    </div>
+                    <div class="text-[12px] text-muted mt-1.5">Độ trễ ổn định • Singapore Edge</div>
+                  </div>
+                  <!-- 10-bar vertical micro-equalizer + Real-time Ping Sparkline -->
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    <svg id="ov-ping-sparkline" viewBox="0 0 110 22" class="w-[110px] h-[22px] overflow-visible">
+                      <polyline id="ov-ping-poly" fill="none" stroke="#1FCAAD" stroke-width="1.6" stroke-linecap="round"
+                        stroke-linejoin="round" points="0,14 15,11 30,13 45,9 60,12 75,8 90,10 110,7" />
+                    </svg>
+                    <div id="ov-gateway-eq" class="flex items-end gap-[3px] h-5 shrink-0" aria-hidden="true">
+                      <span class="w-[3px] rounded-xs bg-teal/35 h-2 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/50 h-3.5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/40 h-2.5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/65 h-4 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/55 h-3 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/80 h-5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/60 h-3.5 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/75 h-4 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal/50 h-3 transition-all duration-300"></span>
+                      <span class="w-[3px] rounded-xs bg-teal h-4 transition-all duration-300"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cell 4: Tác Vụ Nền -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-muted">Tác Vụ Nền</span>
+                  <span class="font-mono text-[10.5px] text-muted">DAEMONS</span>
+                </div>
+                <div class="flex items-end justify-between gap-2">
+                  <div>
+                    <div class="flex items-baseline gap-1.5">
+                      <span id="ov-daemon-count"
+                        class="font-mono tabular-nums text-3xl font-semibold text-ink leading-none">1</span>
+                      <span class="font-mono text-[12px] text-muted">/ 4 luồng</span>
+                    </div>
+                    <div class="text-[12px] text-muted mt-1.5" id="ov-daemon-summary">Presence đang chạy</div>
+                  </div>
+                  <div class="flex items-center gap-1 font-mono text-[10px]">
+                    <span id="ov-chip-voice"
+                      class="px-1.5 py-0.5 rounded bg-panel border border-hairline text-muted">VOX</span>
+                    <span id="ov-chip-quest"
+                      class="px-1.5 py-0.5 rounded bg-panel border border-hairline text-muted">QST</span>
+                    <span id="ov-chip-sniper"
+                      class="px-1.5 py-0.5 rounded bg-panel border border-hairline text-muted">SNP</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Quick-Launch Command Dock (1-Click Studio Macros) -->
+          <div id="ov-quick-dock" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button type="button"
+              onclick="setWorkspace('presence'); setPresenceTab('custom'); applyRpcQuickPreset('coding'); applyCustomRpc();"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-teal/40 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="code-2" class="w-4 h-4 text-teal"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-teal">1-CLICK</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">RPC Coding Nhanh</div>
+              <div class="text-[10.5px] text-muted truncate">Bật trạng thái VS Code ngay</div>
+            </button>
+            <button type="button" onclick="setWorkspace('voice')"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-emerald-400/40 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="mic" class="w-4 h-4 text-emerald-400"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-emerald-400">MULTI</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">Quản Lý Multi-Voice</div>
+              <div class="text-[10.5px] text-muted truncate">Treo nhiều acc vào phòng</div>
+            </button>
+            <button type="button"
+              onclick="setWorkspace('automation'); setAutomationTab('quest');"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-amber/40 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="award" class="w-4 h-4 text-amber"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-amber">AUTO</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">Quét Lại Quests</div>
+              <div class="text-[10.5px] text-muted truncate">Tìm &amp; nhận nhiệm vụ Discord</div>
+            </button>
+            <button type="button"
+              onclick="setWorkspace('vault'); const sh=document.getElementById('inbox-shell'); if(sh && !sh.classList.contains('inbox-expanded')) toggleInboxFullscreen();"
+              class="bento-spotlight surface-carbon rounded-xl p-3 text-left border border-white/[0.08] hover:border-[#5865F2]/50 transition-all group">
+              <div class="flex items-center justify-between">
+                <i data-lucide="maximize-2" class="w-4 h-4 text-[#5865F2]"></i>
+                <span class="font-mono text-[9.5px] text-muted group-hover:text-[#5865F2]">FULL</span>
+              </div>
+              <div class="text-[12.5px] font-semibold text-ink mt-1.5">Discord Lite Full</div>
+              <div class="text-[10.5px] text-muted truncate">Mở toàn màn hình chat</div>
+            </button>
+          </div>
+          <div class="surface-carbon rounded-lg p-5">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h2 class="font-display text-[15px] font-semibold text-ink">Tần Suất &amp; Phân Bổ Hệ Thống</h2>
+                <p class="text-[12px] text-muted mt-0.5">Bộ đếm tự động tăng khi bạn kích hoạt tính năng ở các studio.
+                </p>
+              </div>
+              <span id="ov-total-ops"
+                class="font-mono tabular-nums text-[11.5px] px-2.5 py-1 rounded bg-panel border border-hairline text-muted">0
+                thao tác</span>
+            </div>
+            <div id="ov-usage-list" class="space-y-3.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Lối Tắt Tác Vụ (Quick Launchpad — 6 Tactile Utility Buttons) -->
+          <div class="surface-carbon rounded-lg p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-display text-[15px] font-semibold text-ink">Lối Tắt Tác Vụ</h2>
+              <span class="font-mono text-[11px] text-muted">QUICK LAUNCHPAD</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              <button onclick="jumpTo('presence', 'youtube')"
+                class="group text-left p-3.5 rounded-md bg-panel hover:bg-[#1C1C21] border border-hairline hover:border-zinc-600 transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <i data-lucide="youtube" class="w-4 h-4 text-rose"></i>
+                  <kbd class="font-mono text-[10px] text-zinc-500">Y</kbd>
+                </div>
+                <div class="text-[13px] font-medium text-ink">YouTube RPC</div>
+                <div class="text-[11.5px] text-muted mt-0.5">Đồng bộ video &amp; thumbnail</div>
+              </button>
+
+              <button onclick="jumpTo('presence', 'status')"
+                class="group text-left p-3.5 rounded-md bg-panel hover:bg-[#1C1C21] border border-hairline hover:border-zinc-600 transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <i data-lucide="message-square-quote" class="w-4 h-4 text-teal"></i>
+                  <kbd class="font-mono text-[10px] text-zinc-500">S</kbd>
+                </div>
+                <div class="text-[13px] font-medium text-ink">Custom Status</div>
+                <div class="text-[11.5px] text-muted mt-0.5">Trạng thái &amp; xoay vòng</div>
+              </button>
+
+              <button onclick="setWorkspace('voice')"
+                class="group text-left p-3.5 rounded-md bg-panel hover:bg-[#1C1C21] border border-hairline hover:border-zinc-600 transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <i data-lucide="headphones" class="w-4 h-4 text-ink"></i>
+                  <kbd class="font-mono text-[10px] text-zinc-500">V</kbd>
+                </div>
+                <div class="text-[13px] font-medium text-ink">Treo Voice 24/7</div>
+                <div class="text-[11.5px] text-muted mt-0.5">AFK phòng thoại + Soundboard</div>
+              </button>
+
+              <button onclick="jumpTo('automation', 'quest')"
+                class="group text-left p-3.5 rounded-md bg-panel hover:bg-[#1C1C21] border border-hairline hover:border-zinc-600 transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <i data-lucide="zap" class="w-4 h-4 text-teal"></i>
+                  <kbd class="font-mono text-[10px] text-zinc-500">Q</kbd>
+                </div>
+                <div class="text-[13px] font-medium text-ink">Chạy Auto Quest</div>
+                <div class="text-[11.5px] text-muted mt-0.5">Cày quest cuốn chiếu an toàn</div>
+              </button>
+
+              <button onclick="jumpTo('automation', 'sniper')"
+                class="group text-left p-3.5 rounded-md bg-panel hover:bg-[#1C1C21] border border-hairline hover:border-zinc-600 transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <i data-lucide="crosshair" class="w-4 h-4 text-amber"></i>
+                  <kbd class="font-mono text-[10px] text-zinc-500">N</kbd>
+                </div>
+                <div class="text-[13px] font-medium text-ink">Nitro &amp; Vanity Sniper</div>
+                <div class="text-[11.5px] text-muted mt-0.5">Radar 0.05s &amp; Auto Giveaway</div>
+              </button>
+
+              <button onclick="openTokenDrawer()"
+                class="group text-left p-3.5 rounded-md bg-panel hover:bg-[#1C1C21] border border-hairline hover:border-zinc-600 transition-all">
+                <div class="flex items-center justify-between mb-2">
+                  <i data-lucide="key-round" class="w-4 h-4 text-muted group-hover:text-ink"></i>
+                  <kbd class="font-mono text-[10px] text-zinc-500">T</kbd>
+                </div>
+                <div class="text-[13px] font-medium text-ink">Nạp Token Mới</div>
+                <div class="text-[11.5px] text-muted mt-0.5">Chuyển đổi đa tài khoản</div>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT STICKY COLUMN (4 Cols): LIVE DISCORD PROFILE 1:1 -->
+        <div class="lg:col-span-4 lg:sticky lg:top-20" id="slot-preview-overview">
+          <!-- Shared Live Discord Card mounts here -->
+        </div>
+
+      </div>
+    </section>
+

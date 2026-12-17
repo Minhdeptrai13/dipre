@@ -1284,6 +1284,18 @@ def api_discord_guild_channels(guild_id):
                 can_send = False
                 can_send_in_threads = False
                 can_create_threads = False
+                can_read_history = False
+                can_connect = False
+                can_speak = False
+                can_manage_channels = False
+                can_manage_roles = False
+                effective_permissions = 0
+                everyone_ow = next(
+                    (ow for ow in raw_ows if isinstance(ow, dict) and str(ow.get('id') or '') == str(guild_id)),
+                    None,
+                )
+                everyone_deny_bits = int((everyone_ow or {}).get('deny') or 0)
+                is_locked_for_everyone = bool(everyone_deny_bits & (0x100000 if is_v else 1024))
                 if permission_state['known']:
                     base_permissions = 0
                     for role_id in permission_state['role_ids']:
@@ -1317,6 +1329,11 @@ def api_discord_guild_channels(guild_id):
                         bool(effective_permissions & (1 << 38)) or bool(effective_permissions & 2048)
                     )
                     can_create_threads = can_view and bool(effective_permissions & (1 << 35))
+                    can_read_history = can_view and bool(effective_permissions & 0x10000)
+                    can_connect = can_view and bool(effective_permissions & 0x100000)
+                    can_speak = can_connect and bool(effective_permissions & 0x200000)
+                    can_manage_channels = bool((effective_permissions & 0x10) or (effective_permissions & 8))
+                    can_manage_roles = bool((effective_permissions & 0x10000000) or (effective_permissions & 8))
                 chs.append({
                     'id': ch_id_str,
                     'name': ch.get('name', 'channel'),
@@ -1326,14 +1343,22 @@ def api_discord_guild_channels(guild_id):
                     'is_announcement': ctype == 5,
                     'is_forum': ctype in (15, 16),
                     'is_private': permission_state['known'] and not can_view,
+                    'is_locked_for_everyone': is_locked_for_everyone,
                     'permissions_known': permission_state['known'],
+                    'permissions_synced': bool(ch.get('permissions_synced')),
+                    'effective_permissions': str(effective_permissions),
                     'can_view': can_view,
                     'can_send_messages': can_send,
                     'can_send_messages_in_threads': can_send_in_threads,
                     'can_create_threads': can_create_threads,
+                    'can_read_history': can_read_history,
+                    'can_connect': can_connect,
+                    'can_speak': can_speak,
+                    'can_manage_channels': can_manage_channels,
+                    'can_manage_roles': can_manage_roles,
                     'nsfw': bool(ch.get('nsfw')),
                     'rate_limit_per_user': int(ch.get('rate_limit_per_user') or 0),
-                    'permission_overwrites': raw_ows[:25] if isinstance(raw_ows, list) else [],
+                    'permission_overwrites': raw_ows[:50] if isinstance(raw_ows, list) else [],
                     'parent_id': pid,
                     'parent_name': cinfo['name'] if cinfo else '',
                     'parent_position': cinfo['position'] if cinfo else -1,
@@ -4379,6 +4404,110 @@ def api_discord_channel_manage(channel_id):
         if cap:
             return cap
         return jsonify({'success': False, 'message': f'Không đủ quyền Quản Lý Kênh (HTTP {r.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/channel/<channel_id>/permissions/<overwrite_id>', methods=['PUT', 'DELETE'])
+@login_required
+def api_discord_channel_permissions(channel_id, overwrite_id):
+    """Cập nhật hoặc xoá Permission Overwrite của Role/Member trên kênh."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id') or request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    h = {'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        if request.method == 'DELETE':
+            r = _DISCORD_HTTP.delete(f'https://discord.com/api/v9/channels/{channel_id}/permissions/{overwrite_id}', headers=h, timeout=8)
+            discord_guard.record_response(token, r.status_code, r.headers, r.text)
+            if r.status_code in (200, 204):
+                return jsonify({'success': True})
+            return jsonify({'success': False, 'message': f'Không đủ quyền xoá overwrite (HTTP {r.status_code})'}), 400
+        payload = {
+            'type': int(data.get('type', 0)),
+            'allow': str(data.get('allow', '0')),
+            'deny': str(data.get('deny', '0')),
+        }
+        r = _DISCORD_HTTP.put(f'https://discord.com/api/v9/channels/{channel_id}/permissions/{overwrite_id}', headers=h, json=payload, timeout=8)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 204):
+            return jsonify({'success': True})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để lưu quyền kênh.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Không đủ quyền Quản Lý Quyền Kênh (HTTP {r.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_roles/<guild_id>/<role_id>', methods=['PATCH'])
+@login_required
+def api_discord_guild_role_update(guild_id, role_id):
+    """Cập nhật thông tin & quyền hạn của một Role trong máy chủ."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id') or request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    h = {'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    patch_body = {}
+    for k in ('name', 'color', 'hoist', 'mentionable', 'permissions'):
+        if k in data and data[k] is not None:
+            patch_body[k] = data[k]
+    try:
+        r = _DISCORD_HTTP.patch(f'https://discord.com/api/v9/guilds/{guild_id}/roles/{role_id}', headers=h, json=patch_body, timeout=8)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code == 200:
+            return jsonify({'success': True, 'role': r.json()})
+        cap = _extract_discord_captcha(r, 'Discord yêu cầu CAPTCHA để lưu vai trò.')
+        if cap:
+            return cap
+        return jsonify({'success': False, 'message': f'Không đủ quyền Quản Lý Vai Trò (HTTP {r.status_code})'}), 400
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+
+@account_bp.route('/api/discord/guild_members/<guild_id>/<member_id>', methods=['PATCH', 'DELETE'])
+@login_required
+def api_discord_guild_member_manage(guild_id, member_id):
+    """Cập nhật (nickname/roles/timeout) hoặc Kick/Ban thành viên trong máy chủ."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    token = _resolve_active_token(user_id, data.get('account_id') or request.args.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token'}), 400
+    allowed, guard_reason = discord_guard.wait_if_needed(token, action='write')
+    if not allowed:
+        return jsonify({'success': False, 'message': guard_reason, 'rate_limited': True}), 429
+    h = {'Authorization': token, 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    try:
+        if request.method == 'DELETE':
+            action = str(data.get('action') or request.args.get('action') or 'kick')
+            url = (f'https://discord.com/api/v9/guilds/{guild_id}/bans/{member_id}'
+                   if action == 'ban' else
+                   f'https://discord.com/api/v9/guilds/{guild_id}/members/{member_id}')
+            r = _DISCORD_HTTP.put(url, headers=h, json={'delete_message_seconds': 0}, timeout=8) if action == 'ban' else _DISCORD_HTTP.delete(url, headers=h, timeout=8)
+            discord_guard.record_response(token, r.status_code, r.headers, r.text)
+            if r.status_code in (200, 204):
+                return jsonify({'success': True})
+            return jsonify({'success': False, 'message': f'Không đủ quyền thực hiện {action} (HTTP {r.status_code})'}), 400
+        patch_body = {}
+        for k in ('nick', 'roles', 'communication_disabled_until'):
+            if k in data:
+                patch_body[k] = data[k]
+        r = _DISCORD_HTTP.patch(f'https://discord.com/api/v9/guilds/{guild_id}/members/{member_id}', headers=h, json=patch_body, timeout=8)
+        discord_guard.record_response(token, r.status_code, r.headers, r.text)
+        if r.status_code in (200, 204):
+            return jsonify({'success': True})
+        return jsonify({'success': False, 'message': f'Không đủ quyền cập nhật thành viên (HTTP {r.status_code})'}), 400
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 500
 

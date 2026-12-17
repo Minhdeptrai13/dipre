@@ -1,0 +1,64 @@
+  <!-- ==================== 5D-2. FULL DISCORD EMOJI REACTION PICKER POPOVER (Screenshot 2) ==================== -->
+  <div id="dc-reaction-picker-popover" onclick="event.stopPropagation()"
+    class="hidden fixed z-[55] w-[390px] max-w-[94vw] h-[430px] rounded-xl bg-[#2B2D31] border border-white/10 shadow-2xl flex flex-col overflow-hidden">
+    <div class="p-3 border-b border-white/[0.06] space-y-2 shrink-0 bg-[#232428]">
+      <div class="flex items-center gap-2">
+        <div
+          class="flex-1 flex items-center gap-2 px-2.5 h-8 rounded-lg bg-[#1E1F22] border border-[#5865F2]/75 focus-within:border-[#5865F2]">
+          <i data-lucide="search" class="w-4 h-4 text-[#949BA4] shrink-0"></i>
+          <input id="dc-rp-search" type="text" autocomplete="off" oninput="renderReactionPickerBody(this.value)"
+            placeholder="Tìm biểu cảm phù hợp nhất"
+            class="flex-1 bg-transparent text-[13px] text-white placeholder-[#949BA4] focus:outline-none" />
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-[#1E1F22] text-[15px] flex items-center justify-center shrink-0"
+          title="Tông màu da">👏</span>
+      </div>
+    </div>
+    <div id="dc-rp-body" class="flex-1 min-h-0 flex overflow-hidden"></div>
+    <div
+      class="h-8 px-3 border-t border-white/[0.06] bg-[#1E1F22] flex items-center justify-between text-[11.5px] text-[#B5BAC1] shrink-0">
+      <span id="dc-rp-hover-label" class="truncate">:emoji:</span>
+      <span class="font-mono text-[9.5px] opacity-60">REACTION</span>
+    </div>
+  </div>
+
+  <!-- ==================== 5D-3. INVITE TO VOICE / SERVER MODAL (Screenshot 7) ==================== -->
+  <div id="dc-invite-modal" onclick="if(event.target===this) closeVoiceInviteModal()"
+    class="fixed inset-0 z-[55] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div onclick="event.stopPropagation()"
+      class="dc-gpu-pop rounded-xl bg-[#313338] border border-white/10 max-w-[460px] w-full overflow-hidden shadow-2xl text-[#DBDEE1] flex flex-col max-h-[85vh]">
+      <div class="px-5 pt-4 pb-3 space-y-2.5 shrink-0">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 id="dc-invite-modal-title" class="text-[17px] font-bold text-white truncate">Mời bạn bè vào máy chủ</h3>
+            <p id="dc-invite-modal-sub" class="text-[13px] text-[#B5BAC1] flex items-center gap-1.5 mt-0.5 truncate">
+            </p>
+          </div>
+          <button type="button" onclick="closeVoiceInviteModal()"
+            class="w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-[#949BA4] hover:text-white shrink-0"><i
+              data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div
+          class="flex items-center gap-2 px-3 h-9 rounded-lg bg-[#1E1F22] border border-white/[0.06] focus-within:border-[#5865F2]">
+          <i data-lucide="search" class="w-4 h-4 text-[#949BA4] shrink-0"></i>
+          <input id="dc-invite-search" type="text" autocomplete="off" oninput="filterVoiceInviteList(this.value)"
+            placeholder="Tìm kiếm bạn bè"
+            class="flex-1 bg-transparent text-[13px] text-white placeholder-[#949BA4] focus:outline-none" />
+        </div>
+      </div>
+      <div id="dc-invite-members-list"
+        class="flex-1 min-h-0 px-3 pb-3 overflow-y-auto dc-scrollbar space-y-1 max-h-[290px]"></div>
+      <div class="px-5 py-4 bg-[#2B2D31] border-t border-white/[0.06] space-y-2 shrink-0">
+        <div class="text-[12px] font-bold text-[#DBDEE1]">Hoặc, gửi link mời cho họ</div>
+        <div class="flex items-center gap-2 bg-[#1E1F22] rounded-lg p-1 pl-3 border border-white/[0.06]">
+          <input id="dc-invite-link-input" type="text" readonly value="https://discord.gg/..."
+            class="flex-1 bg-transparent text-[13px] text-white font-mono focus:outline-none" />
+          <button type="button" onclick="copyVoiceInviteLink()"
+            class="px-4 h-8 rounded-[5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-semibold shrink-0 transition-colors">Sao
+            chép</button>
+        </div>
+        <div class="text-[11px] text-[#949BA4]">Link mời của bạn sẽ hết hạn sau 30 ngày.</div>
+      </div>
+    </div>
+  </div>
+

@@ -1,0 +1,938 @@
+    <!-- ====================================================================== -->
+    <!-- VIEW 6: VAULT & DISCORD LITE (IMMEDIATE FULL-VIEWPORT 4-COL DISCORD)   -->
+    <!-- ====================================================================== -->
+    <section id="ws-vault" class="hidden">
+      <!-- Arc Glass Modal: Multi-Token Vault Switcher -->
+      <div id="vault-manager-panel" onclick="if(event.target===this) closeVaultModal()"
+        class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+        <div
+          class="surface-carbon rounded-2xl p-5 max-w-2xl w-full space-y-4 border border-hairline shadow-2xl max-h-[85vh] flex flex-col">
+          <div class="flex items-center justify-between border-b border-hairline pb-3 shrink-0">
+            <div>
+              <h2 class="font-display text-[15px] font-semibold text-ink">Quản Lý Đa Token (Multi-Token Switcher)</h2>
+              <p class="text-[11.5px] text-muted">Chuyển đổi tài khoản chính 1-click không cần đăng nhập lại.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleInlineAddToken()"
+                class="btn-primary h-7 px-3 rounded-full text-[11px] font-semibold">+ Thêm Token</button>
+              <button onclick="clearAllTokens()" class="btn-danger h-7 px-2.5 rounded-full text-[11px] font-medium">Xóa
+                Tất Cả</button>
+              <button onclick="closeVaultModal()"
+                class="btn-secondary h-7 w-7 rounded-full flex items-center justify-center text-muted hover:text-ink">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Add Token Form -->
+          <div id="vault-add-form"
+            class="hidden p-3.5 rounded-xl bg-obsidian border border-hairline space-y-3 shrink-0">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="relative">
+                <input id="vault-new-token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                  style="-webkit-text-security:disc" placeholder="Dán Discord User Token..."
+                  class="studio-input w-full h-9 pl-3 pr-9 rounded-lg font-mono text-[12px]" />
+                <button onclick="toggleTokenMask('vault-new-token')"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <input id="vault-new-label" type="text" autocomplete="off" placeholder="Tên hiển thị (vd: minh_alt02)"
+                class="studio-input w-full h-9 px-3 rounded-lg text-[12.5px]" />
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="toggleInlineAddToken(false)"
+                class="btn-secondary h-8 px-3 rounded-full text-[12px]">Hủy</button>
+              <button onclick="addAccountFromVault()"
+                class="btn-primary h-8 px-3.5 rounded-full text-[12px] font-semibold">Lưu Vào Vault</button>
+            </div>
+          </div>
+
+          <!-- Saved Accounts List -->
+          <div id="vault-accounts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- EDGE-TO-EDGE FULL-SCREEN DISCORD LITE (1:1 DISCORD VISUAL REFRESH) -->
+      <div id="inbox-shell" class="w-full overflow-hidden flex flex-col border-0 select-none">
+        <button id="inbox-mobile-sidebar-backdrop" type="button" aria-label="Đóng danh sách kênh"
+          onclick="toggleInboxMobileSidebar(false)" class="hidden"></button>
+        <div class="flex flex-1 min-h-0 overflow-hidden">
+          <!-- Combined Left Sidebar (72px Rail + 264px Sidebar = 336px, Floating User Panel Spans Bottom) -->
+          <div id="inbox-left-sidebar"
+            class="dc-rail-bg w-[320px] sm:w-[336px] shrink-0 flex flex-col min-h-0 relative">
+            <div class="flex flex-1 min-h-0 overflow-hidden">
+              <!-- Col 1: Authentic 72px Server Rail (ONLY DIPRE logo on DM button) -->
+              <div id="inbox-rail" class="dc-rail-bg w-[72px] shrink-0 pt-3 pb-[72px] flex flex-col items-center">
+                <div class="dc-rail-item is-active" id="inbox-rail-dm-wrap">
+                  <span class="dc-rail-pill"></span>
+                  <button onclick="selectInboxGuild(null)" id="inbox-rail-dm" title="Tin nhắn trực tiếp"
+                    class="w-12 h-12 rounded-[16px] bg-[#5865F2] flex items-center justify-center p-2 transition-all duration-150 shrink-0 shadow-sm overflow-hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-full h-full">
+                      <path
+                        d="M14.5 47.5C11.2 35 12.5 16.5 20.5 10.5C26 6.4 36 6.8 44 11.5C51.5 16 55.2 24 54.2 33C53.2 41 47.5 46.8 40 48.6C45.5 42.8 46.8 34 44.2 26.5C41.5 19.2 34.2 15.8 27 17.2C21.2 18.4 19.2 25 19.6 34.8C19.8 40.5 17.5 45.2 14.5 47.5Z"
+                        fill="#FAFAFA" />
+                      <path
+                        d="M14 51.5C20.5 56.2 33.5 57.2 42.8 53C50.5 49.4 54.5 42.2 54.5 34.2C51.6 41.4 44.5 46.8 34.8 47.6C26.5 48.3 20 47.2 14 51.5Z"
+                        fill="#B5BAC1" />
+                      <circle cx="31.5" cy="32.2" r="6.4" fill="#1FCAAD" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="w-8 h-[2px] rounded-full bg-[#35363C] my-2 shrink-0"></div>
+                <div id="inbox-rail-guilds"
+                  class="flex-1 min-h-0 w-full flex flex-col items-center gap-2 overflow-y-auto no-scrollbar pb-1">
+                  <!-- Server icons & 2x2 Guild Folders rendered by JS -->
+                </div>
+                <div class="dc-rail-item mt-1 shrink-0">
+                  <span class="dc-rail-pill"></span>
+                  <button id="inbox-create-guild-btn" onclick="openCreateGuildModal()" title="Thêm Máy Chủ"
+                    class="w-12 h-12 rounded-[24px] hover:rounded-[16px] bg-[#313338] hover:bg-[#23A55A] text-[#23A55A] hover:text-white flex items-center justify-center transition-all duration-150 shrink-0">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                  </button>
+                </div>
+                <div class="dc-rail-item mt-2 shrink-0">
+                  <span class="dc-rail-pill"></span>
+                  <button id="inbox-discover-btn" onclick="openDiscordSpecialView('discover')" title="Khám phá"
+                    class="w-12 h-12 rounded-[24px] hover:rounded-[16px] bg-[#313338] hover:bg-[#23A55A] text-[#23A55A] hover:text-white flex items-center justify-center transition-all duration-150 shrink-0">
+                    <i data-lucide="compass" class="w-5 h-5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Col 2: Exact 240px Discord DM / Channel Sidebar -->
+              <div id="inbox-list-wrap"
+                class="dc-sidebar-bg flex-1 min-w-0 flex flex-col overflow-hidden rounded-tl-[8px]">
+                <!-- Exact 48px Header: Search bar in DM Mode, Server Name + Chevron in Guild Mode -->
+                <div id="inbox-list-header" class="h-12 px-2.5 dc-topbar-shadow flex items-center shrink-0">
+                  <div id="inbox-dm-header-search"
+                    class="w-full flex items-center gap-1.5 px-2 h-7 rounded-[4px] bg-[#1E1F22]">
+                    <input id="inbox-dm-search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                      data-lpignore="true" data-1p-ignore="true"
+                      oninput="state.dmSearchQuery=this.value; renderInbox();"
+                      placeholder="Tìm hoặc bắt đầu cuộc trò chuyện"
+                      class="w-full bg-transparent text-[12.5px] font-medium text-[#DBDEE1] placeholder-[#949BA4] focus:outline-none" />
+                  </div>
+                  <div id="inbox-server-header" class="hidden w-full px-1.5 flex items-center justify-between gap-2">
+                    <button type="button" onclick="openServerContextMenu(state.activeGuildId, event, 'header')"
+                      title="Tùy chọn &amp; Cài đặt Máy Chủ"
+                      class="flex-1 flex items-center justify-between gap-1 min-w-0 text-left hover:text-white transition-colors py-1 rounded-[4px]">
+                      <span id="inbox-list-title" class="text-[16px] font-semibold text-white truncate">Server</span>
+                      <i data-lucide="chevron-down" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                    </button>
+                    <button type="button" onclick="openVoiceInviteModal()" title="Mời Mọi Người"
+                      class="w-7 h-7 rounded-[4px] hover:bg-white/10 flex items-center justify-center text-[#B5BAC1] hover:text-white shrink-0 transition-colors">
+                      <i data-lucide="user-plus" class="w-[18px] h-[18px]"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- DM Mode Primary Navigation (Friends, Nitro, Shop, Quests + TIN NHẮN TRỰC TIẾP header) -->
+                <div id="inbox-filter-group" class="px-2 pt-2 pb-1 space-y-[2px] shrink-0">
+                  <button id="dm-nav-friends" type="button" onclick="openDiscordSpecialView('friends')"
+                    class="dm-nav-btn w-full h-[42px] px-2.5 rounded-[4px] hover:bg-[#35373C] text-[#949BA4] hover:text-[#DBDEE1] flex items-center gap-3 text-[15px] font-medium transition-colors text-left">
+                    <i data-lucide="users" class="w-5 h-5 shrink-0"></i><span>Bạn bè</span>
+                  </button>
+                  <button id="dm-nav-nitro" type="button" onclick="openDiscordSpecialView('nitro')"
+                    class="dm-nav-btn w-full h-[42px] px-2.5 rounded-[4px] hover:bg-[#35373C] text-[#949BA4] hover:text-[#DBDEE1] flex items-center gap-3 text-[15px] font-medium transition-colors text-left">
+                    <i data-lucide="sparkles" class="w-5 h-5 shrink-0"></i><span>Nitro</span>
+                  </button>
+                  <button id="dm-nav-shop" type="button" onclick="openDiscordSpecialView('shop')"
+                    class="dm-nav-btn w-full h-[42px] px-2.5 rounded-[4px] hover:bg-[#35373C] text-[#949BA4] hover:text-[#DBDEE1] flex items-center gap-3 text-[15px] font-medium transition-colors text-left">
+                    <i data-lucide="store" class="w-5 h-5 shrink-0"></i><span>Cửa hàng</span>
+                  </button>
+                  <button id="dm-nav-quests" type="button" onclick="openDiscordSpecialView('quests')"
+                    class="dm-nav-btn w-full h-[42px] px-2.5 rounded-[4px] hover:bg-[#35373C] text-[#949BA4] hover:text-[#DBDEE1] flex items-center gap-3 text-[15px] font-medium transition-colors text-left">
+                    <i data-lucide="award" class="w-5 h-5 shrink-0"></i><span>Nhiệm Vụ</span>
+                  </button>
+                  <div
+                    class="flex items-center justify-between px-2 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.02em] text-[#949BA4] hover:text-[#DBDEE1]">
+                    <span>Tin nhắn trực tiếp</span>
+                    <button type="button" onclick="openDiscordSpecialView('friends')" title="Tạo DM"
+                      class="text-[#949BA4] hover:text-white text-[16px] leading-none px-1">+</button>
+                  </div>
+                </div>
+                <div id="inbox-list"
+                  class="flex-1 min-h-0 py-1 px-2 pb-[72px] space-y-[2px] overflow-y-auto dc-scrollbar">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Full-Width Floating Bottom Panels Spanning BOTH Col 1 (Rail) + Col 2 (Sidebar) like Discord Desktop -->
+            <div id="inbox-bottom-panels" class="absolute bottom-2 left-2 right-2 z-30 flex flex-col gap-1.5">
+              <!-- Discord Voice Connected Floating Card -->
+              <div id="inbox-voice-dock"
+                class="hidden rounded-[8px] bg-[#232428] border border-white/[0.06] shadow-xl px-2.5 py-2 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0 cursor-pointer"
+                    onclick="openVoiceStage(state.activeGuildId || '', state.activeVoiceChannelId, state.activeVoiceChannelName)">
+                    <div id="inbox-voice-status"
+                      class="text-[13px] font-semibold text-[#23A55A] flex items-center gap-1.5">
+                      <i data-lucide="signal" class="w-4 h-4 text-[#23A55A] shrink-0"></i>
+                      <span class="truncate">Đã Kết Nối Giọng Nói</span>
+                    </div>
+                    <div id="inbox-voice-channel-label" class="text-[12px] text-[#B5BAC1] hover:underline truncate">#
+                      Voice</div>
+                  </div>
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      onclick="openVoiceStage(state.activeGuildId || '', state.activeVoiceChannelId, state.activeVoiceChannelName)"
+                      title="Mở Sân Khấu Voice"
+                      class="w-7 h-7 rounded-[4px] hover:bg-[#3F4147] text-[#B5BAC1] hover:text-white flex items-center justify-center"><i
+                        data-lucide="maximize-2" class="w-4 h-4"></i></button>
+                    <button onclick="leaveDiscordLiteVoice()" title="Ngắt kết nối Voice"
+                      class="w-7 h-7 rounded-[4px] hover:bg-[#3F4147] text-[#B5BAC1] hover:text-[#F23F43] flex items-center justify-center">
+                      <i data-lucide="phone-off" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button onclick="toggleVoiceCamera()" title="Video Camera"
+                    class="h-7 rounded-[4px] bg-[#2B2D31] hover:bg-[#3F4147] flex items-center justify-center text-[#DBDEE1]"><i
+                      data-lucide="video" class="w-4 h-4"></i></button>
+                  <button onclick="toggleVoiceScreenShare()" title="Chia sẻ màn hình"
+                    class="h-7 rounded-[4px] bg-[#2B2D31] hover:bg-[#3F4147] flex items-center justify-center text-[#DBDEE1]"><i
+                      data-lucide="monitor-up" class="w-4 h-4"></i></button>
+                  <button onclick="toggleVoiceActivitiesPopover(event)" title="Hoạt Động &amp; Trò Chơi"
+                    class="h-7 rounded-[4px] bg-[#2B2D31] hover:bg-[#3F4147] flex items-center justify-center text-[#DBDEE1]"><i
+                      data-lucide="rocket" class="w-4 h-4"></i></button>
+                  <button onclick="toggleVoiceSoundboardPopover(event)" title="Soundboard"
+                    class="h-7 rounded-[4px] bg-[#2B2D31] hover:bg-[#3F4147] flex items-center justify-center text-[#DBDEE1]"><i
+                      data-lucide="volume-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+
+              <!-- Persistent Full-Width User Dock (#232428, 56px, exact split Mic/Headphones + Settings like Screenshot 1) -->
+              <div id="inbox-user-dock"
+                class="relative h-[56px] rounded-[8px] bg-[#232428] border border-white/[0.06] shadow-[0_6px_20px_rgba(0,0,0,0.4)] px-2 flex items-center justify-between gap-1 overflow-hidden">
+                <video id="inbox-dock-np-video" autoplay loop muted playsinline
+                  class="hidden absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none"></video>
+                <img id="inbox-dock-np-img" src="" alt=""
+                  class="hidden absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none" />
+                <div id="inbox-dock-banner-tint"
+                  class="absolute inset-0 bg-cover bg-center opacity-20 pointer-events-none"></div>
+                <button type="button" onclick="toggleInboxStatusPopover(event)" title="Xem hồ sơ &amp; Đổi trạng thái"
+                  class="relative z-10 flex-1 min-w-0 flex items-center gap-2 px-1 py-1 rounded-[6px] hover:bg-[#3F4147]/70 text-left transition-colors">
+                  <div class="relative shrink-0 w-9 h-9">
+                    <img id="inbox-dock-avatar-img" src="{{ discord_avatar or '' }}" alt="Avatar"
+                      class="{% if not discord_avatar %}hidden{% endif %} w-9 h-9 rounded-full object-cover" />
+                    <div id="inbox-dock-avatar-fallback"
+                      class="{% if discord_avatar %}hidden{% endif %} w-9 h-9 rounded-full bg-[#5865F2] flex items-center justify-center text-[11px] font-bold text-white">
+                      {{ (discord_username or username)[:2]|upper }}
+                    </div>
+                    <img id="inbox-dock-dec-img" src="{{ avatar_decoration or '' }}" alt=""
+                      class="{% if not avatar_decoration %}hidden{% endif %} absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24] z-10" />
+                    <span id="inbox-dock-status-dot"
+                      class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-[#232428] z-20"
+                      style="background:#23A55A;"></span>
+                  </div>
+                  <div class="min-w-0 flex-1 leading-tight">
+                    <div id="inbox-dock-username" class="text-[14px] font-semibold text-white truncate">{{
+                      discord_username or username }}</div>
+                    <div id="inbox-dock-status-label" class="text-[12px] text-[#B5BAC1] truncate">Trực tuyến</div>
+                  </div>
+                </button>
+                <div class="relative z-10 flex items-center gap-1 shrink-0">
+                  <div class="flex items-center rounded-[6px] overflow-hidden">
+                    <button id="inbox-voice-mute-btn" onclick="toggleDiscordLiteVoiceMute()" title="Tắt tiếng"
+                      class="w-7 h-8 flex items-center justify-center text-[#B5BAC1] hover:text-[#DBDEE1] hover:bg-[#3F4147] transition-colors">
+                      <i data-lucide="mic" class="w-[18px] h-[18px]"></i>
+                    </button>
+                    <button type="button" onclick="toggleDiscordLiteVoiceMute()" title="Thiết bị Mic"
+                      class="w-4 h-8 flex items-center justify-center text-[#B5BAC1] hover:text-white hover:bg-[#3F4147] transition-colors">
+                      <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                    </button>
+                  </div>
+                  <div class="flex items-center rounded-[6px] overflow-hidden">
+                    <button id="inbox-voice-deaf-btn" onclick="toggleDiscordLiteVoiceDeaf()" title="Tắt âm"
+                      class="w-7 h-8 flex items-center justify-center text-[#B5BAC1] hover:text-[#DBDEE1] hover:bg-[#3F4147] transition-colors">
+                      <i data-lucide="headphones" class="w-[18px] h-[18px]"></i>
+                    </button>
+                    <button type="button" onclick="toggleDiscordLiteVoiceDeaf()" title="Thiết bị Loa"
+                      class="w-4 h-8 flex items-center justify-center text-[#B5BAC1] hover:text-white hover:bg-[#3F4147] transition-colors">
+                      <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                    </button>
+                  </div>
+                  <button onclick="openDiscordProfileModal()" title="Cài đặt người dùng"
+                    class="w-8 h-8 rounded-[6px] hover:bg-[#3F4147] flex items-center justify-center text-[#B5BAC1] hover:text-[#DBDEE1] transition-colors">
+                    <i data-lucide="settings" class="w-[19px] h-[19px]"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Discord Rich Floating User Profile & Status Popover Card (Exact 300px, 4px Nitro Border, 105px Banner, Frame + Effect) -->
+            <div id="inbox-status-popover" onclick="event.stopPropagation()"
+              class="hidden fixed z-[95] w-[300px] p-[4px] rounded-[12px] shadow-[0_12px_36px_rgba(0,0,0,0.72)] text-[12px] overflow-visible"
+              style="background: #2B2D31;">
+              <div id="dock-card-frame-layers" class="pointer-events-none select-none"></div>
+              <div id="dock-card-inner" class="relative rounded-[8px] overflow-visible bg-[#111214]">
+                <!-- Live Animated Profile Effect APNG Overlay (Full Card, Non-blocking) -->
+                <img id="dock-card-effect-img"
+                  src="{{ (profile_effect_data.intro or profile_effect_data.loop) if profile_effect_data else '' }}"
+                  alt=""
+                  style="left:50%;top:50%;width:calc(100% + 76px);height:calc(100% + 88px);transform:translate(-50%,-50%);"
+                  class="{% if not profile_effect_data %}hidden{% endif %} absolute object-contain object-center pointer-events-none select-none z-[12] opacity-85" />
+                <div id="dock-card-tint" class="relative z-[15] rounded-[8px] overflow-hidden">
+                  <!-- Banner (Exact 105px) -->
+                  <div id="dock-card-banner" class="h-[105px] w-full bg-cover bg-center relative"
+                    style="{% if banner %}background-image:url('{{ banner }}');{% else %}background:linear-gradient(135deg,#222638,#142b2a);{% endif %}">
+                  </div>
+                  <!-- Content (z-20 so avatar/buttons/badges never get obscured) -->
+                  <div class="relative z-20 px-4 pb-4">
+                    <div class="flex items-end justify-between -mt-[44px] mb-2">
+                      <div class="relative w-[80px] h-[80px] rounded-full p-[5px] bg-[#111214] shrink-0">
+                        <img id="dock-card-avatar"
+                          src="{{ discord_avatar or 'https://cdn.discordapp.com/embed/avatars/0.png' }}"
+                          class="w-full h-full rounded-full object-cover" />
+                        <img id="dock-card-dec" src="{{ avatar_decoration or '' }}" alt=""
+                          class="{% if not avatar_decoration %}hidden{% endif %} absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.22] z-10" />
+                        <span id="dock-card-status-dot"
+                          class="absolute bottom-1 right-1 w-4 h-4 rounded-full ring-[4px] ring-[#111214] z-20"
+                          style="background:#23A55A;"></span>
+                      </div>
+                      <button type="button" onclick="openDiscordProfileEditorModal()"
+                        class="px-2.5 h-7 rounded-[6px] bg-black/55 hover:bg-black/75 border border-white/10 text-[12px] font-medium text-white transition-colors mb-1">
+                        Sửa Hồ Sơ
+                      </button>
+                    </div>
+
+                    <div class="mb-2.5">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="dock-card-display-name" class="text-[20px] font-bold text-white leading-6">{{
+                          discord_username or username }}</span>
+                        <span id="dock-card-clan-badge"
+                          class="hidden px-1.5 py-0.5 rounded-[4px] bg-white/10 text-[10.5px] font-semibold text-zinc-200"></span>
+                      </div>
+                      <div class="flex items-center gap-2 flex-wrap mt-0.5">
+                        <span id="dock-card-username" class="text-[13px] text-[#DBDEE1]">{{ discord_username or username
+                          }}</span>
+                        <div id="dock-card-badges"
+                          class="hidden items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-black/45 border border-white/[0.08]">
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Priority Status Switcher Directly Under Username -->
+                    <div id="dock-card-status-switcher"
+                      class="p-1.5 rounded-xl bg-black/35 border border-white/[0.08] grid grid-cols-4 gap-1 mb-2.5">
+                      <button type="button" onclick="setDiscordPresenceStatus('online')" title="Trực tuyến"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#23A55A;"></span><span>Online</span>
+                      </button>
+                      <button type="button" onclick="setDiscordPresenceStatus('idle')" title="Chờ"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#F0B232;"></span><span>Chờ</span>
+                      </button>
+                      <button type="button" onclick="setDiscordPresenceStatus('dnd')" title="Không làm phiền"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#F23F43;"></span><span>DND</span>
+                      </button>
+                      <button type="button" onclick="setDiscordPresenceStatus('invisible')" title="Vô hình"
+                        class="py-1.5 rounded-lg hover:bg-white/10 flex flex-col items-center gap-0.5 text-[10px] text-zinc-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#80848E;"></span><span>Ẩn</span>
+                      </button>
+                    </div>
+
+                    <div id="dock-card-bio"
+                      class="mb-2.5 p-2.5 rounded-xl bg-black/30 border border-white/[0.07] text-[11.5px] text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                      {{ bio or 'DIPRE Studio Member' }}</div>
+
+                    <div
+                      class="rounded-xl bg-black/30 border border-white/[0.07] overflow-hidden divide-y divide-white/[0.06]">
+                      <button type="button" onclick="openDiscordProfileModal('account')"
+                        class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center justify-between text-zinc-200 text-left">
+                        <span class="flex items-center gap-2"><i data-lucide="user-cog"
+                            class="w-3.5 h-3.5 text-teal"></i><span>Sửa Hồ Sơ &amp; Cài Đặt</span></span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                      </button>
+                      <button type="button"
+                        onclick="document.getElementById('inbox-status-popover').classList.add('hidden'); openVaultModal();"
+                        class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center justify-between text-zinc-200 text-left">
+                        <span class="flex items-center gap-2"><i data-lucide="users"
+                            class="w-3.5 h-3.5 text-sky-400"></i><span>Đổi Tài Khoản</span></span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                      </button>
+                      <button type="button" onclick="copyMyDiscordId()"
+                        class="w-full px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 text-zinc-200 text-left">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-400"></i><span>Sao chép ID Người Dùng</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Workspace Wrapper: Topbar spans ABOVE BOTH Col 3 (Chat) + Col 4 (Member List 240px) -->
+          <div id="inbox-right-workspace" class="flex-1 min-w-0 flex flex-col overflow-hidden dc-chat-bg">
+            <!-- Channel Topbar (Exact 48px Discord Header spanning full right side so Search Bar sits above Trực tuyến — 1) -->
+            <div id="inbox-chat-topbar"
+              class="dc-topbar-bg dc-topbar-shadow h-12 px-4 flex items-center justify-between gap-2 shrink-0">
+              <button id="inbox-mobile-sidebar-btn" type="button" aria-label="Mở danh sách kênh"
+                aria-controls="inbox-left-sidebar" aria-expanded="false" title="Mở máy chủ và kênh"
+                onclick="toggleInboxMobileSidebar()"
+                class="hidden rounded-md text-[#B5BAC1] hover:bg-white/10 hover:text-white transition-colors">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+              </button>
+              <div id="inbox-active-title"
+                class="text-[15px] font-semibold text-white truncate flex items-center gap-2 min-w-0">
+                <span class="text-[#80848E] text-[18px] font-normal">#</span>
+                <span>Chọn hội thoại hoặc kênh</span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <div id="inbox-topbar-channel-actions" class="flex items-center gap-3 shrink-0">
+                  <button id="inbox-call-voice-btn"
+                    onclick="joinDiscordLiteVoice(state.activeInboxId, document.getElementById('inbox-active-title')?.textContent?.trim() || 'DM Call')"
+                    title="Bắt đầu cuộc gọi thoại" class="hidden dc-icon-btn w-6 h-6 flex items-center justify-center">
+                    <i data-lucide="phone-call" class="w-5 h-5"></i>
+                  </button>
+                  <button id="inbox-call-video-btn"
+                    onclick="joinDiscordLiteVoice(state.activeInboxId, document.getElementById('inbox-active-title')?.textContent?.trim() || 'Video Call')"
+                    title="Bắt đầu cuộc gọi video" class="hidden dc-icon-btn w-6 h-6 flex items-center justify-center">
+                    <i data-lucide="video" class="w-5 h-5"></i>
+                  </button>
+                  <button id="inbox-pins-btn" onclick="toggleInboxPinsPopover(event)" title="Tin nhắn đã ghim"
+                    class="dc-icon-btn w-6 h-6 flex items-center justify-center">
+                    <i data-lucide="pin" class="w-5 h-5"></i>
+                  </button>
+                  <button id="inbox-members-toggle-btn" onclick="toggleInboxMembersPanel()"
+                    title="Ẩn/Hiện danh sách thành viên"
+                    class="hidden lg:flex dc-icon-btn w-6 h-6 items-center justify-center">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                  </button>
+                  <button onclick="readAllDiscord(state.activeGuildId ? 'guilds' : 'dm_group')"
+                    title="Hộp thư / Đánh dấu đã đọc" class="dc-icon-btn w-6 h-6 flex items-center justify-center">
+                    <i data-lucide="inbox" class="w-5 h-5"></i>
+                  </button>
+                  <button id="voice-stage-back-btn" onclick="toggleVoiceStageView()"
+                    title="Chuyển giữa Phòng Thoại và Chat"
+                    class="hidden px-2.5 h-6 rounded-[4px] bg-[#248046] hover:bg-[#1A6334] text-[12px] font-medium text-white transition-colors flex items-center gap-1">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    <span>Voice</span>
+                  </button>
+                </div>
+                <!-- Search Bar on Far Right Edge Directly Above 240px Member List -->
+                <div class="relative hidden md:block">
+                  <div id="inbox-search-wrap" onclick="event.stopPropagation(); openSearchFilterPopover()"
+                    class="flex items-center bg-[#1E1F22] rounded-[4px] px-2.5 h-7 w-[224px] focus-within:w-[260px] transition-all border border-transparent focus-within:border-[#5865F2]">
+                    <input id="inbox-msg-search" type="text" autocomplete="off" data-lpignore="true"
+                      data-1p-ignore="true" onfocus="openSearchFilterPopover()"
+                      oninput="onDiscordSearchInput(this.value)"
+                      onkeydown="if(event.key==='Enter'){event.preventDefault(); executeDiscordSearch(this.value);} else if(event.key==='Escape'){closeSearchFilterPopover();}"
+                      placeholder="Tìm kiếm"
+                      class="bg-transparent text-[13px] text-[#DBDEE1] placeholder-[#949BA4] focus:outline-none flex-1 min-w-0" />
+                    <button type="button"
+                      onclick="event.stopPropagation(); if(document.getElementById('inbox-msg-search').value){document.getElementById('inbox-msg-search').value=''; onDiscordSearchInput(''); closeSearchResultsDrawer();} else {executeDiscordSearch('');}"
+                      class="text-[#949BA4] hover:text-white ml-1 shrink-0"><i data-lucide="search"
+                        class="w-3.5 h-3.5"></i></button>
+                  </div>
+                  <!-- 1:1 Discord Search Filter Popover -->
+                  <div id="dc-search-popover" onclick="event.stopPropagation()"
+                    class="hidden absolute right-0 top-full mt-1.5 z-50 w-[330px] rounded-lg bg-[#1E1F22] border border-white/10 shadow-2xl p-2 space-y-2 text-[12.5px]">
+                    <div class="px-1.5 pt-0.5 text-[11px] font-bold uppercase tracking-wider text-[#B5BAC1]">Bộ lọc
+                    </div>
+                    <div class="space-y-0.5">
+                      <button type="button" onclick="insertSearchFilterPrefix('từ: ')"
+                        class="w-full px-2 py-1.5 rounded-[5px] hover:bg-[#35373C] text-left flex items-center gap-2.5">
+                        <i data-lucide="user" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[#949BA4] text-[11px]">Từ một người dùng cụ thể</div>
+                          <div class="text-white font-semibold"><span class="text-[#DBDEE1]">từ:</span> người dùng</div>
+                        </div>
+                      </button>
+                      <button type="button" onclick="insertSearchFilterPrefix('trong: ')"
+                        class="w-full px-2 py-1.5 rounded-[5px] hover:bg-[#35373C] text-left flex items-center gap-2.5">
+                        <i data-lucide="hash" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[#949BA4] text-[11px]">Được gửi trong một kênh cụ thể</div>
+                          <div class="text-white font-semibold"><span class="text-[#DBDEE1]">trong:</span> kênh</div>
+                        </div>
+                      </button>
+                      <button type="button" onclick="insertSearchFilterPrefix('có: ')"
+                        class="w-full px-2 py-1.5 rounded-[5px] hover:bg-[#35373C] text-left flex items-center gap-2.5">
+                        <i data-lucide="paperclip" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[#949BA4] text-[11px]">Bao gồm một loại dữ liệu cụ thể</div>
+                          <div class="text-white font-semibold"><span class="text-[#DBDEE1]">có:</span> link, tệp nhúng
+                            hoặc tệp</div>
+                        </div>
+                      </button>
+                      <button type="button" onclick="insertSearchFilterPrefix('đề cập: ')"
+                        class="w-full px-2 py-1.5 rounded-[5px] hover:bg-[#35373C] text-left flex items-center gap-2.5">
+                        <i data-lucide="at-sign" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[#949BA4] text-[11px]">Đề cập một người dùng cụ thể</div>
+                          <div class="text-white font-semibold"><span class="text-[#DBDEE1]">đề cập:</span> người dùng
+                          </div>
+                        </div>
+                      </button>
+                      <button type="button" onclick="insertSearchFilterPrefix('trước: ')"
+                        class="w-full px-2 py-1.5 rounded-[5px] hover:bg-[#35373C] text-left flex items-center gap-2.5">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[#949BA4] text-[11px]">Thêm bộ lọc</div>
+                          <div class="text-white font-semibold">ngày, loại tác giả, và nhiều thông tin khác</div>
+                        </div>
+                      </button>
+                    </div>
+                    <div id="dc-search-history-wrap" class="border-t border-white/[0.08] pt-2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lower Flex Row: Col 3 (Chat / Stage / Special) + Col 4 (240px Member List / Search Results Drawer) -->
+            <div class="flex flex-1 min-h-0 overflow-hidden">
+              <!-- Col 3: Main Chat Area -->
+              <div class="dc-chat-bg flex-1 min-w-0 flex flex-col justify-between relative">
+
+                <!-- Full-Area Discord Voice Stage (Exact 1:1 Screenshot 4/5/6: Pure Black #000, Auto-Hide Hover Chrome, Real Soundboard/Activities/Invite) -->
+                <div id="inbox-voice-stage" onmouseenter="showVoiceStageChrome(true)"
+                  onmousemove="showVoiceStageChrome(true)" onmouseleave="scheduleVoiceStageChromeHide(500)"
+                  class="hidden flex-1 min-h-0 bg-black flex flex-col justify-between p-4 relative overflow-hidden">
+                  <div id="voice-stage-topbar"
+                    class="voice-stage-chrome flex items-center justify-between gap-2 shrink-0 px-1 z-20">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <i data-lucide="volume-2" class="w-4 h-4 text-[#B5BAC1] shrink-0"></i>
+                      <span id="voice-stage-title" class="text-[15px] font-semibold text-white truncate">Phòng thoại
+                        Voice</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button id="voice-split-chat-btn" type="button" onclick="toggleVoiceSplitChat()"
+                        title="Mở Chat trong Kênh Thoại"
+                        class="w-9 h-9 rounded-full hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center transition-colors">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                      </button>
+                      <button type="button" onclick="toggleVoiceStageView(false)" title="Thu nhỏ về Chat"
+                        class="w-9 h-9 rounded-full hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center transition-colors">
+                        <i data-lucide="minimize-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Middle Row: 2-Column Large Stage Tiles + Optional Right Split Voice Chat -->
+                  <div class="flex-1 min-h-0 my-3 flex gap-4 overflow-hidden items-center justify-center">
+                    <div class="flex-1 min-w-0 h-full flex flex-col gap-3 overflow-y-auto justify-center">
+                      <!-- Playable Activity / Game Container -->
+                      <div id="voice-activity-canvas"
+                        class="hidden w-full max-w-2xl mx-auto rounded-2xl bg-[#18191C] border border-white/15 p-3 shadow-2xl">
+                      </div>
+                      <!-- Video / Avatar Tiles Grid -->
+                      <div id="voice-stage-members"
+                        class="w-full max-w-[1060px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 items-center px-2">
+                        <!-- Rendered by openVoiceStage() -->
+                      </div>
+                    </div>
+                    <!-- Slide-Out Voice Channel Text Chat Pane (Toggled by speech bubble icon, isolated state.voiceChatMessages) -->
+                    <div id="voice-split-chat-pane"
+                      class="hidden w-[340px] h-full shrink-0 rounded-2xl bg-[#1E1F22] border border-white/10 flex flex-col overflow-hidden">
+                      <div
+                        class="px-3.5 py-2.5 border-b border-white/10 text-[13.5px] font-semibold text-white flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-2 min-w-0 truncate">
+                          <i data-lucide="message-circle" class="w-4 h-4 text-[#949BA4] shrink-0"></i>
+                          <span id="voice-split-chat-title" class="truncate">Chat Kênh Thoại</span>
+                        </span>
+                        <button type="button" onclick="toggleVoiceSplitChat()"
+                          class="text-zinc-400 hover:text-white shrink-0"><i data-lucide="x"
+                            class="w-4 h-4"></i></button>
+                      </div>
+                      <div id="voice-split-chat-msgs"
+                        class="flex-1 min-h-0 p-3 space-y-2 overflow-y-auto dc-scrollbar text-[12.5px]"></div>
+                      <div class="p-2.5 border-t border-white/10 flex items-center gap-1.5 bg-[#1E1F22]">
+                        <input id="voice-split-chat-input" type="text" autocomplete="off" data-lpignore="true"
+                          onkeydown="if(event.key==='Enter' && !event.isComposing){event.preventDefault(); sendVoiceSplitChatMsg();}"
+                          placeholder="Nhắn vào kênh thoại..."
+                          class="flex-1 bg-[#383A40] rounded-lg px-3 h-9 text-[13px] text-white placeholder-[#949BA4] focus:outline-none" />
+                        <button type="button" onclick="sendVoiceSplitChatMsg()"
+                          class="h-9 px-3 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12px] font-semibold shrink-0">Gửi</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 1:1 Discord Soundboard Popover (Screenshot 3: Left Server Rail + Top Search + Frequently Used + Guild + Discord Sounds) -->
+                  <div id="dc-soundboard-popover" onclick="event.stopPropagation()"
+                    class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-40 w-[480px] max-w-[94vw] h-[390px] rounded-xl bg-[#111214]/98 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col overflow-hidden">
+                    <div class="p-3 border-b border-white/[0.06] flex items-center gap-2.5 shrink-0">
+                      <div
+                        class="flex-1 flex items-center gap-2 px-2.5 h-9 rounded-lg bg-[#1E1F22] border border-[#5865F2]/70 focus-within:border-[#5865F2]">
+                        <i data-lucide="search" class="w-4 h-4 text-[#949BA4] shrink-0"></i>
+                        <input id="dc-sb-search" type="text" autocomplete="off"
+                          oninput="filterSoundboardItems(this.value)" placeholder="Tìm kiếm âm thanh hoàn hảo"
+                          class="flex-1 bg-transparent text-[13px] text-white placeholder-[#949BA4] focus:outline-none" />
+                      </div>
+                      <button type="button"
+                        onclick="state.soundboardMuted=!state.soundboardMuted; showToast(state.soundboardMuted ? 'Đã tắt nghe thử Soundboard' : 'Đã bật nghe thử Soundboard')"
+                        title="Âm lượng nghe thử"
+                        class="w-8 h-8 rounded-lg hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                    <div class="flex-1 min-h-0 flex overflow-hidden">
+                      <div id="dc-sb-rail"
+                        class="w-12 bg-[#1E1F22] border-r border-white/[0.06] py-2 flex flex-col items-center gap-2 overflow-y-auto shrink-0">
+                        <button type="button"
+                          onclick="document.getElementById('sb-sec-recent')?.scrollIntoView({behavior:'smooth'})"
+                          title="Thường được sử dụng"
+                          class="w-8 h-8 rounded-lg hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center shrink-0"><i
+                            data-lucide="clock" class="w-4 h-4"></i></button>
+                        <button type="button"
+                          onclick="document.getElementById('sb-sec-guild')?.scrollIntoView({behavior:'smooth'})"
+                          title="Âm thanh Máy chủ"
+                          class="w-8 h-8 rounded-lg bg-[#5865F2]/20 hover:bg-[#5865F2]/40 text-white flex items-center justify-center text-[11px] font-bold shrink-0">S</button>
+                        <button type="button"
+                          onclick="document.getElementById('sb-sec-discord')?.scrollIntoView({behavior:'smooth'})"
+                          title="Âm thanh Discord"
+                          class="w-8 h-8 rounded-lg hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center shrink-0"><i
+                            data-lucide="gamepad-2" class="w-4 h-4"></i></button>
+                      </div>
+                      <div id="dc-soundboard-grid" class="flex-1 min-w-0 p-3 overflow-y-auto dc-scrollbar space-y-3">
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Real Discord Activities Popover -->
+                  <div id="dc-activities-popover" onclick="event.stopPropagation()"
+                    class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-40 w-[370px] sm:w-[450px] max-h-[400px] rounded-xl bg-[#1E1F22]/95 backdrop-blur-xl border border-white/10 p-3 shadow-2xl flex flex-col space-y-2.5">
+                    <div
+                      class="flex items-center gap-2 px-2.5 h-9 rounded-lg bg-[#111214] border border-[#5865F2]/60 shrink-0">
+                      <i data-lucide="search" class="w-4 h-4 text-zinc-400"></i>
+                      <input type="text" autocomplete="off" oninput="filterActivitiesGrid(this.value)"
+                        placeholder="Tìm kiếm hoạt động Discord"
+                        class="flex-1 bg-transparent text-[12.5px] text-white placeholder-zinc-500 focus:outline-none" />
+                    </div>
+                    <div id="dc-activities-grid"
+                      class="flex-1 min-h-0 overflow-y-auto dc-scrollbar grid grid-cols-2 gap-2 pr-0.5"></div>
+                  </div>
+
+                  <!-- 1:1 Discord Voice ••• More Menu (Screenshot 4) -->
+                  <div id="dc-voice-more-popover" onclick="event.stopPropagation()"
+                    class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-40 w-[290px] rounded-lg bg-[#111214] border border-white/10 p-1.5 shadow-2xl space-y-0.5 text-[13px] text-[#DBDEE1]">
+                    <button type="button"
+                      onclick="document.getElementById('dc-voice-more-popover').classList.add('hidden'); openVoiceInviteModal()"
+                      class="w-full px-2.5 py-2 rounded-[5px] hover:bg-[#5865F2] hover:text-white flex items-center gap-2.5 text-left transition-colors">
+                      <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i><span>Mời vào Kênh thoại</span>
+                    </button>
+                    <div class="h-px bg-white/[0.08] my-1"></div>
+                    <button type="button" onclick="toggleVoiceStagePref('voiceGridMode')"
+                      class="w-full px-2.5 py-2 rounded-[5px] hover:bg-[#5865F2] hover:text-white flex items-center justify-between gap-2 text-left transition-colors">
+                      <span>Chế độ xem Dạng Lưới</span>
+                      <span id="vp-check-grid"
+                        class="w-4 h-4 rounded bg-[#5865F2] text-white flex items-center justify-center text-[11px] font-bold">✓</span>
+                    </button>
+                    <button type="button" onclick="toggleVoiceStagePref('voiceShowNoVideo')"
+                      class="w-full px-2.5 py-2 rounded-[5px] hover:bg-[#5865F2] hover:text-white flex items-center justify-between gap-2 text-left transition-colors">
+                      <span class="truncate">Hiển Thị Thành Viên Tham Gia Không Có Video</span>
+                      <span id="vp-check-novid"
+                        class="w-4 h-4 rounded bg-[#5865F2] text-white flex items-center justify-center text-[11px] font-bold shrink-0">✓</span>
+                    </button>
+                    <button type="button" onclick="toggleVoiceStagePref('voiceShowMsgPreview')"
+                      class="w-full px-2.5 py-2 rounded-[5px] hover:bg-[#5865F2] hover:text-white flex items-center justify-between gap-2 text-left transition-colors">
+                      <span class="truncate">Hiển Thị Phần Xem Trước Tin Nhắn Mới</span>
+                      <span id="vp-check-preview"
+                        class="w-4 h-4 rounded bg-[#5865F2] text-white flex items-center justify-center text-[11px] font-bold shrink-0">✓</span>
+                    </button>
+                    <div class="h-px bg-white/[0.08] my-1"></div>
+                    <button type="button"
+                      onclick="document.getElementById('dc-voice-more-popover').classList.add('hidden'); openDiscordProfileModal(); switchSettingsTab('voice')"
+                      class="w-full px-2.5 py-2 rounded-[5px] hover:bg-[#5865F2] hover:text-white flex items-center gap-2.5 text-left transition-colors">
+                      <i data-lucide="settings" class="w-4 h-4 shrink-0"></i><span>Cài Đặt Cuộc Gọi Thoại &amp;
+                        Video</span>
+                    </button>
+                    <a id="voice-open-discord-link" href="https://discord.com/channels/@me" target="_blank"
+                      rel="noopener"
+                      class="w-full px-2.5 py-1.5 rounded-[5px] hover:bg-white/10 text-[#949BA4] hover:text-white flex items-center gap-2.5 text-left text-[12px]">
+                      <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i><span>Mở trên Discord Web</span>
+                    </a>
+                  </div>
+
+                  <!-- Discord Desktop Exact Bottom Call Bar (Screenshot 4/5 - Auto-Hides when Idle) -->
+                  <div id="voice-stage-bottombar" class="voice-stage-chrome space-y-1.5 shrink-0 z-20">
+                    <div class="h-0.5 max-w-xs mx-auto w-full rounded-full bg-white/10 overflow-hidden">
+                      <div id="voice-mic-meter-bar" class="h-full bg-emerald-400 transition-all duration-75"
+                        style="width: 0%;"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-1">
+                      <!-- Left Invite Button -->
+                      <button type="button" onclick="openVoiceInviteModal()" title="Mời vào Kênh thoại"
+                        class="w-10 h-10 rounded-[10px] hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center transition-colors shrink-0">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                      </button>
+
+                      <!-- Center 3 Grouped Control Pill Clusters -->
+                      <div class="flex items-center justify-center gap-2.5">
+                        <!-- Group 1: Mic + Camera Pill -->
+                        <div class="flex items-center gap-1 bg-[#1E1F22] rounded-[14px] p-1 border border-white/[0.06]">
+                          <div class="flex items-center rounded-[10px] overflow-hidden">
+                            <button id="voice-mic-live-btn"
+                              onclick="toggleDiscordLiteVoiceMute(); toggleBrowserMicMonitor();" type="button"
+                              title="Bật/Tắt Mic"
+                              class="h-10 px-3 bg-[#4A1C22] text-[#F23F43] hover:bg-[#5E232B] flex items-center justify-center transition-colors">
+                              <i data-lucide="mic-off" class="w-5 h-5"></i>
+                            </button>
+                            <button type="button" onclick="toggleDiscordLiteVoiceMute()" title="Thiết bị Mic"
+                              class="h-10 px-1.5 bg-[#4A1C22] text-[#F23F43] hover:bg-[#5E232B] border-l border-black/25 flex items-center justify-center">
+                              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                          <div class="flex items-center rounded-[10px] overflow-hidden">
+                            <button id="vs-cam-btn" onclick="toggleVoiceCamera()" type="button" title="Bật/Tắt Camera"
+                              class="h-10 px-3 bg-[#2B2D31] hover:bg-[#383A40] text-[#DBDEE1] flex items-center justify-center transition-colors">
+                              <i data-lucide="video-off" class="w-5 h-5"></i>
+                            </button>
+                            <button type="button" onclick="toggleVoiceCamera()" title="Thiết bị Camera"
+                              class="h-10 px-1.5 bg-[#2B2D31] hover:bg-[#383A40] text-[#B5BAC1] border-l border-black/25 flex items-center justify-center">
+                              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- Group 2: Screen Share + Activities + Soundboard + More Pill -->
+                        <div class="flex items-center gap-1 bg-[#1E1F22] rounded-[14px] p-1 border border-white/[0.06]">
+                          <button id="vs-screen-btn" onclick="toggleVoiceScreenShare()" type="button"
+                            title="Chia sẻ màn hình"
+                            class="w-11 h-10 rounded-[10px] hover:bg-[#2B2D31] text-[#DBDEE1] flex items-center justify-center transition-colors">
+                            <i data-lucide="monitor-up" class="w-5 h-5"></i>
+                          </button>
+                          <button id="vs-activity-btn" onclick="toggleVoiceActivitiesPopover(event)" type="button"
+                            title="Chọn Hoạt Động"
+                            class="w-11 h-10 rounded-[10px] hover:bg-[#2B2D31] text-[#DBDEE1] flex items-center justify-center transition-colors">
+                            <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                          </button>
+                          <button id="vs-soundboard-btn" onclick="toggleVoiceSoundboardPopover(event)" type="button"
+                            title="Mở Soundboard"
+                            class="w-11 h-10 rounded-[10px] hover:bg-[#2B2D31] text-[#DBDEE1] flex items-center justify-center transition-colors">
+                            <i data-lucide="party-popper" class="w-5 h-5"></i>
+                          </button>
+                          <button type="button"
+                            onclick="document.getElementById('dc-voice-more-popover')?.classList.toggle('hidden'); event.stopPropagation();"
+                            title="Tùy chọn khác"
+                            class="w-10 h-10 rounded-[10px] hover:bg-[#2B2D31] text-[#DBDEE1] flex items-center justify-center transition-colors">
+                            <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+                          </button>
+                        </div>
+
+                        <!-- Group 3: Red Disconnect Rounded Rectangle -->
+                        <button id="vs-disconnect-btn" onclick="leaveDiscordLiteVoice()" type="button"
+                          title="Ngắt kết nối cuộc gọi"
+                          class="w-[58px] h-[48px] rounded-[14px] bg-[#DA373C] hover:bg-[#A1282C] text-white flex items-center justify-center shadow-lg transition-colors">
+                          <i data-lucide="phone-off" class="w-5 h-5"></i>
+                        </button>
+                      </div>
+
+                      <!-- Right Popout & Fullscreen -->
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="toggleVoiceStageView(false)" title="Thu nhỏ"
+                          class="w-10 h-10 rounded-[10px] hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center transition-colors">
+                          <i data-lucide="external-link" class="w-5 h-5"></i>
+                        </button>
+                        <button type="button" onclick="toggleInboxFullscreen()" title="Toàn màn hình"
+                          class="w-10 h-10 rounded-[10px] hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center transition-colors">
+                          <i data-lucide="maximize-2" class="w-5 h-5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Special View (Bạn bè / Nitro / Cửa hàng) & Pinned Messages Popover -->
+                <div id="inbox-pins-popover" onclick="event.stopPropagation()"
+                  class="hidden absolute top-14 right-4 z-40 w-[340px] max-h-[380px] rounded-2xl bg-[#1E1F22]/95 backdrop-blur-xl border border-white/15 shadow-2xl flex flex-col overflow-hidden">
+                  <div
+                    class="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between text-[12.5px] font-bold text-white">
+                    <span class="flex items-center gap-1.5"><i data-lucide="pin"
+                        class="w-3.5 h-3.5 text-teal"></i><span>Tin nhắn đã ghim</span></span>
+                    <button onclick="document.getElementById('inbox-pins-popover').classList.add('hidden')"
+                      class="text-zinc-400 hover:text-white text-[11px]">Đóng</button>
+                  </div>
+                  <div id="inbox-pins-list" class="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto text-[12px]"></div>
+                </div>
+                <div id="inbox-special-view" class="hidden flex-1 min-h-0 overflow-hidden flex flex-col">
+                  <!-- Populated by openDiscordSpecialView('friends'|'nitro'|'shop'|'discover'|'boost') -->
+                </div>
+
+                <div id="inbox-detail"
+                  onscroll="if(this.scrollTop<36 && (state.activeInboxMessages||[]).length>=25 && !this.dataset.loadingOlder){this.dataset.loadingOlder='1'; loadOlderMessages().finally(()=>{delete this.dataset.loadingOlder;});}"
+                  class="flex-1 min-h-0 py-3 px-2 space-y-0.5 overflow-y-auto dc-scrollbar">
+                  <!-- Rendered by JS -->
+                </div>
+
+                <!-- Ask DIPRE Inbox Assist Panel -->
+                <div id="inbox-ai-panel"
+                  class="hidden mx-4 mb-2 p-2.5 rounded-xl bg-black/30 backdrop-blur-md border border-teal/35 space-y-2 shrink-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-mono text-teal flex items-center gap-1.5">
+                      <i data-lucide="sparkles" class="w-3 h-3"></i>
+                      <span>Ask DIPRE Tóm tắt</span>
+                    </span>
+                    <button onclick="document.getElementById('inbox-ai-panel').classList.add('hidden')"
+                      class="text-muted hover:text-ink text-[11px]">Đóng</button>
+                  </div>
+                  <div id="inbox-ai-summary" class="text-[11.5px] text-zinc-200 leading-relaxed"></div>
+                  <div id="inbox-ai-suggestions" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Discord Unified 3-Tab Media Picker (GIF / Sticker / Emoji) + Mention Popover -->
+                <div id="dc-media-picker" onclick="event.stopPropagation()"
+                  class="hidden absolute bottom-16 right-4 z-40 w-[370px] sm:w-[420px] h-[420px] rounded-2xl bg-[#1E1F22]/95 backdrop-blur-xl border border-white/15 shadow-2xl flex flex-col overflow-hidden">
+                  <div class="px-3 pt-2.5 pb-2 border-b border-white/10 space-y-2 shrink-0">
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-mp-tab="gif" onclick="switchMediaPickerTab('gif')"
+                        class="mp-tab px-3 py-1 rounded-lg text-[12px] font-semibold text-zinc-400 hover:text-white transition-colors">Ảnh
+                        động</button>
+                      <button type="button" data-mp-tab="sticker" onclick="switchMediaPickerTab('sticker')"
+                        class="mp-tab px-3 py-1 rounded-lg text-[12px] font-semibold text-zinc-400 hover:text-white transition-colors">Sticker</button>
+                      <button type="button" data-mp-tab="emoji" onclick="switchMediaPickerTab('emoji')"
+                        class="mp-tab px-3 py-1 rounded-lg text-[12px] font-semibold text-white bg-white/10 transition-colors">Emoji</button>
+                    </div>
+                    <div
+                      class="flex items-center gap-2 px-2.5 h-8 rounded-lg bg-[#111214] border border-[#5865F2]/60 focus-within:border-[#5865F2]">
+                      <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                      <input id="dc-mp-search" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true"
+                        oninput="onMediaPickerSearch(this.value)" placeholder="Tìm kiếm..."
+                        class="flex-1 bg-transparent text-[12px] text-white placeholder-zinc-500 focus:outline-none" />
+                    </div>
+                  </div>
+                  <div id="dc-mp-body" class="flex-1 min-h-0 flex overflow-hidden">
+                    <!-- Rendered by switchMediaPickerTab() -->
+                  </div>
+                  <div id="dc-mp-footer"
+                    class="h-8 px-3 border-t border-white/10 bg-[#111214]/90 flex items-center justify-between text-[11px] text-zinc-400 shrink-0">
+                    <span id="dc-mp-hover-label" class="truncate">Chọn biểu cảm để chèn hoặc gửi ngay</span>
+                    <span class="font-mono text-[9.5px] opacity-60">DIPRE</span>
+                  </div>
+                </div>
+                <div id="inbox-mention-popover" onclick="event.stopPropagation()"
+                  class="hidden absolute bottom-16 left-4 right-4 z-40 max-h-[340px] overflow-y-auto dc-scrollbar p-2 rounded-xl bg-[#2B2D31] border border-white/10 shadow-2xl space-y-0.5">
+                </div>
+
+                <!-- Typing Indicator Bar above Composer -->
+                <div id="inbox-typing-bar"
+                  class="hidden px-5 py-0.5 text-[11px] text-zinc-400 flex items-center gap-1.5 shrink-0"></div>
+
+                <!-- Discord-Style Clean Composer (+ Menu, Borderless Input, GIF / Sticker / Emoji Right) -->
+                <div id="inbox-composer-area" class="px-4 pb-3.5 pt-1 shrink-0 relative">
+                  <div id="inbox-plus-menu" onclick="event.stopPropagation()"
+                    class="hidden absolute bottom-16 left-4 z-30 w-56 p-1.5 rounded-2xl frosted-glass-popover shadow-2xl space-y-0.5 text-[12.5px]">
+                    <button type="button"
+                      onclick="document.getElementById('inbox-file-input').click(); toggleInboxPlusMenu()"
+                      class="w-full px-2.5 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-ink text-left">
+                      <i data-lucide="file-up" class="w-4 h-4 text-zinc-300"></i><span>Tải Lên Tệp</span>
+                    </button>
+                    <button type="button" onclick="toggleInboxPlusMenu(); openPollModal()"
+                      class="w-full px-2.5 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-ink text-left">
+                      <i data-lucide="bar-chart-2" class="w-4 h-4 text-zinc-300"></i><span>Tạo khảo sát</span>
+                    </button>
+                    <button type="button" onclick="toggleInboxPlusMenu(); toggleInboxMentionPopover(event)"
+                      class="w-full px-2.5 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-ink text-left">
+                      <i data-lucide="shapes" class="w-4 h-4 text-zinc-300"></i><span>Dùng các Ứng dụng</span>
+                    </button>
+                    <button type="button" onclick="toggleInboxPlusMenu(); openScheduleModal()"
+                      class="w-full px-2.5 py-2 rounded-xl hover:bg-white/10 flex items-center justify-between text-ink text-left">
+                      <span class="flex items-center gap-2.5"><i data-lucide="calendar-clock"
+                          class="w-4 h-4 text-zinc-300"></i><span>Lên lịch tin nhắn</span></span>
+                      <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    </button>
+                    <div class="h-px bg-white/10 my-1"></div>
+                    <div class="flex items-center gap-1 px-1 py-0.5">
+                      <button type="button" onclick="wrapInboxSelection('**', '**'); toggleInboxPlusMenu()"
+                        class="flex-1 py-1 rounded-lg bg-white/5 hover:bg-white/15 font-bold text-[11px]">B</button>
+                      <button type="button" onclick="wrapInboxSelection('`', '`'); toggleInboxPlusMenu()"
+                        class="flex-1 py-1 rounded-lg bg-white/5 hover:bg-white/15 font-mono text-[10.5px]">&lt;&gt;</button>
+                      <button type="button" onclick="wrapInboxSelection('||', '||'); toggleInboxPlusMenu()"
+                        class="flex-1 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10.5px]">Spoiler</button>
+                    </div>
+                  </div>
+
+                  <div class="dc-composer-bg rounded-[8px] overflow-hidden">
+                    <div id="inbox-slash-bar"
+                      class="hidden px-4 py-2 border-b border-black/20 bg-[#2B2D31] flex flex-wrap items-center gap-2 text-[12px]">
+                      <span id="inbox-slash-cmd-pill"
+                        class="px-2 py-0.5 rounded bg-[#5865F2] text-white font-mono font-semibold">/cmd</span>
+                      <div id="inbox-slash-options-wrap" class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                      </div>
+                      <button type="button" onclick="executeActiveSlashCommand()"
+                        class="px-3 h-7 rounded bg-[#248046] hover:bg-[#1A6334] text-white font-semibold text-[11.5px] shrink-0">Chạy
+                        lệnh</button>
+                      <button type="button" onclick="cancelActiveSlashCommand()"
+                        class="text-[#949BA4] hover:text-white text-[11.5px] shrink-0">Huỷ</button>
+                    </div>
+                    <div id="inbox-reply-bar"
+                      class="hidden px-4 py-1.5 border-b border-black/20 flex items-center justify-between gap-2 text-[12px] bg-[#2B2D31]">
+                      <span id="inbox-reply-label" class="text-[#DBDEE1] font-medium truncate">Đang trả lời...</span>
+                      <button onclick="cancelInboxReply()"
+                        class="text-[#949BA4] hover:text-white text-[12px] shrink-0">Huỷ</button>
+                    </div>
+                    <div id="inbox-file-bar"
+                      class="hidden px-4 py-2 border-b border-black/20 flex items-center justify-between gap-2 text-[12px] bg-[#2B2D31]">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <img id="inbox-file-preview" src=""
+                          class="hidden w-9 h-9 rounded object-cover border border-white/10 shrink-0" />
+                        <span id="inbox-file-label" class="text-[#DBDEE1] truncate">Chưa chọn file</span>
+                      </div>
+                      <button onclick="clearInboxFile()"
+                        class="text-[#949BA4] hover:text-[#F23F43] text-[12px] shrink-0">Xoá</button>
+                    </div>
+                    <div class="px-4 min-h-[44px] flex items-center gap-3">
+                      <input id="inbox-file-input" type="file" class="hidden" onchange="handleInboxFileChange(this)" />
+                      <button id="inbox-plus-btn" type="button" onclick="toggleInboxPlusMenu(event)"
+                        title="Tải Lên Tệp, Khảo sát, Lên lịch"
+                        class="w-6 h-6 rounded-full bg-[#B5BAC1] hover:bg-[#DBDEE1] text-[#383A40] flex items-center justify-center shrink-0 transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4 stroke-[2.6]"></i>
+                      </button>
+                      <input id="inbox-reply-input" type="text" autocomplete="off" autocapitalize="off"
+                        spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Nhắn tin..."
+                        class="flex-1 min-w-0 bg-transparent text-[15px] text-[#DBDEE1] placeholder-[#6D6F78] focus:outline-none h-[44px]" />
+                      <button type="button" onclick="openDiscordSpecialView('nitro')" title="Tặng quà Nitro"
+                        class="dc-icon-btn w-6 h-6 flex items-center justify-center shrink-0">
+                        <i data-lucide="gift" class="w-5 h-5"></i>
+                      </button>
+                      <button id="inbox-gif-btn" type="button" onclick="toggleMediaPicker('gif', event)"
+                        title="Mở bộ chọn ảnh GIF"
+                        class="px-1.5 h-[18px] rounded-[4px] bg-[#B5BAC1] hover:bg-[#DBDEE1] text-[10px] font-extrabold tracking-tight text-[#383A40] shrink-0 transition-colors flex items-center justify-center">
+                        GIF
+                      </button>
+                      <button id="inbox-sticker-btn" type="button" onclick="toggleMediaPicker('sticker', event)"
+                        title="Mở bộ chọn Sticker"
+                        class="dc-icon-btn w-6 h-6 flex items-center justify-center shrink-0">
+                        <i data-lucide="sticker" class="w-5 h-5"></i>
+                      </button>
+                      <button id="inbox-emoji-btn" type="button" onclick="toggleMediaPicker('emoji', event)"
+                        title="Chèn Emoji" class="dc-icon-btn w-6 h-6 flex items-center justify-center shrink-0">
+                        <i data-lucide="smile" class="w-5 h-5"></i>
+                      </button>
+                      <button type="button" onclick="toggleInboxMentionPopover(event)" title="Ứng dụng &amp; Lệnh"
+                        class="dc-icon-btn w-6 h-6 flex items-center justify-center shrink-0">
+                        <i data-lucide="shapes" class="w-5 h-5"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Col 4: Authentic Discord Member List / DM Profile OR Search Results Drawer -->
+              <div id="inbox-members-panel"
+                class="dc-sidebar-bg hidden lg:flex w-[240px] shrink-0 flex-col overflow-hidden">
+                <div id="inbox-members-list"
+                  class="flex-1 min-h-0 px-2 pt-3 pb-4 space-y-0.5 overflow-y-auto dc-scrollbar">
+                  <!-- Rendered dynamically: Full DM Profile OR Guild Members -->
+                </div>
+              </div>
+              <div id="dc-search-results-drawer"
+                class="hidden w-[340px] shrink-0 border-l border-white/[0.08] bg-[#2B2D31] flex flex-col overflow-hidden">
+                <div class="h-12 px-3.5 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+                  <span id="dc-search-results-count" class="text-[13px] font-bold text-white">0 Kết quả</span>
+                  <button type="button" onclick="closeSearchResultsDrawer()" class="text-[#949BA4] hover:text-white"><i
+                      data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div id="dc-search-results-list" class="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto dc-scrollbar">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>

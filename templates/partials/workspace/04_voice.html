@@ -1,0 +1,166 @@
+    <!-- ====================================================================== -->
+    <!-- VIEW 4: VOICE & AUDIO (SPLIT 6:6 — AFK GATEWAY + SOUNDBOARD DECK)      -->
+    <!-- ====================================================================== -->
+    <section id="ws-voice" class="hidden space-y-5">
+      <div class="pb-4 border-b border-hairline flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">WORKSPACE 04 / VOICE GATEWAY</div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight text-ink mt-0.5">Voice &amp; Audio Studio</h1>
+        </div>
+        <div class="flex items-center gap-3 font-mono text-[11.5px]">
+          <span class="px-2.5 py-1 rounded bg-carbon border border-hairline text-muted">OPCODE 1 HEARTBEAT: <span
+              class="text-teal">OK</span></span>
+          <span class="px-2.5 py-1 rounded bg-carbon border border-hairline text-muted">OPCODE 4 VOICE: <span
+              id="voice-op4-badge" class="text-zinc-400">IDLE</span></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT (6 Cols): Treo Voice 24/7 (AFK Gateway) -->
+        <div class="lg:col-span-6 surface-carbon rounded-lg p-5 space-y-5">
+          <!-- Live Status Header -->
+          <div class="p-4 rounded-md bg-obsidian border border-hairline flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="voice-icon-wrap"
+                class="w-10 h-10 rounded-md bg-panel border border-hairline flex items-center justify-center text-muted">
+                <i data-lucide="mic-off" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div id="voice-status-title" class="text-[14px] font-semibold text-ink">Phòng Voice Chưa Kết Nối</div>
+                <div id="voice-status-sub" class="text-[12px] text-muted font-mono">Sẵn sàng giữ kết nối 24/7 qua
+                  Gateway</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-mono uppercase text-muted">UPTIME</div>
+              <div id="voice-uptime" class="font-mono tabular-nums text-[16px] font-semibold text-ink">00:00:00</div>
+            </div>
+          </div>
+
+          <!-- Voice Target Accounts Selection Bar with Multi-Select -->
+          <div class="p-3.5 rounded-md bg-obsidian/60 border border-hairline space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11.5px] font-mono uppercase tracking-wider text-muted">Tài Khoản Áp Dụng Treo Voice (Đa
+                Tài Khoản)</span>
+              <span class="text-[11.5px] font-mono text-teal" id="voice-target-count">1 tài khoản đang chọn</span>
+            </div>
+            <div id="voice-account-chips" class="flex flex-wrap gap-2 pt-1">
+              <!-- Rendered by JS with Discord Avatars -->
+            </div>
+          </div>
+
+          <!-- Active Multi-Account Voice Sessions Tracker -->
+          <div id="voice-active-sessions-wrap" class="p-3.5 rounded-md bg-[#1B1C20] border border-hairline space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-teal animate-pulse"></span>
+                <span class="text-[11.5px] font-mono uppercase tracking-wider text-ink">Phiên Treo Voice Đang Chạy
+                  (<span id="voice-active-count">0</span>)</span>
+              </div>
+              <button type="button" onclick="stopVoiceAfk('all')"
+                class="text-[11px] font-mono text-rose hover:underline">Ngắt Tất Cả</button>
+            </div>
+            <div id="voice-active-sessions-list" class="space-y-1.5 text-[12px] text-muted">
+              Chưa có tài khoản nào đang treo Voice.
+            </div>
+          </div>
+
+          <!-- Inputs -->
+          <div class="space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[12px] font-medium text-ink">Thông Số Phòng Thoại (Hỗ trợ ID hoặc Link Discord)</span>
+              <button type="button" onclick="loadVoiceChannels()"
+                class="text-[11.5px] font-mono text-teal hover:underline flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Quét Phòng Voice Thật
+              </button>
+            </div>
+            <div id="voice-picker-wrap" class="hidden">
+              <select id="voice-channel-picker" onchange="onVoicePickerChange(this.value)"
+                class="studio-input w-full h-9 px-3 rounded-md text-[12.5px]">
+                <option value="">-- Chọn nhanh Server &amp; Phòng Voice --</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Guild ID (Tự nhận nếu có Channel
+                  ID)</label>
+                <input id="voice-guild-id" type="text" placeholder="Tự nhận diện hoặc nhập ID Server"
+                  class="studio-input w-full h-9 px-3 rounded-md font-mono text-[12.5px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Channel ID hoặc Link Voice Discord
+                  *</label>
+                <input id="voice-channel-id" type="text"
+                  placeholder="ID phòng voice hoặc https://discord.com/channels/..."
+                  class="studio-input w-full h-9 px-3 rounded-md font-mono text-[12.5px]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Hardware Switch Rows -->
+          <div class="divide-y divide-hairline border-y border-hairline">
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <div class="text-[13px] font-medium text-ink">Tự Động Tắt Mic (Self Mute)</div>
+                <div class="text-[11.5px] text-muted">Giữ micro luôn tắt khi tham gia phòng thoại.</div>
+              </div>
+              <button id="voice-mute-sw" onclick="toggleVoiceFlag('selfMute')" class="hw-switch on"></button>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <div class="text-[13px] font-medium text-ink">Tự Động Điếc Tai (Self Deafen)</div>
+                <div class="text-[11.5px] text-muted">Tắt âm thanh nhận vào để tiết kiệm băng thông Gateway.</div>
+              </div>
+              <button id="voice-deaf-sw" onclick="toggleVoiceFlag('selfDeaf')" class="hw-switch on"></button>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="startVoiceAfk()"
+              class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold flex items-center gap-2">
+              <i data-lucide="radio" class="w-3.5 h-3.5"></i> Kích Hoạt Treo Voice 24/7
+            </button>
+            <button onclick="stopVoiceAfk()" class="btn-danger h-9 px-3.5 rounded-md text-[12.5px] font-medium">Ngắt Kết
+              Nối</button>
+          </div>
+
+          <!-- Clean Compact Tech Note -->
+          <div class="p-3 rounded-md bg-panel border border-hairline text-[11.5px] text-muted space-y-1">
+            <div class="font-mono text-[10.5px] uppercase text-zinc-400">Ghi Chú Kỹ Thuật</div>
+            <p>• Bật <span class="text-ink">Developer Mode</span> trên Discord để chuột phải → Copy ID của Server và
+              Channel.</p>
+            <p>• Hệ thống tự duy trì Heartbeat Opcode 1 &amp; Opcode 4 và tự nối lại nếu Discord bảo trì.</p>
+          </div>
+        </div>
+
+        <!-- RIGHT (6 Cols): Voice Soundboard (3x3 Stream-Deck Hardware Pads) -->
+        <div class="lg:col-span-6 surface-carbon rounded-lg p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-hairline pb-3">
+            <div>
+              <h2 class="font-display text-[15px] font-semibold">Voice Soundboard Deck</h2>
+              <p class="text-[12px] text-muted">Bấm pad để phát hiệu ứng âm thanh tổng hợp (Web Audio Synth).</p>
+            </div>
+            <div class="flex items-center gap-2 w-28">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+              <input id="sb-volume" type="range" min="0" max="100" value="65"
+                class="w-full accent-white cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Live Audio Visualizer Bar -->
+          <div class="h-12 px-3 rounded-md bg-obsidian border border-hairline flex items-center justify-between gap-3">
+            <div class="flex items-end gap-1 h-7 flex-1" id="sb-visualizer">
+              <!-- 24 bars generated by JS -->
+            </div>
+            <span id="sb-now-playing" class="font-mono text-[11px] text-muted shrink-0">READY</span>
+          </div>
+
+          <!-- 3x3 Tactile Stream-Deck Grid -->
+          <div id="soundboard-grid" class="grid grid-cols-3 gap-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+

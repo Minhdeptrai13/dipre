@@ -1,0 +1,124 @@
+  <!-- ==================== 1. CLEAN STICKY LIQUID GLASS HEADER ==================== -->
+  <header id="studio-header"
+    class="sticky top-0 z-40 h-14 px-3 sm:px-4 flex items-center justify-between gap-2 bg-transparent pointer-events-none">
+    <!-- Left: Floating Brand Pill -->
+    <button id="header-brand-pill" onclick="setWorkspace('overview')"
+      class="pointer-events-auto liquid-glass-nav h-9 px-3 flex items-center gap-2 shrink-0 group focus:outline-none">
+      <div
+        class="w-6 h-6 rounded-full bg-[#09090D] border border-white/15 flex items-center justify-center group-hover:border-teal/50 transition-colors p-0.5 overflow-hidden">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-full h-full">
+          <defs>
+            <linearGradient id="dipre-liquid-mercury-d-p" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="52%" stop-color="#FAFAFA" />
+              <stop offset="100%" stop-color="#A1A1AA" />
+            </linearGradient>
+            <linearGradient id="dipre-liquid-mercury-d-a" x1="10" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#6EE7D8" />
+              <stop offset="50%" stop-color="#1FCAAD" />
+              <stop offset="100%" stop-color="#0F766E" />
+            </linearGradient>
+            <linearGradient id="dipre-liquid-mercury-d-m" x1="12" y1="10" x2="54" y2="56"
+              gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8E8E98" />
+              <stop offset="100%" stop-color="#32323D" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M14.5 47.5C11.2 35 12.5 16.5 20.5 10.5C26 6.4 36 6.8 44 11.5C51.5 16 55.2 24 54.2 33C53.2 41 47.5 46.8 40 48.6C45.5 42.8 46.8 34 44.2 26.5C41.5 19.2 34.2 15.8 27 17.2C21.2 18.4 19.2 25 19.6 34.8C19.8 40.5 17.5 45.2 14.5 47.5Z"
+            fill="url(#dipre-liquid-mercury-d-p)" />
+          <path
+            d="M14 51.5C20.5 56.2 33.5 57.2 42.8 53C50.5 49.4 54.5 42.2 54.5 34.2C51.6 41.4 44.5 46.8 34.8 47.6C26.5 48.3 20 47.2 14 51.5Z"
+            fill="url(#dipre-liquid-mercury-d-m)" />
+          <circle cx="31.5" cy="32.2" r="6.4" fill="url(#dipre-liquid-mercury-d-a)" />
+          <path d="M28.6 29.6A4 4 0 0 1 34 29.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"
+            opacity="0.65" fill="none" />
+        </svg>
+      </div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="font-display font-bold text-[13px] tracking-tight text-ink">DIPRE STUDIO</span>
+        <span class="font-mono text-[9.5px] px-1.5 py-0.5 rounded-full bg-white/10 text-muted">v5.0</span>
+      </div>
+    </button>
+
+    <!-- Center: Centered Draggable + Scrub-Switchable iOS Liquid Glass Navigation Island -->
+    <nav id="top-nav"
+      class="relative mx-auto pointer-events-auto liquid-glass-nav flex items-center gap-1 overflow-x-auto no-scrollbar py-1 px-1.5 max-w-full select-none">
+      <div id="nav-liquid-pill" aria-hidden="true" style="width:0; opacity:0;"></div>
+      <button id="nav-drag-handle" type="button" title="Kéo để di chuyển thanh điều hướng (Double-click để đặt lại)"
+        class="relative z-10 w-6 h-7 rounded-full flex items-center justify-center text-muted hover:text-ink cursor-grab active:cursor-grabbing shrink-0 select-none">
+        <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+      </button>
+      <button data-ws="overview" aria-label="Tổng Quan" title="Tổng Quan" onclick="setWorkspace('overview')"
+        class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+        <span>Tổng Quan</span>
+        <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">1</kbd>
+      </button>
+      <button data-ws="presence" aria-label="Presence Studio" title="Presence Studio" onclick="setWorkspace('presence')"
+        class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
+        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+        <span>Presence Studio</span>
+        <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">2</kbd>
+      </button>
+      <button data-ws="userbot" aria-label="UserBot Core" title="UserBot Core" onclick="setWorkspace('userbot')"
+        class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
+        <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+        <span>UserBot Core</span>
+        <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">3</kbd>
+      </button>
+      <button data-ws="voice" aria-label="Voice & Audio" title="Voice & Audio" onclick="setWorkspace('voice')"
+        class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
+        <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+        <span>Voice &amp; Audio</span>
+        <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">4</kbd>
+      </button>
+      <button data-ws="automation" aria-label="Automation" title="Automation" onclick="setWorkspace('automation')"
+        class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
+        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+        <span>Automation</span>
+        <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">5</kbd>
+      </button>
+      <button data-ws="vault" aria-label="Vault & Inbox" title="Vault & Inbox" onclick="setWorkspace('vault')"
+        class="ws-tab px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap flex items-center gap-1.5 transition-all">
+        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+        <span>Vault &amp; Inbox</span>
+        <kbd class="hidden xl:inline font-mono text-[9px] opacity-60 ml-0.5">6</kbd>
+      </button>
+    </nav>
+
+    <!-- Right: Compact Liquid Glass Control Capsule -->
+    <div id="header-right-pill"
+      class="pointer-events-auto liquid-glass-nav h-9 px-1.5 flex items-center gap-1 shrink-0">
+      <button onclick="openCmdPalette()" title="Tìm lệnh nhanh (Ctrl+K)"
+        class="hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-full hover:bg-white/10 text-[11.5px] text-muted hover:text-ink transition-colors">
+        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Lệnh nhanh</span>
+        <kbd class="font-mono text-[9.5px] px-1 py-0.5 rounded bg-black/25 text-zinc-400">⌘K</kbd>
+      </button>
+
+      <button id="theme-toggle-btn" onclick="toggleStudioTheme()" title="Chuyển chế độ Sáng / Tối"
+        class="h-7 w-7 rounded-full hover:bg-white/10 flex items-center justify-center text-muted hover:text-ink transition-all">
+        <i id="theme-toggle-icon" data-lucide="sun" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button id="ui-customizer-btn" onclick="openUiCustomizer()" title="Cài đặt DIPRE"
+        class="h-7 w-7 rounded-full hover:bg-white/10 flex items-center justify-center text-teal transition-all">
+        <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button id="header-account-pill" onclick="openTokenDrawer()"
+        class="h-7 px-2.5 rounded-full bg-white/10 hover:bg-white/15 flex items-center gap-1.5 text-[11.5px] font-medium transition-colors">
+        <span id="header-acc-dot"
+          class="w-2 h-2 rounded-full {% if has_token %}bg-teal pulse-live{% else %}bg-amber{% endif %}"></span>
+        <span id="header-acc-label" class="max-w-[100px] truncate text-ink">{{ (discord_username if (has_token and
+          discord_username) else username) }} • {% if has_token %}Active{% else %}Standby{% endif %}</span>
+        <i data-lucide="chevrons-up-down" class="w-3 h-3 text-muted"></i>
+      </button>
+
+      <a href="{{ url_for('logout') }}" title="Đăng xuất khỏi hệ thống"
+        class="h-7 w-7 rounded-full hover:bg-rose/20 hover:text-rose flex items-center justify-center text-muted transition-colors">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+  </header>

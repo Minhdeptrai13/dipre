@@ -1,0 +1,328 @@
+    /* Frosted Glass Cards across all Workspaces */
+    .surface-carbon,
+    .surface-panel {
+      background: rgba(20, 21, 27, var(--glass-alpha));
+      backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--glass-radius);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 34px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .frosted-glass-popover {
+      background: linear-gradient(155deg, rgba(28, 30, 38, 0.88) 0%, rgba(16, 17, 22, 0.92) 100%);
+      backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 22px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    html[data-theme="light"] .frosted-glass-popover {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(241, 245, 249, 0.92) 100%);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 20px 50px rgba(15, 23, 42, 0.14);
+    }
+
+    .dipre-settings-window {
+      height: min(90vh, 900px);
+      background: rgba(17, 19, 25, 0.76);
+      border: 1px solid var(--glass-edge);
+      backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(170%);
+      -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(170%);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .dipre-settings-sidebar {
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .dipre-settings-card {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--arc-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    }
+
+    .dipre-settings-input {
+      color: var(--arc-ink);
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--arc-border);
+      outline: none;
+    }
+
+    .dipre-settings-input:focus {
+      border-color: var(--arc-accent);
+      box-shadow: 0 0 0 3px var(--arc-accent-soft);
+    }
+
+    .dipre-settings-secondary-btn {
+      color: var(--arc-ink);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--arc-border);
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    .dipre-settings-secondary-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--glass-edge);
+    }
+
+    .dipre-settings-secondary-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .dipre-settings-nav-btn {
+      color: var(--arc-muted);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .dipre-settings-nav-btn:hover {
+      color: var(--arc-ink);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dipre-settings-nav-btn[aria-selected="true"] {
+      color: var(--arc-accent);
+      background: var(--arc-accent-soft);
+      font-weight: 600;
+    }
+
+    .settings-wallpaper-preset {
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.75);
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+
+    .settings-wallpaper-preset[aria-pressed="true"] {
+      border-color: var(--arc-accent);
+      box-shadow: 0 0 0 2px var(--arc-accent-soft);
+    }
+
+    html[data-theme="light"] .dipre-settings-window {
+      background: rgba(248, 250, 252, 0.78);
+      box-shadow: 0 28px 90px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    html[data-theme="light"] .dipre-settings-sidebar {
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    html[data-theme="light"] .dipre-settings-card {
+      background: rgba(255, 255, 255, 0.48);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    html[data-theme="light"] .dipre-settings-input {
+      background: rgba(255, 255, 255, 0.62);
+    }
+
+    html[data-theme="light"] .dipre-settings-secondary-btn {
+      background: rgba(255, 255, 255, 0.54);
+    }
+
+    @media (max-width: 639px) {
+      .dipre-settings-window {
+        height: 100vh;
+        height: 100dvh;
+        border: 0;
+        padding-top: env(safe-area-inset-top);
+        backdrop-filter: blur(calc(var(--glass-blur) + 8px)) saturate(150%);
+        -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 8px)) saturate(150%);
+      }
+
+      #dipre-settings-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding: 8px 12px;
+        overflow: visible;
+      }
+
+      #dipre-settings-nav .dipre-settings-nav-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 50px;
+        height: auto;
+        padding: 6px 3px;
+        flex-direction: column;
+        flex-shrink: 1;
+        justify-content: center;
+        gap: 3px;
+        text-align: center;
+      }
+
+      #dipre-settings-nav .dipre-settings-nav-btn span {
+        max-width: 100%;
+        font-size: 10px;
+        line-height: 1.15;
+        white-space: normal;
+      }
+
+      #dipre-settings-content {
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child {
+        display: grid !important;
+        grid-template-columns: 48px minmax(0, 1fr) 40px;
+        align-items: center;
+        gap: 12px;
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child > img,
+      #dipre-tab-account > section:first-child > div:first-child > div:first-of-type {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child > a {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        font-size: 0;
+      }
+
+      #dipre-tab-account > section:first-child > div:first-child > a i {
+        width: 17px;
+        height: 17px;
+      }
+    }
+
+    @media (max-width: 359px) {
+      #dipre-settings-nav .dipre-settings-nav-btn span {
+        font-size: 9px;
+      }
+    }
+
+    /* Discord / Arc Left Pill Indicator */
+    .dc-rail-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .dc-rail-pill {
+      position: absolute;
+      left: 0;
+      width: 4px;
+      height: 0;
+      border-radius: 0 4px 4px 0;
+      background: #FFFFFF;
+      transition: height 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+      opacity: 0;
+    }
+
+    .dc-rail-item.is-unread .dc-rail-pill {
+      height: 8px;
+      opacity: 1;
+    }
+
+    .dc-rail-item:hover .dc-rail-pill {
+      height: 20px;
+      opacity: 1;
+    }
+
+    .dc-rail-item.is-active .dc-rail-pill {
+      height: 40px;
+      opacity: 1;
+    }
+
+    .dc-rail-item > button,
+    .dc-rail-item > a {
+      border-radius: 50%;
+      transition: border-radius 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms ease, background-color 150ms ease;
+    }
+
+    .dc-rail-item:hover > button,
+    .dc-rail-item:hover > a,
+    .dc-rail-item.is-active > button,
+    .dc-rail-item.is-active > a {
+      border-radius: 16px;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    /* iOS 26 Liquid Glass Floating Pills (Clean Subtle Edge, Zero White Rim Glare) */
+    .liquid-glass-nav {
+      background:
+        radial-gradient(135% 180% at 12% 0%, var(--glass-highlight), transparent 58%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.008)),
+        var(--glass-tint);
+      backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.04);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.04);
+      border: 1px solid var(--glass-edge);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.035),
+        0 12px 32px var(--glass-shadow);
+      border-radius: 9999px;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+
+    .liquid-glass-nav:focus-within {
+      border-color: var(--glass-edge);
+    }
+
+    #top-nav .ws-tab {
+      pointer-events: auto;
+    }
+
+    #nav-liquid-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 0;
+      border: 1px solid var(--glass-edge);
+      background:
+        radial-gradient(120% 160% at 20% 0%, var(--glass-highlight), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)),
+        var(--glass-active-wash);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        0 3px 12px var(--glass-shadow);
+      transition: transform 320ms cubic-bezier(0.22, 1.12, 0.36, 1), width 320ms cubic-bezier(0.22, 1.12, 0.36, 1), opacity 180ms ease;
+    }
+
+    #nav-liquid-pill.scrubbing {
+      transition: transform 60ms linear, width 60ms linear;
+      box-shadow: inset 0 0 0 1px var(--glass-edge), 0 4px 16px var(--glass-shadow);
+    }
+
+    .ws-tab-active-glass {
+      background:
+        radial-gradient(120% 160% at 20% 0%, var(--glass-highlight), transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)),
+        var(--glass-active-wash);
+      color: var(--glass-active-ink);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 3px 12px var(--glass-shadow);
+    }
+
+    /* Discord Spoiler & Mention */
+    .dc-spoiler {
+      background: rgba(255, 255, 255, 0.14);
+      color: transparent;
+      border-radius: 4px;
+      padding: 0 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .dc-spoiler.revealed {
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      user-select: text;
+    }
+

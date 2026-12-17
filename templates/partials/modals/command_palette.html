@@ -1,0 +1,23 @@
+  <!-- ==================== 6. RAYCAST-STYLE COMMAND PALETTE (Ctrl+K) ==================== -->
+  <div id="cmd-palette"
+    class="fixed inset-0 z-50 hidden items-start justify-center pt-[14vh] px-4 bg-black/70 backdrop-blur-[2px]"
+    onclick="if(event.target===this) closeCmdPalette()">
+    <div class="w-full max-w-lg rounded-xl bg-carbon border border-hairline shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-2.5 px-4 h-12 border-b border-hairline">
+        <i data-lucide="search" class="w-4 h-4 text-muted shrink-0"></i>
+        <input id="cmd-input" type="text" oninput="renderCmdList(this.value)" onkeydown="handleCmdKey(event)"
+          placeholder="Gõ lệnh hoặc tên workspace (vd: youtube, sniper, voice, demo)..."
+          class="flex-1 bg-transparent text-[13.5px] text-ink placeholder-zinc-500 focus:outline-none" />
+        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-obsidian border border-hairline text-muted">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="max-h-72 overflow-y-auto p-1.5 divide-y divide-hairline/40">
+        <!-- Rendered by JS -->
+      </div>
+      <div
+        class="px-4 py-2 border-t border-hairline bg-obsidian/70 flex items-center justify-between text-[11px] font-mono text-muted">
+        <span>↑↓ Điều hướng • Enter thực thi</span>
+        <span>DIPRE COMMAND PALETTE</span>
+      </div>
+    </div>
+  </div>
+

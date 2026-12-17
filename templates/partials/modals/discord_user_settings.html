@@ -1,0 +1,671 @@
+  <!-- ==================== 5D. FULL 2-COLUMN DISCORD USER SETTINGS & PROFILE MODAL ==================== -->
+  <div id="dc-profile-modal" onclick="if(event.target===this) closeDiscordProfileModal()"
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm">
+    <div
+      class="rounded-[12px] max-w-[1060px] w-full h-[84vh] overflow-hidden flex text-[#DBDEE1] bg-[#313338] border border-white/[0.08] shadow-2xl">
+      <!-- Left Settings Sidebar (#232428, exact Discord Screenshot 10) -->
+      <aside
+        class="w-[240px] sm:w-[250px] shrink-0 bg-[#232428] border-r border-white/[0.06] p-3 flex flex-col gap-3 overflow-y-auto dc-scrollbar">
+        <button type="button" onclick="openDiscordProfileEditorModal()"
+          class="flex items-center gap-2.5 p-2 rounded-[8px] hover:bg-white/[0.06] transition-colors text-left w-full">
+          <div class="relative w-10 h-10 shrink-0">
+            <img id="settings-mini-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png"
+              class="w-10 h-10 rounded-full object-cover" />
+            <img id="settings-mini-dec" src=""
+              class="hidden absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24]" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div id="settings-mini-name" class="text-[14px] font-semibold truncate text-white">Discord User</div>
+            <div class="text-[12px] text-[#B5BAC1] flex items-center gap-1"><span>Sửa Hồ Sơ</span><i
+                data-lucide="pencil" class="w-3 h-3"></i></div>
+          </div>
+        </button>
+
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-[#949BA4] absolute left-2.5 top-2.5"></i>
+          <input id="settings-search-input" type="text" autocomplete="off" data-lpignore="true"
+            oninput="filterDiscordSettingsNav(this.value)" placeholder="Tìm kiếm"
+            class="w-full h-8 pl-8 pr-2.5 rounded-[6px] bg-[#1E1F22] border border-white/[0.06] text-[13px] text-[#DBDEE1] placeholder-[#949BA4] focus:outline-none" />
+        </div>
+
+        <nav id="settings-sidebar-nav" class="space-y-0.5 text-[13.5px] flex-1 pb-4">
+          <div class="px-2.5 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#949BA4]">Cài đặt Người dùng
+          </div>
+          <button type="button" data-stab="account" onclick="setDiscordSettingsTab('account')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 bg-[#404249] text-white font-medium">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0"></i><span>Tài Khoản</span>
+          </button>
+          <button type="button" data-stab="profile" onclick="openDiscordProfileEditorModal()"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="id-card" class="w-4 h-4 shrink-0"></i><span>Hồ Sơ</span>
+          </button>
+          <button type="button" data-stab="privacy" onclick="setDiscordSettingsTab('privacy')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="shield" class="w-4 h-4 shrink-0"></i><span>Dữ Liệu &amp; Quyền Riêng Tư</span>
+          </button>
+          <button type="button" data-stab="family" onclick="setDiscordSettingsTab('family')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="home" class="w-4 h-4 shrink-0"></i><span>Trung Tâm Gia Đình</span>
+          </button>
+          <button type="button" data-stab="authorized" onclick="setDiscordSettingsTab('authorized')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="bot" class="w-4 h-4 shrink-0"></i><span>Ứng Dụng Đã Uỷ Quyền</span>
+          </button>
+          <button type="button" data-stab="devices" onclick="setDiscordSettingsTab('devices')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="laptop" class="w-4 h-4 shrink-0"></i><span>Thiết Bị</span>
+          </button>
+          <button type="button" data-stab="connections" onclick="setDiscordSettingsTab('connections')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="link-2" class="w-4 h-4 shrink-0"></i><span>Kết Nối</span>
+          </button>
+          <button type="button" data-stab="friend_requests" onclick="setDiscordSettingsTab('friend_requests')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i><span>Yêu Cầu Kết Bạn</span>
+          </button>
+
+          <div class="my-2 border-t border-white/[0.06]"></div>
+          <div class="px-2.5 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#949BA4]">Cài đặt Thanh toán
+          </div>
+          <button type="button" data-stab="nitro" onclick="setDiscordSettingsTab('nitro')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-[#F47FFF]"></i><span>Nitro</span>
+          </button>
+          <button type="button" data-stab="boost" onclick="setDiscordSettingsTab('boost')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="gem" class="w-4 h-4 shrink-0 text-[#F47FFF]"></i><span>Nâng Cấp Máy Chủ</span>
+          </button>
+          <button type="button" data-stab="subscriptions" onclick="setDiscordSettingsTab('subscriptions')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="repeat" class="w-4 h-4 shrink-0"></i><span>Đăng Ký</span>
+          </button>
+          <button type="button" data-stab="inventory" onclick="setDiscordSettingsTab('inventory')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="gift" class="w-4 h-4 shrink-0"></i><span>Kho Quà Tặng</span>
+          </button>
+          <button type="button" data-stab="billing" onclick="setDiscordSettingsTab('billing')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i><span>Thanh Toán</span>
+          </button>
+
+          <div class="my-2 border-t border-white/[0.06]"></div>
+          <div class="px-2.5 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#949BA4]">Cài đặt Ứng dụng
+          </div>
+          <button type="button" data-stab="appearance" onclick="setDiscordSettingsTab('appearance')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="palette" class="w-4 h-4 shrink-0"></i><span>Hiển Thị</span>
+          </button>
+          <button type="button" data-stab="accessibility" onclick="setDiscordSettingsTab('accessibility')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="accessibility" class="w-4 h-4 shrink-0"></i><span>Khả Năng Truy Cập</span>
+          </button>
+          <button type="button" data-stab="voice" onclick="setDiscordSettingsTab('voice')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="mic" class="w-4 h-4 shrink-0"></i><span>Giọng Nói &amp; Video</span>
+          </button>
+          <button type="button" data-stab="chat" onclick="setDiscordSettingsTab('chat')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i><span>Trò Chuyện</span>
+          </button>
+          <button type="button" data-stab="notifications" onclick="setDiscordSettingsTab('notifications')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0"></i><span>Thông Báo</span>
+          </button>
+          <button type="button" data-stab="keybinds" onclick="setDiscordSettingsTab('keybinds')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="keyboard" class="w-4 h-4 shrink-0"></i><span>Phím Tắt</span>
+          </button>
+          <button type="button" data-stab="language" onclick="setDiscordSettingsTab('language')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="globe" class="w-4 h-4 shrink-0"></i><span>Ngôn Ngữ</span>
+          </button>
+          <button type="button" data-stab="streamer" onclick="setDiscordSettingsTab('streamer')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="tv" class="w-4 h-4 shrink-0"></i><span>Chế Độ Truyền Phát</span>
+          </button>
+          <button type="button" data-stab="advanced" onclick="setDiscordSettingsTab('advanced')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="sliders" class="w-4 h-4 shrink-0"></i><span>Nâng Cao</span>
+          </button>
+
+          <div class="my-2 border-t border-white/[0.06]"></div>
+          <div class="px-2.5 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#949BA4]">Hoạt động &amp;
+            DIPRE</div>
+          <button type="button" data-stab="activity_privacy" onclick="setDiscordSettingsTab('activity_privacy')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="eye-off" class="w-4 h-4 shrink-0"></i><span>Quyền Riêng Tư Hoạt Động</span>
+          </button>
+          <button type="button" data-stab="activity_status" onclick="setDiscordSettingsTab('activity_status')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="gamepad-2" class="w-4 h-4 shrink-0"></i><span>Trạng Thái Hoạt Động</span>
+          </button>
+          <button type="button" data-stab="vault" onclick="setDiscordSettingsTab('vault')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i><span>Vault Đa Token</span>
+          </button>
+          <button type="button" data-stab="shield" onclick="setDiscordSettingsTab('shield')"
+            class="stab-btn w-full px-2.5 h-8 rounded-[6px] text-left flex items-center gap-2.5 text-[#949BA4] hover:text-[#DBDEE1] hover:bg-[#35373C]">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-[#23A55A]"></i><span>Anti-Ban Shield</span>
+          </button>
+        </nav>
+      </aside>
+
+      <!-- Right Settings Content (#313338) -->
+      <div class="flex-1 min-w-0 bg-[#313338] flex flex-col relative">
+        <div class="h-12 px-8 border-b border-white/[0.06] flex items-center justify-between shrink-0">
+          <h3 id="settings-panel-title" class="text-[15px] font-semibold text-white">Tài Khoản</h3>
+          <button onclick="closeDiscordProfileModal()" title="Đóng cài đặt (ESC)"
+            class="flex items-center gap-1.5 text-[#B5BAC1] hover:text-white group">
+            <span class="w-7 h-7 rounded-full border-2 border-[#B5BAC1] group-hover:border-white flex items-center justify-center">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-[11px] font-semibold">ESC</span>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto dc-scrollbar px-10 py-8">
+          <!-- TAB 1: TÀI KHOẢN (Exact Screenshot 10 Flat Layout, NO boxy banner card) -->
+          <div id="stab-account" class="stab-panel max-w-2xl space-y-8">
+            <section class="space-y-5">
+              <div class="flex items-center justify-between">
+                <h4 class="text-[20px] font-bold text-white">Thông Tin Tài Khoản</h4>
+                <button type="button" onclick="openDiscordProfileEditorModal()"
+                  class="px-3.5 h-8 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-medium">Chỉnh
+                  sửa Hồ Sơ</button>
+              </div>
+              <div class="space-y-5 text-[14px]">
+                <div class="flex items-center justify-between gap-4">
+                  <div class="min-w-0 flex-1 flex items-center justify-between pr-4">
+                    <span class="text-[#DBDEE1] font-medium">Tên đăng nhập</span>
+                    <span id="set-acc-username" class="font-medium text-white">—</span>
+                  </div>
+                  <button type="button" onclick="openDiscordProfileEditorModal()"
+                    class="px-4 h-8 rounded-[6px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[13px] font-medium shrink-0">Chỉnh
+                    sửa</button>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <div class="min-w-0 flex-1 flex items-center justify-between pr-4">
+                    <span class="text-[#DBDEE1] font-medium">Email</span>
+                    <span class="flex items-center gap-2">
+                      <span id="set-acc-email" class="font-medium text-white">Chưa liên kết</span>
+                      <button type="button" onclick="toggleRevealAccountEmail()"
+                        class="text-[#00A8FC] hover:underline text-[13px] font-medium">Hiển thị</button>
+                    </span>
+                  </div>
+                  <button type="button" onclick="openDiscordProfileEditorModal()"
+                    class="px-4 h-8 rounded-[6px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[13px] font-medium shrink-0">Chỉnh
+                    sửa</button>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <div class="min-w-0 flex-1 flex items-center justify-between pr-4">
+                    <span class="text-[#DBDEE1] font-medium">Số Điện Thoại</span>
+                    <span id="set-acc-phone" class="font-medium text-[#949BA4]">Bạn chưa thêm số điện thoại nào
+                      cả.</span>
+                  </div>
+                  <button type="button" onclick="showToast('Quản lý SĐT trên Discord Web')"
+                    class="px-4 h-8 rounded-[6px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[13px] font-medium shrink-0">Thêm</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="border-t border-white/[0.08]"></div>
+
+            <section class="space-y-5">
+              <h4 class="text-[20px] font-bold text-white">Mật Khẩu &amp; Bảo Mật</h4>
+              <div class="space-y-5 text-[14px]">
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-[#DBDEE1] font-medium">Mật khẩu</span>
+                  <button type="button" onclick="showToast('Đổi mật khẩu trực tiếp trên Discord Security')"
+                    class="px-4 h-8 rounded-[6px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[13px] font-medium shrink-0">Chỉnh
+                    sửa</button>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-[#DBDEE1] font-medium">Xác Thực Đa Nhân Tố</span>
+                  <span id="set-acc-mfa" class="text-[13.5px] text-[#DBDEE1] flex items-center gap-1">Mở <i
+                      data-lucide="chevron-right" class="w-4 h-4"></i></span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-[#DBDEE1] font-medium">Thiết Bị Đã Đăng Nhập</span>
+                  <span class="text-[13.5px] text-[#DBDEE1] flex items-center gap-1">Gateway Session <i
+                      data-lucide="chevron-right" class="w-4 h-4"></i></span>
+                </div>
+              </div>
+            </section>
+
+            <div class="border-t border-white/[0.08]"></div>
+
+            <section class="space-y-2">
+              <h4 class="text-[20px] font-bold text-white">Trạng thái tài khoản</h4>
+              <div class="flex items-center justify-between text-[13.5px] pt-1">
+                <span class="text-[#949BA4]">Tên hiển thị hiện tại: <strong id="set-acc-global"
+                    class="text-white">—</strong></span>
+                <span class="text-[#23A55A] font-medium">Đang hoạt động tốt</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- TAB: GIỌNG NÓI & VIDEO (Full Devices + Volume + Processing) -->
+          <div id="stab-voice" class="stab-panel hidden space-y-5 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-4">
+              <div class="font-bold text-[15px] text-white">Thiết bị Đầu vào / Đầu ra &amp; Camera</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11.5px] font-semibold uppercase text-[#949BA4] mb-1">Thiết bị thu âm
+                    (Micro)</label>
+                  <select id="set-voice-input-dev" onchange="saveDiscordSetting('voiceInputId', this.value)"
+                    class="w-full h-9 px-2.5 rounded-[6px] bg-[#1E1F22] border border-white/10 text-[12.5px] text-[#DBDEE1]">
+                    <option value="default">Mặc định hệ thống</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11.5px] font-semibold uppercase text-[#949BA4] mb-1">Thiết bị phát (Loa /
+                    Tai nghe)</label>
+                  <select id="set-voice-output-dev" onchange="saveDiscordSetting('voiceOutputId', this.value)"
+                    class="w-full h-9 px-2.5 rounded-[6px] bg-[#1E1F22] border border-white/10 text-[12.5px] text-[#DBDEE1]">
+                    <option value="default">Mặc định hệ thống</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div>
+                  <div class="flex justify-between text-[12px] mb-1"><span>Âm lượng Đầu vào</span><span
+                      id="set-voice-in-val">100%</span></div>
+                  <input type="range" min="0" max="200" value="100"
+                    oninput="document.getElementById('set-voice-in-val').textContent=this.value+'%'; saveDiscordSetting('voiceInVol', Number(this.value))"
+                    class="w-full accent-[#5865F2]" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[12px] mb-1"><span>Âm lượng Đầu ra</span><span
+                      id="set-voice-out-val">100%</span></div>
+                  <input type="range" min="0" max="200" value="100"
+                    oninput="document.getElementById('set-voice-out-val').textContent=this.value+'%'; saveDiscordSetting('voiceOutVol', Number(this.value))"
+                    class="w-full accent-[#5865F2]" />
+                </div>
+              </div>
+              <div class="pt-2 space-y-2 border-t border-white/[0.06]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-white">Kiểm tra Micro Trực Tiếp</span>
+                  <button type="button" onclick="toggleBrowserMicMonitor()"
+                    class="px-4 h-8 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12.5px] font-medium">Bật
+                    / Test Micro</button>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-[#1E1F22] overflow-hidden">
+                  <div id="settings-mic-meter" class="h-full bg-[#23A55A] transition-all duration-75" style="width:0%">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Xử lý Âm thanh Nâng cao (Krisp / WebRTC)</div>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Khử tiếng vang (Echo Cancellation)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Lọc âm thanh loa dội ngược vào micro</div>
+                </div>
+                <input type="checkbox" checked onchange="saveDiscordSetting('echoCancel', this.checked)"
+                  class="w-4 h-4 accent-[#23A55A]" />
+              </label>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Lọc tạp âm thông minh (Noise Suppression)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Giảm tiếng quạt, bàn phím cơ khi đàm thoại</div>
+                </div>
+                <input type="checkbox" checked onchange="saveDiscordSetting('noiseSuppress', this.checked)"
+                  class="w-4 h-4 accent-[#23A55A]" />
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB: HIỂN THỊ & LIQUID GLASS -->
+          <div id="stab-appearance" class="stab-panel hidden space-y-5 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Chủ đề (Theme)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <button type="button" onclick="applyStudioTheme('dark'); saveDiscordSetting('theme', 'dark')"
+                  class="p-3 rounded-xl bg-[#1E1F22] hover:ring-2 hover:ring-[#5865F2] text-left space-y-1.5 border border-white/10">
+                  <div class="w-full h-8 rounded bg-[#313338] border border-white/10"></div>
+                  <div class="font-semibold text-white">Tối (Dark)</div>
+                </button>
+                <button type="button" onclick="applyStudioTheme('light'); saveDiscordSetting('theme', 'light')"
+                  class="p-3 rounded-xl bg-[#F2F3F5] hover:ring-2 hover:ring-[#5865F2] text-left space-y-1.5 border border-black/10">
+                  <div class="w-full h-8 rounded bg-white border border-black/10"></div>
+                  <div class="font-semibold text-[#060607]">Sáng (Light)</div>
+                </button>
+                <button type="button" onclick="openUiCustomizer()"
+                  class="p-3 rounded-xl bg-[#5865F2]/20 hover:bg-[#5865F2]/30 text-left space-y-1.5 border border-[#5865F2]/40">
+                  <div class="w-full h-8 rounded bg-gradient-to-r from-[#5865F2] to-[#1FCAAD]"></div>
+                  <div class="font-semibold text-white">Cài đặt DIPRE</div>
+                </button>
+              </div>
+            </div>
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3.5">
+              <div class="font-bold text-[15px] text-white">Hiển thị Tin nhắn &amp; Tỷ lệ chữ</div>
+              <label class="flex items-center justify-between cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Chế độ Gọn (Compact)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Thu gọn khoảng cách giữa các tin nhắn</div>
+                </div>
+                <input id="set-app-compact" type="checkbox" onchange="saveDiscordSetting('compactMode', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1"><span>Kích thước Phông chữ Chat</span><span
+                    id="set-font-scale-val">15px</span></div>
+                <input id="set-font-scale-range" type="range" min="12" max="20" value="15"
+                  oninput="saveDiscordSetting('chatFontSize', Number(this.value))" class="w-full accent-[#5865F2]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: KẾT NỐI (Live API) -->
+          <div id="stab-connections" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-bold text-[15px] text-white">Kết Nối Tài Khoản Bên Thứ Ba</div>
+                  <div class="text-[12px] text-[#949BA4]">Danh sách Spotify, GitHub, YouTube, Steam liên kết với tài
+                    khoản Discord hiện tại.</div>
+                </div>
+                <button type="button" onclick="loadSettingsConnections()"
+                  class="px-3 h-8 rounded-[6px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[12px]">Làm mới</button>
+              </div>
+              <div id="settings-connections-list" class="space-y-2 text-[12.5px] text-[#949BA4]">Đang tải danh sách kết
+                nối...</div>
+            </div>
+          </div>
+
+          <!-- TAB: QUYỀN RIÊNG TƯ & DỮ LIỆU -->
+          <div id="stab-privacy" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Dữ Liệu &amp; Quyền Riêng Tư</div>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Cho phép tin nhắn trực tiếp từ thành viên cùng máy chủ</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Tắt để chặn DM lạ từ các server công cộng</div>
+                </div>
+                <input id="set-priv-dm" type="checkbox" checked
+                  onchange="saveDiscordSetting('allowGuildDms', this.checked)" class="w-4 h-4 accent-[#23A55A]" />
+              </label>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Lọc hình ảnh nhạy cảm (Explicit Media Filter)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Tự động cảnh báo tệp phương tiện chưa rõ nguồn</div>
+                </div>
+                <input id="set-priv-media" type="checkbox" checked
+                  onchange="saveDiscordSetting('mediaFilter', this.checked)" class="w-4 h-4 accent-[#23A55A]" />
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB: TRÒ CHUYỆN (Chat Preferences) -->
+          <div id="stab-chat" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Hiển thị Hình ảnh, Video &amp; Link trong Chat</div>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Hiển thị Video &amp; Link Embed (YouTube, TikTok, GIF)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Phát trực tiếp video GIFV, YouTube, TikTok ngay trong kênh
+                    chat</div>
+                </div>
+                <input id="set-chat-embeds" type="checkbox" checked
+                  onchange="saveDiscordSetting('showEmbeds', this.checked)" class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Tự động chuyển Emoji lớn (Jumbo Emoji)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Phóng to emoji khi tin nhắn chỉ chứa biểu cảm</div>
+                </div>
+                <input id="set-chat-jumbo" type="checkbox" checked
+                  onchange="saveDiscordSetting('jumboEmoji', this.checked)" class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB: THÔNG BÁO -->
+          <div id="stab-notifications" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Thông báo &amp; Âm thanh</div>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Thông báo trên màn hình máy tính</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Cho phép trình duyệt hiển thị thông báo; DM/@mention cần luồng sự kiện tương ứng.</div>
+                </div>
+                <input id="set-notif-desktop" type="checkbox"
+                  onchange="setDipreDesktopNotifications(this.checked)" class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+              <div id="set-notif-permission" class="rounded-lg border border-white/[0.08] bg-black/10 px-3 py-2 text-[11.5px] text-[#949BA4]" role="status" aria-live="polite">
+                Đang kiểm tra quyền thông báo…
+              </div>
+              <button type="button" onclick="testDipreNotification()"
+                class="dipre-settings-secondary-btn h-8 px-3 rounded-lg text-[11.5px]">Gửi thông báo thử</button>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Chế độ Tắt tất cả âm thanh thông báo</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Áp dụng cho thông báo thử và thông báo DIPRE có hỗ trợ âm thanh.</div>
+                </div>
+                <input id="set-notif-mute" type="checkbox"
+                  onchange="saveDiscordSetting('muteNotifSounds', this.checked)" class="w-4 h-4 accent-[#DA373C]" />
+              </label>
+            </div>
+          </div>
+
+          <!-- TAB: PHÍM TẮT -->
+          <div id="stab-keybinds" class="stab-panel hidden space-y-3 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2.5">
+              <div class="font-bold text-[15px] text-white mb-2">Phím tắt DIPRE &amp; Discord Lite</div>
+              <div class="flex items-center justify-between py-1.5 border-b border-white/[0.05]"><span>Bảng lệnh
+                  nhanh</span><kbd class="px-2 py-0.5 rounded bg-[#1E1F22] font-mono text-[11px]">Ctrl + K</kbd></div>
+              <div class="flex items-center justify-between py-1.5 border-b border-white/[0.05]"><span>Chuyển nhanh
+                  Workspace 1–6</span><kbd class="px-2 py-0.5 rounded bg-[#1E1F22] font-mono text-[11px]">Phím 1 ..
+                  6</kbd></div>
+              <div class="flex items-center justify-between py-1.5 border-b border-white/[0.05]"><span>Thanh hành động
+                  tin nhắn Shift-Mode (Copy ID/Link)</span><kbd
+                  class="px-2 py-0.5 rounded bg-[#1E1F22] font-mono text-[11px]">Giữ Shift + Hover</kbd></div>
+              <div class="flex items-center justify-between py-1.5"><span>Đóng Popover / Cài Đặt</span><kbd
+                  class="px-2 py-0.5 rounded bg-[#1E1F22] font-mono text-[11px]">ESC</kbd></div>
+            </div>
+          </div>
+
+          <!-- TAB: NGÔN NGỮ & TRUY CẬP & TRUYỀN PHÁT & NÂNG CAO -->
+          <div id="stab-accessibility" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Khả Năng Truy Cập</div>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Bật Giảm Chuyển Động (Reduced Motion)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Giảm hiệu ứng chuyển động &amp; hoạt ảnh phức tạp</div>
+                </div>
+                <input id="set-a11y-motion" type="checkbox" onchange="saveDiscordSetting('reducedMotion', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Tự động phát ảnh GIF khi hiển thị</div>
+                </div>
+                <input id="set-a11y-gif" type="checkbox" checked
+                  onchange="saveDiscordSetting('autoplayGif', this.checked)" class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+            </div>
+          </div>
+
+          <div id="stab-language" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2.5">
+              <div class="font-bold text-[15px] text-white">Chọn Ngôn Ngữ Giao Diện</div>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#1E1F22] cursor-pointer"><input type="radio"
+                  name="dc-lang" checked onchange="saveDiscordSetting('language', 'vi')" /><span>Tiếng Việt (Mặc định
+                  DIPRE)</span></label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#1E1F22] cursor-pointer"><input type="radio"
+                  name="dc-lang" onchange="saveDiscordSetting('language', 'en-US')" /><span>English (US)</span></label>
+            </div>
+          </div>
+
+          <div id="stab-streamer" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Chế Độ Truyền Phát (Streamer Mode)</div>
+              <p class="text-[12px] text-[#949BA4]">Ẩn Email, thông tin nhạy cảm &amp; link mời khi livestream màn hình.
+              </p>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="font-medium text-white">Kích hoạt Streamer Mode</span>
+                <input id="set-streamer-on" type="checkbox" onchange="saveDiscordSetting('streamerMode', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+            </div>
+          </div>
+
+          <div id="stab-advanced" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[15px] text-white">Nâng Cao</div>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Chế Độ Nhà Phát Triển (Developer Mode)</div>
+                  <div class="text-[11.5px] text-[#949BA4]">Hiện nút Sao chép ID nhanh trên tin nhắn, người dùng và kênh
+                  </div>
+                </div>
+                <input id="set-adv-dev" type="checkbox" checked
+                  onchange="saveDiscordSetting('developerMode', this.checked)" class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+              <label class="flex items-center justify-between py-1 cursor-pointer">
+                <div>
+                  <div class="font-medium text-white">Tăng tốc Phần Cứng WebGL / GPU Compositor</div>
+                </div>
+                <input id="set-adv-hw" type="checkbox" checked onchange="saveDiscordSetting('hwAccel', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" />
+              </label>
+              <div class="pt-2 border-t border-white/[0.06]">
+                <button type="button"
+                  onclick="localStorage.removeItem('dipre_dc_settings'); showToast('Đã xoá bộ nhớ đệm cài đặt cục bộ');"
+                  class="px-4 h-8 rounded-[6px] bg-[#DA373C] hover:bg-[#A12828] text-white text-[12px] font-semibold">Đặt
+                  lại Cài đặt Cục bộ</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- COMPACT REALISTIC PANELS FOR REMAINING DISCORD CATEGORIES -->
+          <div id="stab-family" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2">
+              <div class="font-bold text-[16px] text-white">Trung Tâm Gia Đình</div>
+              <p class="text-[#949BA4]">Quản lý kết nối bảo vệ người thân và giới hạn hoạt động trên Discord.</p>
+            </div>
+          </div>
+          <div id="stab-authorized" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2">
+              <div class="font-bold text-[16px] text-white">Ứng Dụng Đã Uỷ Quyền</div>
+              <p class="text-[#949BA4]">DIPRE Studio v5.0 đang đồng bộ phiên qua Gateway &amp; Anti-Ban Guard cục bộ.
+              </p>
+            </div>
+          </div>
+          <div id="stab-devices" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2">
+              <div class="font-bold text-[16px] text-white">Thiết Bị Đã Đăng Nhập</div>
+              <div class="p-3 rounded-lg bg-[#1E1F22] flex items-center justify-between"><span>Windows • DIPRE Lite
+                  Gateway Session</span><span class="text-[#23A55A] font-semibold">Hiện tại</span></div>
+            </div>
+          </div>
+          <div id="stab-friend_requests" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[16px] text-white">Ai có thể gửi lời mời kết bạn cho bạn?</div>
+              <label class="flex items-center justify-between cursor-pointer"><span class="text-white">Tất cả mọi
+                  người</span><input type="checkbox" checked onchange="saveDiscordSetting('frEveryone', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" /></label>
+              <label class="flex items-center justify-between cursor-pointer"><span class="text-white">Bạn của bạn
+                  bè</span><input type="checkbox" checked onchange="saveDiscordSetting('frMutual', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" /></label>
+              <label class="flex items-center justify-between cursor-pointer"><span class="text-white">Thành viên cùng
+                  Máy chủ</span><input type="checkbox" checked onchange="saveDiscordSetting('frGuild', this.checked)"
+                  class="w-4 h-4 accent-[#5865F2]" /></label>
+            </div>
+          </div>
+          <div id="stab-nitro" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[16px] text-white">Discord Nitro</div>
+              <p class="text-[#949BA4]">Mở khóa Custom Emoji liên máy chủ, Sticker động, Profile Effect và giới hạn tải
+                lên.</p>
+              <button type="button" onclick="closeDiscordProfileModal(); openDiscordSpecialView('nitro')"
+                class="px-4 h-9 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] text-white font-semibold">Mở trang
+                Nitro</button>
+            </div>
+          </div>
+          <div id="stab-boost" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[16px] text-white">Nâng Cấp Máy Chủ</div>
+              <button type="button" onclick="closeDiscordProfileModal(); openDiscordSpecialView('boost')"
+                class="px-4 h-9 rounded-[6px] bg-[#F47FFF] text-[#111214] font-bold">Xem Quyền Lợi Boost</button>
+            </div>
+          </div>
+          <div id="stab-subscriptions" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2">
+              <div class="font-bold text-[16px] text-white">Đăng Ký Hiện Có</div>
+              <p class="text-[#949BA4]">Quản lý gói đăng ký trực tiếp trên tài khoản Discord của bạn.</p>
+            </div>
+          </div>
+          <div id="stab-inventory" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[16px] text-white">Kho Quà Tặng</div>
+              <p class="text-[#949BA4]">Các mã quà Nitro &amp; vật phẩm thu thập từ Auto Quest sẽ hiển thị tại đây.</p>
+              <button type="button"
+                onclick="closeDiscordProfileModal(); setWorkspace('automation'); setAutomationTab('quest');"
+                class="px-4 h-8 rounded-[6px] bg-[#5865F2] text-white font-semibold">Mở Quests</button>
+            </div>
+          </div>
+          <div id="stab-billing" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2">
+              <div class="font-bold text-[16px] text-white">Phương Thức Thanh Toán</div>
+              <p class="text-[#949BA4]">Quản lý thẻ và hóa đơn trực tiếp qua cổng bảo mật Discord.</p>
+            </div>
+          </div>
+          <div id="stab-activity_privacy" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[16px] text-white">Quyền Riêng Tư Hoạt Động</div>
+              <label class="flex items-center justify-between cursor-pointer"><span class="text-white">Chia sẻ trạng
+                  thái hoạt động hiện tại với bạn bè</span><input type="checkbox" checked
+                  onchange="saveDiscordSetting('shareActivity', this.checked)"
+                  class="w-4 h-4 accent-[#23A55A]" /></label>
+            </div>
+          </div>
+          <div id="stab-activity_status" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-bold text-[16px] text-white">Trạng Thái Hoạt Động (Rich Presence)</div>
+              <p class="text-[#949BA4]">Tùy chỉnh trạng thái Chơi / Nghe / Xem trực tiếp bằng Presence Studio của DIPRE.
+              </p>
+              <button type="button" onclick="closeDiscordProfileModal(); setWorkspace('presence');"
+                class="px-4 h-9 rounded-[6px] bg-[#5865F2] text-white font-semibold">Mở Presence Studio</button>
+            </div>
+          </div>
+
+          <!-- TAB: VAULT ĐA TOKEN -->
+          <div id="stab-vault" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="font-semibold text-white">Chuyển đổi tài khoản nhanh</div>
+              <p class="text-[12px] text-[#949BA4]">Quản lý nhiều Discord User Token an toàn để đổi tài khoản 1-click.
+              </p>
+              <button onclick="closeDiscordProfileModal(); openVaultModal()"
+                class="px-4 h-9 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-medium">Mở
+                Vault Đa Token</button>
+            </div>
+          </div>
+
+          <!-- TAB: ANTI-BAN SHIELD -->
+          <div id="stab-shield" class="stab-panel hidden space-y-4 max-w-2xl text-[13px]">
+            <div class="dc-setting-card p-5 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2.5">
+              <div class="font-bold text-[16px] text-[#23A55A]">DIPRE Anti-Ban Guard Shield Đang Hoạt Động</div>
+              <p class="text-[#949BA4]">Mọi thao tác gửi tin nhắn, react, tạo sự kiện đều đi qua bộ điều tiết rate-limit
+                429 &amp; jitter ngẫu nhiên bảo vệ tài khoản.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Discord-style Unsaved / Saved Changes Floating Bar -->
+        <div id="dc-settings-unsaved-bar"
+          class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-[680px] px-4 py-2.5 rounded-[8px] bg-[#111214]/95 border border-white/10 shadow-2xl flex items-center justify-between gap-3 animate-[fadeSlideUp_0.18s_ease-out]">
+          <span class="text-[13.5px] font-medium text-[#DBDEE1]">Cẩn thận — Bạn vừa thay đổi cài đặt cục bộ!</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="resetDiscordSettingsChanges()"
+              class="px-3 h-8 rounded-[5px] text-[13px] text-[#DBDEE1] hover:underline">Đặt lại</button>
+            <button type="button" onclick="commitDiscordSettingsBar()"
+              class="px-4 h-8 rounded-[5px] bg-[#248046] hover:bg-[#1A6334] text-white text-[13px] font-semibold">Lưu Thay Đổi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+

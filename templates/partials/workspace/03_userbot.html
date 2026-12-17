@@ -1,0 +1,138 @@
+    <!-- ====================================================================== -->
+    <!-- VIEW 3: USERBOT CORE (30+ COGS SWITCHBOARD)                            -->
+    <!-- ====================================================================== -->
+    <section id="ws-userbot" class="hidden space-y-5">
+      <!-- Clean Header Controls -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-hairline">
+        <div>
+          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">WORKSPACE 03 / SELF-HOSTED ENGINE</div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight text-ink mt-0.5">UserBot Engine • SQLite
+            Auto-Persist</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="ub-account-select" onchange="selectUserbotAccount(this.value)"
+            class="studio-input h-9 px-3 rounded-md text-[12.5px]">
+            <!-- Options rendered by JS -->
+          </select>
+          <div class="flex items-center h-9 rounded-md bg-obsidian border border-hairline px-2.5 gap-2"
+            title="Tiền tố lệnh UserBot. Nhập 'none' để chạy lệnh không cần prefix">
+            <span class="text-[11px] font-mono text-muted">PREFIX</span>
+            <input id="ub-prefix-input" type="text" value="none" maxlength="8" placeholder="none"
+              oninput="updateGlobalPrefix(this.value)"
+              class="w-16 bg-transparent text-center font-mono text-[13px] font-semibold text-ink focus:outline-none" />
+          </div>
+          <button id="ub-master-btn" onclick="toggleMasterBot()"
+            class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold flex items-center gap-2">
+            <i data-lucide="power" class="w-3.5 h-3.5"></i>
+            <span id="ub-master-btn-text">Kích Hoạt Bot</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Metric Hairline Strip -->
+      <div
+        class="surface-carbon rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-hairline">
+        <div class="p-4">
+          <div class="text-[11px] font-mono uppercase text-muted">Trạng Thái</div>
+          <div id="ub-metric-status" class="font-display text-lg font-semibold mt-1 text-muted">Đã Tắt (Stopped)</div>
+        </div>
+        <div class="p-4">
+          <div class="text-[11px] font-mono uppercase text-muted">Servers Kết Nối</div>
+          <div id="ub-metric-servers" class="font-mono tabular-nums text-lg font-semibold mt-1 text-ink">0 Servers</div>
+        </div>
+        <div class="p-4">
+          <div class="text-[11px] font-mono uppercase text-muted">Modules Cogs</div>
+          <div id="ub-metric-cogs" class="font-mono tabular-nums text-lg font-semibold mt-1 text-teal">32 Active</div>
+        </div>
+        <div class="p-4">
+          <div class="text-[11px] font-mono uppercase text-muted">Lưu Trạng Thái</div>
+          <div class="font-mono text-lg font-semibold mt-1 text-ink">SQLite WAL</div>
+        </div>
+      </div>
+
+      <!-- Quản Lý Độc Lập Từng Tài Khoản -->
+      <div class="surface-carbon rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-[14.5px] font-semibold">Quản Lý Độc Lập Từng Tài Khoản</h2>
+            <p class="text-[12px] text-muted">Bật/tắt UserBot và đặt tiền tố lệnh riêng biệt. Trạng thái giữ nguyên sau
+              khi F5.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleAllUserbots(true)"
+              class="h-8 px-2.5 rounded-md text-[11.5px] font-medium bg-teal/15 text-teal border border-teal/30 hover:bg-teal/25 transition-colors">Bật
+              Tất Cả</button>
+            <button type="button" onclick="toggleAllUserbots(false)"
+              class="h-8 px-2.5 rounded-md text-[11.5px] font-medium bg-rose/10 text-rose border border-rose/25 hover:bg-rose/20 transition-colors">Tắt
+              Tất Cả</button>
+            <button onclick="openTokenDrawer()" class="btn-secondary h-8 px-3 rounded-md text-[12px] font-medium">+ Thêm
+              Tài Khoản</button>
+          </div>
+        </div>
+        <div id="ub-account-table" class="divide-y divide-hairline">
+          <!-- Rows rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Kho Modules & Lệnh (Full 32 Cogs) -->
+      <div class="surface-carbon rounded-lg p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-[15px] font-semibold">Kho Modules &amp; Lệnh (Full 32 Cogs)</h2>
+            <p class="text-[12px] text-muted">Gõ trực tiếp trên Discord với tiền tố hiện tại của từng tài khoản.</p>
+          </div>
+          <div class="relative w-full md:w-64">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="cog-search" type="text" oninput="renderCogsGrid()"
+              placeholder="Tìm lệnh (vd: tiktok, ai, voice)..."
+              class="studio-input w-full h-8 pl-8 pr-3 rounded-md text-[12px]" />
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="cog-categories" class="flex flex-wrap items-center gap-1.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Modular Cogs Grid -->
+        <div id="cogs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Real-Time UserBot Telemetry Terminal & Live Log Inspector -->
+      <div class="surface-carbon rounded-lg overflow-hidden border border-hairline">
+        <div class="px-5 py-3.5 border-b border-hairline flex flex-wrap items-center justify-between gap-3 bg-panel/40">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-teal pulse-live"></span>
+            <h2 class="font-display text-[14.5px] font-semibold text-ink">UserBot Live Telemetry & Event Stream</h2>
+            <span id="ub-active-tag"
+              class="font-mono text-[10.5px] px-2 py-0.5 rounded bg-teal/10 text-teal border border-teal/20">0 BOTS
+              ACTIVE</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="refreshUserbotLogs()"
+              class="btn-secondary h-8 px-3 rounded-md text-[11.5px] font-medium flex items-center gap-1.5 hover:text-ink">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Làm Mới Log</span>
+            </button>
+            <button onclick="clearUserbotTerminal()"
+              class="btn-secondary h-8 px-3 rounded-md text-[11.5px] font-medium text-muted hover:text-rose hover:border-rose/30">
+              Xóa Màn Hình
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Output Screen -->
+        <div class="p-4 bg-[#08080A]">
+          <div id="ub-terminal-screen"
+            class="font-mono text-[11.5px] text-zinc-300 space-y-1 max-h-[260px] overflow-y-auto pr-2 select-text">
+            <div class="text-muted flex items-center gap-2">
+              <span class="text-teal font-semibold">● [SYSTEM]</span>
+              <span>Đang kết nối luồng giám sát UserBot Engine qua SQLite WAL...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+

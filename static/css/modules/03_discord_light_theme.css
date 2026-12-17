@@ -1,0 +1,466 @@
+    /* Official Discord Light UI System (separate intentional palette, NOT inverted dark) */
+    html[data-theme="light"] #inbox-shell {
+      border-color: rgba(6, 6, 7, 0.12) !important;
+      color: #313338;
+    }
+
+    html[data-theme="light"] #inbox-rail [class~="bg-[#313338]"] {
+      background: #F2F3F5 !important;
+      color: #4E5058 !important;
+      border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #inbox-create-guild-btn:hover,
+    html[data-theme="light"] #inbox-discover-btn:hover {
+      background: #248046 !important;
+      color: #FFFFFF !important;
+    }
+
+    html[data-theme="light"] #inbox-chat-topbar {
+      background: #FFFFFF !important;
+      border-bottom: 1px solid #E3E5E8;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-active-title,
+    html[data-theme="light"] #inbox-active-title .text-white,
+    html[data-theme="light"] #inbox-list-title,
+    html[data-theme="light"] #inbox-dock-username {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-active-title .bg-\[\#3F4147\] {
+      background: #E3E5E8 !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-search-wrap,
+    html[data-theme="light"] #inbox-search-trigger {
+      background: #E3E5E8 !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] #inbox-msg-search {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-msg-search::placeholder {
+      color: #5C5E66 !important;
+    }
+
+    html[data-theme="light"] .dc-icon-btn {
+      color: #4E5058 !important;
+    }
+
+    html[data-theme="light"] .dc-icon-btn:hover {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-list button:hover,
+    html[data-theme="light"] #inbox-list .dc-dm-item:hover {
+      background: #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] #inbox-list .bg-\[\#393C41\],
+    html[data-theme="light"] #inbox-list .bg-\[\#404249\] {
+      background: #D4D7DC !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-detail .dc-msg-row>div>div>span.text-white,
+    html[data-theme="light"] #inbox-detail .dc-channel-welcome .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-detail .dc-msg-body {
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] .dc-codeblock {
+      background: #F2F3F5 !important;
+      border-color: #E3E5E8 !important;
+      color: #2E3338 !important;
+    }
+
+    html[data-theme="light"] .dc-inline-code {
+      background: #E3E5E8 !important;
+      color: #2E3338 !important;
+    }
+
+    html[data-theme="light"] .dc-msg-actions {
+      background: #FFFFFF !important;
+      border-color: rgba(6, 6, 7, 0.12) !important;
+      color: #4E5058 !important;
+      box-shadow: 0 2px 10px rgba(6, 6, 7, 0.12) !important;
+    }
+
+    html[data-theme="light"] .dc-msg-actions button:hover {
+      background: #EBEDEF !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] .dc-composer-bg {
+      background: #EBEDEF !important;
+    }
+
+    html[data-theme="light"] #inbox-reply-input {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-reply-input::placeholder {
+      color: #5C5E66 !important;
+    }
+
+    html[data-theme="light"] #inbox-user-dock {
+      background: #EBEDEF !important;
+      border-top: 1px solid #D4D7DC !important;
+    }
+
+    html[data-theme="light"] .dc-invite-card {
+      background: #F2F3F5 !important;
+      border-color: #E3E5E8 !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] .dc-invite-card .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-members-panel {
+      background: #F2F3F5 !important;
+      border-left: 1px solid #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] #inbox-special-view {
+      background: #FFFFFF !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] #inbox-special-view .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-special-view .dc-quest-card .text-white,
+    html[data-theme="light"] #inbox-special-view .dc-quest-hero .text-white,
+    html[data-theme="light"] #inbox-special-view .dc-quest-balance.text-white {
+      color: #F2F3F5 !important;
+    }
+
+    html[data-theme="light"] #dc-media-picker,
+    html[data-theme="light"] #dc-reaction-picker-popover,
+    html[data-theme="light"] #dc-search-popover,
+    html[data-theme="light"] #dc-search-results-drawer,
+    html[data-theme="light"] #inbox-mention-popover,
+    html[data-theme="light"] #inbox-pins-popover,
+    html[data-theme="light"] #inbox-plus-menu,
+    html[data-theme="light"] #dc-invite-modal>div,
+    html[data-theme="light"] #dc-member-mini-popout {
+      background: #FFFFFF !important;
+      border-color: #E3E5E8 !important;
+      color: #313338 !important;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14) !important;
+    }
+
+    html[data-theme="light"] #dc-media-picker .text-white,
+    html[data-theme="light"] #dc-reaction-picker-popover .text-white,
+    html[data-theme="light"] #dc-search-popover .text-white,
+    html[data-theme="light"] #dc-search-results-drawer .text-white,
+    html[data-theme="light"] #inbox-mention-popover .text-white,
+    html[data-theme="light"] #dc-invite-modal .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dc-media-picker input,
+    html[data-theme="light"] #dc-reaction-picker-popover input,
+    html[data-theme="light"] #dc-invite-modal input {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] .bg-\[\#5865F2\],
+    html[data-theme="light"] .bg-\[\#248046\],
+    html[data-theme="light"] .bg-\[\#DA373C\] {
+      color: #FFFFFF !important;
+    }
+
+    html[data-theme="light"] #studio-header {
+      background: rgba(244, 246, 250, 0.24) !important;
+      border-bottom: 1px solid rgba(6, 6, 7, 0.07) !important;
+    }
+
+    html[data-theme="light"] #inbox-dm-header-search {
+      background: #E3E5E8 !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-dm-search {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #inbox-dm-search::placeholder {
+      color: #5C5E66 !important;
+    }
+
+    html[data-theme="light"] #discord-live-card,
+    html[data-theme="light"] #discord-live-card .surface-carbon {
+      background: #FFFFFF !important;
+      border-color: rgba(6, 6, 7, 0.1) !important;
+    }
+
+    html[data-theme="light"] #sim-profile-outer {
+      background: #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] #sim-profile-card {
+      background: #FFFFFF !important;
+      color: #313338 !important;
+    }
+
+    #sim-profile-outer {
+      width: 100%;
+      max-width: 300px;
+      margin-inline: auto;
+    }
+
+    #discord-live-card {
+      width: 100%;
+      max-width: 340px;
+      margin-inline: auto;
+    }
+
+    #sim-rpc-btns button {
+      background: rgba(43, 45, 49, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    #sim-rpc-btns button:hover {
+      background: rgba(53, 55, 60, 0.76);
+    }
+
+    #sim-status-cycle-btn,
+    #sim-status-bubble,
+    #sim-badges-list,
+    #sim-inline-status-row {
+      background-color: rgba(24, 25, 28, 0.56) !important;
+      backdrop-filter: blur(8px);
+    }
+
+    #sim-status-bubble {
+      background-color: rgba(17, 18, 20, 0.56) !important;
+    }
+
+    html[data-theme="light"] #sim-profile-card .text-white,
+    html[data-theme="light"] #sim-display-name,
+    html[data-theme="light"] #sim-rpc-title {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #sim-inline-status-row,
+    html[data-theme="light"] #sim-badges-list,
+    html[data-theme="light"] #sim-rpc-empty {
+      background: rgba(242, 243, 245, 0.56) !important;
+      border-color: #E3E5E8 !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] #sim-rpc-btns button {
+      background: rgba(227, 229, 232, 0.62) !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #sim-rpc-btns button:hover {
+      background: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #sim-status-cycle-btn {
+      background: rgba(242, 243, 245, 0.62) !important;
+      color: #060607 !important;
+      border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #sim-status-bubble {
+      background: rgba(242, 243, 245, 0.56) !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] #floating-ai-btn {
+      background: rgba(255, 255, 255, 0.94) !important;
+      color: #060607 !important;
+      border-color: rgba(31, 202, 173, 0.45) !important;
+      box-shadow: 0 8px 26px rgba(15, 23, 42, 0.14), 0 0 16px rgba(31, 202, 173, 0.14) !important;
+    }
+
+    html[data-theme="light"] #floating-ai-btn:hover {
+      background: #FFFFFF !important;
+    }
+
+    html[data-theme="light"] #ai-drawer-panel,
+    html[data-theme="light"] #ai-drawer-panel>div,
+    html[data-theme="light"] #ai-history-panel {
+      background: #FFFFFF !important;
+      color: #060607 !important;
+      border-color: #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] #ai-drawer-panel #ai-composer-wrap>div.rounded-xl {
+      background: #F2F3F5 !important;
+      border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #ai-tier-menu,
+    html[data-theme="light"] #ai-think-menu {
+      background: #FFFFFF !important;
+      border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #dc-friends-search-wrap,
+    html[data-theme="light"] #dc-add-friend-wrap {
+      background: #E3E5E8 !important;
+      border-color: #D4D7DC !important;
+    }
+
+    html[data-theme="light"] #dc-friends-search-wrap input,
+    html[data-theme="light"] #dc-add-friend-wrap input {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] .dc-friend-action-btn {
+      background: #F2F3F5 !important;
+      color: #4E5058 !important;
+    }
+
+    html[data-theme="light"] .dc-friend-action-btn:hover {
+      background: #E3E5E8 !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] .dc-friend-row:hover {
+      background: #F2F3F5 !important;
+    }
+
+    html[data-theme="light"] .dc-active-now-pane {
+      background: #F2F3F5 !important;
+      border-left-color: #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] .dc-active-now-card {
+      background: #FFFFFF !important;
+      border-color: #E3E5E8 !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] .dc-active-now-card:hover {
+      background: #F8F9FA !important;
+    }
+
+    html[data-theme="light"] .dc-active-now-inner {
+      background: #F2F3F5 !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] .dc-active-now-pane .text-white,
+    html[data-theme="light"] .dc-active-now-card .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dc-profile-modal>div,
+    html[data-theme="light"] #dc-profile-modal>div>div,
+    html[data-theme="light"] #dc-events-modal>div,
+    html[data-theme="light"] #dc-guild-settings-modal>div,
+    html[data-theme="light"] #dc-channel-settings-modal>div,
+    html[data-theme="light"] #dc-create-channel-modal>div,
+    html[data-theme="light"] #dc-server-context-menu,
+    html[data-theme="light"] #dc-server-settings-submenu {
+      background: #FFFFFF !important;
+      color: #313338 !important;
+      border-color: #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] #dc-profile-modal aside,
+    html[data-theme="light"] #dc-guild-settings-modal aside,
+    html[data-theme="light"] .dc-poll-card {
+      background: #F2F3F5 !important;
+      border-color: #E3E5E8 !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] #dc-profile-modal .dc-setting-card {
+      background: #F2F3F5 !important;
+      border-color: #E3E5E8 !important;
+    }
+
+    html[data-theme="light"] #dc-profile-modal .bg-\[\#1E1F22\],
+    html[data-theme="light"] #dc-profile-modal select,
+    html[data-theme="light"] #dc-profile-modal input[type="text"],
+    html[data-theme="light"] #dc-events-modal .bg-\[\#1E1F22\],
+    html[data-theme="light"] #dc-guild-settings-modal input,
+    html[data-theme="light"] #dc-guild-settings-modal textarea,
+    html[data-theme="light"] #dc-guild-settings-modal select,
+    html[data-theme="light"] #dc-channel-settings-modal input,
+    html[data-theme="light"] #dc-channel-settings-modal textarea,
+    html[data-theme="light"] #dc-create-channel-modal input {
+      background: #FFFFFF !important;
+      border-color: #D4D7DC !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dc-events-modal .bg-\[\#2B2D31\],
+    html[data-theme="light"] #dc-guild-settings-modal .bg-\[\#2B2D31\],
+    html[data-theme="light"] .dc-poll-opt {
+      background: #FFFFFF !important;
+      border-color: #E3E5E8 !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dc-profile-modal .text-white,
+    html[data-theme="light"] #dc-events-modal .text-white,
+    html[data-theme="light"] #dc-guild-settings-modal .text-white,
+    html[data-theme="light"] #dc-channel-settings-modal .text-white,
+    html[data-theme="light"] #dc-create-channel-modal .text-white,
+    html[data-theme="light"] #dc-server-context-menu .text-white,
+    html[data-theme="light"] .dc-poll-card .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dc-profile-modal .bg-\[\#404249\] {
+      background: #D4D7DC !important;
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dock-card-inner {
+      background: #FFFFFF !important;
+      color: #313338 !important;
+    }
+
+    html[data-theme="light"] #dock-card-inner .text-white {
+      color: #060607 !important;
+    }
+
+    html[data-theme="light"] #dock-card-status-switcher,
+    html[data-theme="light"] #dock-card-bio,
+    html[data-theme="light"] #dock-card-inner .rounded-xl.bg-black\/30 {
+      background: #F2F3F5 !important;
+      border-color: #E3E5E8 !important;
+      color: #313338 !important;
+    }
+
+    /* Keep Voice Stage & Screen Share cinematic dark like official Discord even in Light mode */
+    html[data-theme="light"] #inbox-voice-stage {
+      background: #000000 !important;
+      color: #FFFFFF !important;
+    }
+
+    html[data-theme="light"] #inbox-voice-stage .text-white {
+      color: #FFFFFF !important;
+    }
+
+    body.dc-setting-compact .dc-msg-row {
+      margin-top: 2px !important;
+      padding-top: 2px !important;
+      padding-bottom: 2px !important;
+    }
+
+    #inbox-detail {
+      font-size: var(--dc-chat-font-size, 15px);
+    }
+

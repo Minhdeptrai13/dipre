@@ -1,0 +1,529 @@
+    <!-- ====================================================================== -->
+    <!-- VIEW 2: PRESENCE STUDIO (SPLIT 7:5 — 6 UNIFIED PRESENCE MODES)         -->
+    <!-- ====================================================================== -->
+    <section id="ws-presence" class="hidden space-y-5">
+      <!-- Studio Header + Sub-tabs -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-hairline">
+        <div>
+          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">WORKSPACE 02 / PRESENCE ENGINE</div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight text-ink mt-0.5">Presence Studio</h1>
+        </div>
+        <!-- Frosted Glass Mode Dropdown List -->
+        <div class="relative inline-block">
+          <button id="presence-mode-trigger" type="button" onclick="togglePresenceModeMenu(event)"
+            class="liquid-glass-nav h-10 px-4 flex items-center gap-2.5 text-[12.5px] font-semibold text-ink hover:border-white/30 transition-all">
+            <i id="presence-mode-icon" data-lucide="sliders" class="w-4 h-4 text-teal"></i>
+            <span id="presence-mode-label">Custom RPC</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted"></i>
+          </button>
+          <div id="presence-mode-menu"
+            class="hidden absolute right-0 mt-2 w-72 p-1.5 rounded-2xl frosted-glass-popover z-40 space-y-1">
+            <button data-ptab="custom" onclick="setPresenceTab('custom')"
+              class="ptab-btn w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors">
+              <div>
+                <div class="text-[12.5px] font-semibold">Custom RPC</div>
+                <div class="text-[10.5px] text-muted">Tùy chỉnh Application, ảnh &amp; 2 nút bấm</div>
+              </div>
+              <i data-lucide="check" class="ptab-check w-3.5 h-3.5 text-teal"></i>
+            </button>
+            <button data-ptab="youtube" onclick="setPresenceTab('youtube')"
+              class="ptab-btn w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors">
+              <div>
+                <div class="text-[12.5px] font-semibold">YouTube RPC</div>
+                <div class="text-[10.5px] text-muted">Tự động lấy video, thumbnail &amp; thanh tiến trình</div>
+              </div>
+              <i data-lucide="check" class="ptab-check w-3.5 h-3.5 text-teal hidden"></i>
+            </button>
+            <button data-ptab="soundcloud" onclick="setPresenceTab('soundcloud')"
+              class="ptab-btn w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors">
+              <div>
+                <div class="text-[12.5px] font-semibold">SoundCloud</div>
+                <div class="text-[10.5px] text-muted">Đồng bộ bài hát Listening đang phát</div>
+              </div>
+              <i data-lucide="check" class="ptab-check w-3.5 h-3.5 text-teal hidden"></i>
+            </button>
+            <button data-ptab="spotify" onclick="setPresenceTab('spotify')"
+              class="ptab-btn w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors">
+              <div>
+                <div class="text-[12.5px] font-semibold">Spotify</div>
+                <div class="text-[10.5px] text-muted">Trạng thái nghe nhạc xanh Spotify chuẩn</div>
+              </div>
+              <i data-lucide="check" class="ptab-check w-3.5 h-3.5 text-teal hidden"></i>
+            </button>
+            <button data-ptab="status" onclick="setPresenceTab('status')"
+              class="ptab-btn w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors">
+              <div>
+                <div class="text-[12.5px] font-semibold">Custom Status</div>
+                <div class="text-[10.5px] text-muted">Bong bóng chữ + emoji xoay vòng tự động</div>
+              </div>
+              <i data-lucide="check" class="ptab-check w-3.5 h-3.5 text-teal hidden"></i>
+            </button>
+            <button data-ptab="karaoke" onclick="setPresenceTab('karaoke')"
+              class="ptab-btn w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors">
+              <div>
+                <div class="text-[12.5px] font-semibold">Lyric Karaoke</div>
+                <div class="text-[10.5px] text-muted">Chạy lời bài hát theo từng dòng</div>
+              </div>
+              <i data-lucide="check" class="ptab-check w-3.5 h-3.5 text-teal hidden"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Editor Panel (7 Cols) -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- SUB-TAB 1: CUSTOM RPC -->
+          <div id="ptab-custom" class="surface-carbon rounded-lg p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+              <div>
+                <h2 class="font-display text-[15px] font-semibold">Custom Rich Presence</h2>
+                <p class="text-[12px] text-muted">Cấu hình thủ công toàn bộ trường hiển thị trên thẻ hồ sơ.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="applyRpcQuickPreset('coding')"
+                  class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-teal/15 hover:text-teal border border-white/10 transition-colors">💻
+                  Coding</button>
+                <button type="button" onclick="applyRpcQuickPreset('valorant')"
+                  class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-rose/15 hover:text-rose border border-white/10 transition-colors">🎯
+                  Valorant</button>
+                <button type="button" onclick="applyRpcQuickPreset('spotify')"
+                  class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-emerald-500/15 hover:text-emerald-400 border border-white/10 transition-colors">🎵
+                  Chill</button>
+                <button type="button" onclick="applyRpcQuickPreset('afk')"
+                  class="px-2 py-1 rounded-md text-[10.5px] font-medium bg-white/5 hover:bg-amber/15 hover:text-amber border border-white/10 transition-colors">🌙
+                  AFK</button>
+                <span
+                  class="font-mono text-[10.5px] text-teal px-2 py-0.5 rounded bg-teal/10 border border-teal/20">REALTIME
+                  SYNC</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Tên Ứng Dụng</label>
+                <input id="rpc-name" type="text" value="DIPRE STUDIO v5.0"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Loại Hoạt Động</label>
+                <select id="rpc-type" class="studio-input w-full h-9 px-3 rounded-md text-[13px]">
+                  <option value="Playing">Playing (Đang chơi)</option>
+                  <option value="Watching">Watching (Đang xem)</option>
+                  <option value="Listening to">Listening to (Đang nghe)</option>
+                  <option value="Competing in">Competing in (Thi đấu)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Chi Tiết (Details)</label>
+                <input id="rpc-details" type="text" value="Building Precision Workspace"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Trạng Thái (State)</label>
+                <input id="rpc-state" type="text" value="Gateway 18ms • Idle-free"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Chủ Đề Ảnh Lớn (Preset Nhanh)</label>
+                <select id="rpc-art" class="studio-input w-full h-9 px-3 rounded-md text-[13px]">
+                  <option value="dipre">DIPRE Geometric Core (Mặc định)</option>
+                  <option value="vscode">Visual Studio Code Dark</option>
+                  <option value="terminal">Terminal Matrix CLI</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-[11.5px] font-medium text-muted">Ảnh Lớn Tùy Chỉnh (URL PNG/JPG/GIF hoặc Tải
+                    Ảnh Lên)</label>
+                  <span id="rpc-large-img-status"
+                    class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-muted border border-white/10">Mặc
+                    định</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <img id="rpc-large-img-mini" src="" alt=""
+                    class="hidden w-9 h-9 rounded-md object-cover border border-white/15 shrink-0" />
+                  <input id="rpc-large-img" type="text" placeholder="Dán link ảnh https://... hoặc bấm Tải Ảnh"
+                    oninput="updateLiveRpcImgPreview()"
+                    class="studio-input flex-1 h-9 px-3 rounded-md font-mono text-[12px]" />
+                  <input id="rpc-large-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
+                    class="hidden" onchange="uploadRpcImage('large', this)" />
+                  <button type="button" onclick="document.getElementById('rpc-large-file').click()"
+                    class="btn-secondary h-9 px-3 rounded-md text-[12px] font-medium shrink-0 flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Tải Ảnh
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Ảnh Nhỏ (Small Image URL /
+                  Upload)</label>
+                <div class="flex gap-2">
+                  <input id="rpc-small-img" type="text" placeholder="URL ảnh nhỏ (tuỳ chọn)"
+                    class="studio-input flex-1 h-9 px-3 rounded-md font-mono text-[12px]" />
+                  <input id="rpc-small-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp"
+                    class="hidden" onchange="uploadRpcImage('small', this)" />
+                  <button type="button" onclick="document.getElementById('rpc-small-file').click()"
+                    class="btn-secondary h-9 px-2.5 rounded-md text-[12px] shrink-0" title="Tải ảnh nhỏ">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Application ID (Portal App — Tuỳ
+                  Chọn)</label>
+                <div class="flex gap-2">
+                  <input id="rpc-app-id" type="text" placeholder="Tự động hoặc dán App ID"
+                    class="studio-input flex-1 h-9 px-3 rounded-md font-mono text-[12px]" />
+                  <button type="button" onclick="loadPortalApps()"
+                    class="btn-secondary h-9 px-2.5 rounded-md text-[11.5px] shrink-0 text-teal border-teal/30">Lấy
+                    App</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Nút Bấm 1</label>
+                <input id="rpc-btn1" type="text" value="Mở DIPRE Studio"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Link Nút Bấm 1</label>
+                <input id="rpc-btn1-url" type="text" value="https://dipre.onrender.com"
+                  class="studio-input w-full h-9 px-3 rounded-md font-mono text-[12px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Nút Bấm 2</label>
+                <input id="rpc-btn2" type="text" value="Discord Server"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Link Nút Bấm 2</label>
+                <input id="rpc-btn2-url" type="text" value="https://discord.com"
+                  class="studio-input w-full h-9 px-3 rounded-md font-mono text-[12px]" />
+              </div>
+            </div>
+
+            <div id="rpc-live-status-box"
+              class="px-3 py-2 rounded-md bg-obsidian border border-hairline text-[11.5px] font-mono text-muted flex items-center justify-between gap-2">
+              <span id="rpc-live-status-text">Gateway RPC: Chờ kích hoạt</span>
+              <button type="button" onclick="syncRpcGatewayStatus()" class="text-teal hover:underline">Kiểm tra</button>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-hairline">
+              <button onclick="clearPresence()"
+                class="btn-secondary h-9 px-3.5 rounded-md text-[12.5px] font-medium">Tắt Presence</button>
+              <button onclick="applyCustomRpc()"
+                class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold flex items-center gap-2">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i> Áp Dụng Presence
+              </button>
+            </div>
+
+            <!-- RPC Auto-Rotation Engine (Cycles Details/State automatically) -->
+            <div id="rpc-rotation-card" class="p-3.5 rounded-xl bg-obsidian/75 border border-white/10 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="repeat" class="w-3.5 h-3.5 text-teal"></i>
+                  <span class="text-[12px] font-semibold text-ink">RPC Auto-Rotation (Xoay vòng tự động)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="rpc-rotation-interval" class="studio-input h-7 px-2 rounded text-[11px] font-mono">
+                    <option value="10">10s</option>
+                    <option value="15" selected>15s</option>
+                    <option value="30">30s</option>
+                    <option value="60">60s</option>
+                  </select>
+                  <button id="rpc-rotation-btn" type="button" onclick="toggleRpcRotation()"
+                    class="px-2.5 h-7 rounded text-[11px] font-semibold bg-teal/15 text-teal border border-teal/35 hover:bg-teal/25 transition-colors">
+                    Bật Xoay Vòng
+                  </button>
+                </div>
+              </div>
+              <textarea id="rpc-rotation-lines" rows="3" placeholder="Mỗi dòng: Details | State"
+                class="studio-input w-full p-2 rounded-lg font-mono text-[11px] leading-relaxed">Building DIPRE Studio v13 | Gateway 18ms
+Reverse Engineering Discord | RustCord Core
+Listening Lossless Audio | Idle-free Mode</textarea>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 2: YOUTUBE RPC -->
+          <div id="ptab-youtube" class="hidden surface-carbon rounded-lg p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <div>
+                <h2 class="font-display text-[15px] font-semibold">YouTube Rich Presence Suite</h2>
+                <p class="text-[12px] text-muted">Trích xuất tiêu đề, tên kênh và thumbnail từ link YouTube.</p>
+              </div>
+              <span class="font-mono text-[10.5px] text-rose px-2 py-0.5 rounded bg-rose/10 border border-rose/25">AUTO
+                FETCH</span>
+            </div>
+
+            <div>
+              <label class="block text-[11.5px] font-medium text-muted mb-1.5">Đường Dẫn Video YouTube (Watch URL /
+                Shorts)</label>
+              <div class="flex gap-2">
+                <input id="yt-url" type="text" value="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                  class="studio-input flex-1 h-9 px-3 rounded-md font-mono text-[12px]" />
+                <button onclick="fetchYoutubeSample()"
+                  class="btn-secondary h-9 px-3.5 rounded-md text-[12px] font-medium shrink-0 flex items-center gap-1.5">
+                  <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Lấy Dữ Liệu
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                <span class="text-[11px] text-muted">Mẫu nhanh:</span>
+                <button onclick="loadYtPreset(0)"
+                  class="text-[11px] px-2 py-0.5 rounded bg-panel border border-hairline text-zinc-300 hover:border-zinc-500">Rick
+                  Astley</button>
+                <button onclick="loadYtPreset(1)"
+                  class="text-[11px] px-2 py-0.5 rounded bg-panel border border-hairline text-zinc-300 hover:border-zinc-500">Lofi
+                  Girl Beats</button>
+                <button onclick="loadYtPreset(2)"
+                  class="text-[11px] px-2 py-0.5 rounded bg-panel border border-hairline text-zinc-300 hover:border-zinc-500">Sơn
+                  Tùng M-TP</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="sm:col-span-2">
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Tiêu Đề Video</label>
+                <input id="yt-title" type="text" value="Rick Astley - Never Gonna Give You Up (Official 4K)"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Tên Kênh (Channel)</label>
+                <input id="yt-channel" type="text" value="Rick Astley"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Trạng Thái Xem</label>
+                <select id="yt-mode" class="studio-input w-full h-9 px-3 rounded-md text-[13px]">
+                  <option value="Watching">Đang xem (Watching)</option>
+                  <option value="Listening to">Đang nghe (Listening)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-hairline">
+              <button onclick="applyYoutubeRpc()"
+                class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold flex items-center gap-2">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Áp Dụng YouTube RPC
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 3: SOUNDCLOUD RPC -->
+          <div id="ptab-soundcloud" class="hidden surface-carbon rounded-lg p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <div>
+                <h2 class="font-display text-[15px] font-semibold">SoundCloud RPC</h2>
+                <p class="text-[12px] text-muted">Hiển thị track SoundCloud với thanh tiến trình thời gian thực.</p>
+              </div>
+              <span
+                class="font-mono text-[10.5px] text-amber px-2 py-0.5 rounded bg-amber/10 border border-amber/25">STREAM</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Tên Bài Hát (Track)</label>
+                <input id="sc-track" type="text" value="Night Drive Phonk (Slowed)"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Nghệ Sĩ (Artist)</label>
+                <input id="sc-artist" type="text" value="KSLV Noh"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Playlist / Album</label>
+                <input id="sc-album" type="text" value="Midnight Drift Essentials"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div class="sm:col-span-2">
+                <div class="flex justify-between text-[11.5px] mb-1">
+                  <span class="text-muted">Vị trí phát (Timestamp)</span>
+                  <span id="sc-time-label" class="font-mono text-ink">01:32 / 03:45</span>
+                </div>
+                <input id="sc-progress" type="range" min="0" max="100" value="41" oninput="updateMediaSliderLabel('sc')"
+                  class="w-full accent-white cursor-pointer" />
+              </div>
+            </div>
+            <div class="flex justify-end pt-2 border-t border-hairline">
+              <button onclick="applyAudioRpc('soundcloud')"
+                class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold">Áp Dụng SoundCloud</button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 4: SPOTIFY RPC -->
+          <div id="ptab-spotify" class="hidden surface-carbon rounded-lg p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <div>
+                <h2 class="font-display text-[15px] font-semibold">Spotify Hi-Fi RPC</h2>
+                <p class="text-[12px] text-muted">Giả lập thẻ nghe nhạc Spotify chuẩn kèm tiến độ bài hát.</p>
+              </div>
+              <span
+                class="font-mono text-[10.5px] text-teal px-2 py-0.5 rounded bg-teal/10 border border-teal/25">SPOTIFY</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Tên Bài Hát</label>
+                <input id="sp-track" type="text" value="Starboy (feat. Daft Punk)"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Nghệ Sĩ</label>
+                <input id="sp-artist" type="text" value="The Weeknd, Daft Punk"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Album</label>
+                <input id="sp-album" type="text" value="Starboy (Deluxe)"
+                  class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+              <div class="sm:col-span-2">
+                <div class="flex justify-between text-[11.5px] mb-1">
+                  <span class="text-muted">Thanh tiến trình bài hát</span>
+                  <span id="sp-time-label" class="font-mono text-ink">02:14 / 03:50</span>
+                </div>
+                <input id="sp-progress" type="range" min="0" max="100" value="58" oninput="updateMediaSliderLabel('sp')"
+                  class="w-full accent-teal cursor-pointer" />
+              </div>
+            </div>
+            <div class="flex justify-end pt-2 border-t border-hairline">
+              <button onclick="applyAudioRpc('spotify')"
+                class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold">Áp Dụng Spotify</button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 5: CUSTOM STATUS + STATUS ROTATOR -->
+          <div id="ptab-status" class="hidden space-y-4">
+            <div class="surface-carbon rounded-lg p-5 space-y-4">
+              <div class="flex items-center justify-between border-b border-hairline pb-3">
+                <div>
+                  <h2 class="font-display text-[15px] font-semibold">Đổi Trạng Thái Tùy Chỉnh (Custom Status)</h2>
+                  <p class="text-[12px] text-muted">Cập nhật dòng trạng thái và emoji ngay trên bong bóng hồ sơ Discord.
+                  </p>
+                </div>
+                <span
+                  class="font-mono text-[10.5px] text-teal px-2 py-0.5 rounded bg-teal/10 border border-teal/20">INSTANT
+                  SYNC</span>
+              </div>
+
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Nội Dung Trạng Thái</label>
+                <input id="cs-text" type="text" value="Đang code DIPRE Studio v5.0"
+                  placeholder="Ví dụ: Đang bận code..." class="studio-input w-full h-9 px-3 rounded-md text-[13px]" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-[11.5px] font-medium text-muted mb-1.5">Biểu Tượng Cảm Xúc (Emoji)</label>
+                  <select id="cs-emoji" class="studio-input w-full h-9 px-3 rounded-md text-[13px]">
+                    <option value="💻">💻 Máy Tính / Coder</option>
+                    <option value="🎧">🎧 Nghe Nhạc Chill</option>
+                    <option value="⚡">⚡ Đang Bận / Focus</option>
+                    <option value="🌙">🌙 Night Owl / AFK</option>
+                    <option value="🔥">🔥 On Fire</option>
+                    <option value="">Không dùng Emoji</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11.5px] font-medium text-muted mb-1.5">Tự Động Xóa Sau (Clear After)</label>
+                  <select id="cs-clear" class="studio-input w-full h-9 px-3 rounded-md text-[13px]">
+                    <option value="never">Không bao giờ xóa (Vĩnh viễn)</option>
+                    <option value="30m">Sau 30 phút</option>
+                    <option value="1h">Sau 1 giờ</option>
+                    <option value="today">Hết hôm nay</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 pt-2 border-t border-hairline">
+                <button onclick="applyCustomStatus()"
+                  class="btn-primary h-9 px-4 rounded-md text-[12.5px] font-semibold">Cập Nhật Status</button>
+                <button onclick="clearCustomStatus()"
+                  class="btn-secondary h-9 px-3.5 rounded-md text-[12.5px] font-medium">Xóa Status</button>
+              </div>
+            </div>
+
+            <!-- Bộ Xoay Vòng Trạng Thái (Status Rotator) -->
+            <div class="surface-carbon rounded-lg p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-[14px] font-semibold text-ink">Bộ Xoay Vòng Trạng Thái (Status Rotator)
+                  </h3>
+                  <p class="text-[12px] text-muted mt-0.5">Tự động luân chuyển danh sách status theo chu kỳ giây.</p>
+                </div>
+                <button id="rotator-switch" onclick="toggleStatusRotator()" class="hw-switch"
+                  aria-label="Bật xoay vòng status"></button>
+              </div>
+
+              <div>
+                <label class="block text-[11.5px] font-medium text-muted mb-1.5">Danh Sách Câu Status (Mỗi dòng 1
+                  câu)</label>
+                <textarea id="rotator-lines" rows="3"
+                  class="studio-input w-full p-3 rounded-md font-mono text-[12px] leading-relaxed">Đang code DIPRE Studio
+Đang nghe nhạc chill
+beyond the veil, control returns</textarea>
+              </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2.5">
+                  <label class="text-[12px] text-muted">Chu kỳ đổi mới (giây):</label>
+                  <input id="rotator-interval" type="number" min="3" max="300" value="15"
+                    class="studio-input w-20 h-8 px-2.5 rounded-md font-mono text-[12.5px]" />
+                </div>
+                <span id="rotator-status-lbl" class="font-mono text-[11px] text-muted">STANDBY</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB 6: LYRIC KARAOKE -->
+          <div id="ptab-karaoke" class="hidden surface-carbon rounded-lg p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <div>
+                <h2 class="font-display text-[15px] font-semibold">Lyric Status (Karaoke Sync)</h2>
+                <p class="text-[12px] text-muted">Tự động chạy từng câu hát theo nhịp thời gian lên Custom Status
+                  Discord.</p>
+              </div>
+              <button id="karaoke-switch" onclick="toggleKaraoke()" class="hw-switch"
+                aria-label="Bật Lyric Karaoke"></button>
+            </div>
+
+            <div>
+              <label class="block text-[11.5px] font-medium text-muted mb-1.5">Chọn Bài Hát Đồng Bộ</label>
+              <select id="karaoke-song" onchange="selectKaraokeSong()"
+                class="studio-input w-full h-9 px-3 rounded-md text-[13px]">
+                <option value="0">Chạy Ngay Đi — Sơn Tùng M-TP</option>
+                <option value="1">Nơi Này Có Anh — Sơn Tùng M-TP</option>
+                <option value="2">Blinding Lights — The Weeknd</option>
+              </select>
+            </div>
+
+            <div class="p-4 rounded-md bg-obsidian border border-hairline space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-mono text-muted">
+                <span>LIVE LYRIC STREAM</span>
+                <span id="karaoke-line-idx" class="text-teal">LINE 01 / 05</span>
+              </div>
+              <div id="karaoke-preview-box" class="space-y-1.5 py-1 font-mono text-[12.5px]">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- MULTI-ACCOUNT TARGET CHIPS -->
+          <div class="surface-carbon rounded-lg p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11.5px] font-mono uppercase tracking-wider text-muted">Tài Khoản Áp Dụng
+                Presence</span>
+              <span id="presence-target-count" class="font-mono text-[11px] text-teal">1 tài khoản đã chọn</span>
+            </div>
+            <div id="presence-account-chips" class="flex flex-wrap gap-2">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Persistent Live Discord 1:1 Simulator (5 Cols) -->
+        <div class="lg:col-span-5 lg:sticky lg:top-20" id="slot-preview-presence">
+          <!-- Shared Live Discord Card mounts here -->
+        </div>
+      </div>
+    </section>
+

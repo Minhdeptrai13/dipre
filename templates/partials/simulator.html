@@ -1,0 +1,142 @@
+  <!-- ==================== 3. SHARED LIVE DISCORD 1:1 SIMULATOR COMPONENT ==================== -->
+  <div id="discord-simulator-parking" class="hidden">
+    <div id="discord-live-card" class="surface-carbon rounded-lg p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-teal pulse-live"></span>
+          <span class="font-mono text-[11px] uppercase tracking-wider text-muted">DISCORD 1:1 SIMULATOR</span>
+        </div>
+        <button onclick="cycleSimStatus()"
+          class="font-mono text-[10.5px] px-2 py-0.5 rounded border border-hairline text-zinc-300 hover:border-zinc-500 transition-colors"
+          id="sim-status-cycle-btn">
+          STATUS: ONLINE
+        </button>
+      </div>
+
+      <!-- Authentic Dark Discord Profile Card (#111214) Wrapped in Nitro Gradient Border -->
+      <div id="sim-profile-outer" class="p-[2.5px] rounded-xl transition-all duration-300"
+        style="background: rgba(255,255,255,0.08);">
+        <div id="sim-profile-card" class="relative rounded-[10px] overflow-visible bg-[#111214]">
+            <!-- Profile Effect Overlay APNG Loop -->
+            <div id="sim-profile-effect-wrap"
+              class="hidden absolute pointer-events-none select-none z-[50] overflow-visible"
+              style="inset:-44px -38px;">
+              <img id="sim-profile-effect-img" src="" alt="Profile Effect"
+                class="w-full h-full object-contain opacity-95" />
+            </div>
+
+          <div id="sim-profile-tint" class="relative z-10 rounded-[10px] overflow-hidden">
+            <!-- Banner -->
+            <div id="sim-banner" class="h-[74px] w-full relative bg-cover bg-center transition-all duration-300"
+              style="background: linear-gradient(125deg, #18181B 0%, #1F2937 55%, #0F2E2A 100%);">
+              <div id="sim-status-bubble"
+                class="hidden absolute bottom-2 right-2.5 max-w-[195px] px-2.5 py-1 rounded-full border border-white/10 text-[11px] text-zinc-200 truncate shadow z-10">
+                💻 Đang code DIPRE Studio
+              </div>
+            </div>
+
+            <div class="relative px-4 pb-4 z-10">
+              <!-- Avatar + Badges -->
+              <div class="flex items-end justify-between -mt-9 mb-2.5">
+                <button onclick="cycleSimStatus()" title="Bấm để đổi Online / Idle / DND"
+                  class="relative rounded-full p-[3.5px] bg-[#111214] focus:outline-none">
+                  <div class="relative w-16 h-16 flex items-center justify-center">
+                    <div id="sim-avatar-bg"
+                      class="w-14 h-14 rounded-full bg-[#232329] border border-white/10 flex items-center justify-center font-display font-bold text-lg text-white overflow-hidden">
+                      MN
+                    </div>
+                    <img id="sim-avatar-decor" src="" alt="Decoration"
+                      class="hidden absolute -inset-1.5 w-[76px] h-[76px] object-contain pointer-events-none select-none z-10" />
+                  </div>
+                  <span id="sim-avatar-dot"
+                    class="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-[#23A55A] ring-[3px] ring-[#111214] z-20"></span>
+                </button>
+
+                <div id="sim-badges-list"
+                  class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-white/[0.06] mb-1">
+                  <span title="Discord Nitro" class="text-[#F47FFF]"><i data-lucide="sparkles"
+                      class="w-3.5 h-3.5"></i></span>
+                  <span title="HypeSquad Balance" class="text-[#1FCAAD]"><i data-lucide="diamond"
+                      class="w-3.5 h-3.5"></i></span>
+                  <span title="Active Developer" class="text-[#23A55A]"><i data-lucide="code-2"
+                      class="w-3.5 h-3.5"></i></span>
+                </div>
+              </div>
+
+              <!-- Display Name & Handle -->
+              <div class="mb-3">
+                <div id="sim-display-name" class="text-[16px] font-bold text-white leading-tight">minhnvb</div>
+                <div id="sim-handle" class="text-[12px] text-zinc-400 font-mono">@minhnvb • DIPRE Master</div>
+              </div>
+
+              <!-- Custom Status Inline Line -->
+              <div id="sim-inline-status-row"
+                class="mb-3 px-2.5 py-1.5 rounded-md border border-white/[0.05] text-[12px] text-zinc-200 flex items-center gap-2">
+                <span id="sim-inline-emoji">💻</span>
+                <span id="sim-inline-text" class="truncate">Đang code DIPRE Studio v5.0</span>
+              </div>
+
+              <!-- Live Rich Presence Block -->
+              <div class="pt-3 border-t border-white/[0.07]">
+                <div class="flex items-center justify-between mb-2">
+                  <span id="sim-rpc-verb" class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">PLAYING A
+                    GAME</span>
+                  <span id="sim-rpc-badge" class="font-mono text-[9.5px] text-teal">LIVE</span>
+                </div>
+
+                <!-- Active Activity -->
+                <div id="sim-rpc-active" class="space-y-2.5">
+                  <div class="flex items-start gap-3">
+                    <!-- Stylized Thumbnail (zero broken images) -->
+                    <div id="sim-rpc-thumb"
+                      class="w-14 h-14 rounded-md shrink-0 flex flex-col items-center justify-center border border-white/10 overflow-hidden relative"
+                      style="background: linear-gradient(135deg, rgba(22,22,25,.72), rgba(15,46,42,.68)); backdrop-filter: blur(8px);">
+                      <img id="sim-rpc-thumb-img" src="" alt="RPC" class="hidden w-full h-full object-cover" />
+                      <i id="sim-rpc-thumb-icon" data-lucide="cpu" class="w-6 h-6 text-teal"></i>
+                      <span id="sim-rpc-thumb-tag"
+                        class="font-mono text-[8px] uppercase text-zinc-300 mt-0.5">v5.0</span>
+                    </div>
+
+                    <div class="min-w-0 flex-1 text-[12px] leading-snug">
+                      <div id="sim-rpc-title" class="font-semibold text-white truncate">DIPRE STUDIO v5.0</div>
+                      <div id="sim-rpc-details" class="text-zinc-300 truncate mt-0.5">Building Precision Workspace</div>
+                      <div id="sim-rpc-state" class="text-zinc-400 truncate">Gateway 18ms • Idle-free</div>
+                      <div id="sim-rpc-timer" class="font-mono tabular-nums text-[11px] text-teal mt-1">00:00 elapsed
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Optional Media Progress Bar (for Spotify/SoundCloud/YouTube) -->
+                  <div id="sim-media-bar-wrap" class="hidden space-y-1">
+                    <div class="w-full h-1 rounded-full bg-white/10 overflow-hidden">
+                      <div id="sim-media-bar-fill" class="h-full bg-white rounded-full" style="width: 48%"></div>
+                    </div>
+                    <div class="flex justify-between font-mono text-[10px] text-zinc-400 tabular-nums">
+                      <span id="sim-media-cur">01:32</span>
+                      <span id="sim-media-tot">03:45</span>
+                    </div>
+                  </div>
+
+                  <!-- Optional RPC Buttons -->
+                  <div id="sim-rpc-btns" class="space-y-1.5 pt-0.5">
+                    <button id="sim-btn-1" onclick="showToast('Đã bấm nút RPC: ' + this.textContent)"
+                      class="w-full py-1.5 rounded text-[12px] font-medium text-zinc-100 transition-colors">Mở
+                      DIPRE Studio</button>
+                    <button id="sim-btn-2" onclick="showToast('Đã bấm nút RPC: ' + this.textContent)"
+                      class="w-full py-1.5 rounded text-[12px] font-medium text-zinc-100 transition-colors">Discord
+                      Server</button>
+                  </div>
+                </div>
+
+                <!-- Empty Activity -->
+                <div id="sim-rpc-empty"
+                  class="hidden p-3 rounded-md bg-[#18191C] border border-dashed border-white/10 text-center text-[12px] text-zinc-400">
+                  Không có Rich Presence nào đang phát.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

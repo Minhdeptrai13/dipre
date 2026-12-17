@@ -1,0 +1,523 @@
+  <!-- ==================== 5E-0. DISCORD SCHEDULED EVENTS MODAL (1:1 ẢNH 12) ==================== -->
+  <div id="dc-events-modal" onclick="if(event.target===this) closeGuildEventsModal()"
+    class="fixed inset-0 z-[58] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div
+      class="rounded-[12px] bg-[#313338] border border-white/10 max-w-[620px] w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl text-[#DBDEE1]">
+      <div class="h-14 px-5 border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 text-[16px] font-bold text-white">
+            <i data-lucide="calendar" class="w-5 h-5 text-[#B5BAC1]"></i>
+            <span>Sự Kiện</span>
+          </div>
+          <div class="h-5 w-px bg-white/10"></div>
+          <button type="button" onclick="toggleCreateGuildEventForm()"
+            class="px-3 h-7 rounded-[4px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-semibold transition-colors">
+            Tạo Sự kiện
+          </button>
+        </div>
+        <button type="button" onclick="closeGuildEventsModal()"
+          class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-[#B5BAC1] hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="dc-events-create-form"
+        class="hidden p-4 border-b border-white/[0.06] bg-[#2B2D31] space-y-3 text-[13px]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-[#B5BAC1] mb-1">Chủ đề Sự kiện *</label>
+            <input id="dc-ev-name" type="text" placeholder="Ví dụ: Xem phim đêm, Giao lưu Voice..."
+              class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/[0.08] text-white text-[13px] focus:outline-none focus:border-[#5865F2]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-[#B5BAC1] mb-1">Thời gian bắt đầu *</label>
+            <input id="dc-ev-start" type="datetime-local"
+              class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/[0.08] text-white text-[13px] focus:outline-none focus:border-[#5865F2]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-[#B5BAC1] mb-1">Địa điểm / Kênh</label>
+            <input id="dc-ev-location" type="text" placeholder="Phòng Chill hoặc link tham gia..."
+              class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/[0.08] text-white text-[13px] focus:outline-none focus:border-[#5865F2]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-[#B5BAC1] mb-1">Mô tả</label>
+            <input id="dc-ev-desc" type="text" placeholder="Nội dung sự kiện..."
+              class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/[0.08] text-white text-[13px] focus:outline-none focus:border-[#5865F2]" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="toggleCreateGuildEventForm(false)"
+            class="px-3 h-8 rounded-[5px] hover:underline text-[#B5BAC1] text-[12.5px]">Huỷ</button>
+          <button type="button" onclick="submitCreateGuildEvent()"
+            class="px-4 h-8 rounded-[5px] bg-[#248046] hover:bg-[#1A6334] text-white text-[12.5px] font-semibold">Đăng
+            Sự Kiện</button>
+        </div>
+      </div>
+
+      <div id="dc-events-body" class="flex-1 min-h-[280px] overflow-y-auto dc-scrollbar p-6 flex flex-col">
+        <!-- Populated by openGuildEventsModal() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E-1. DISCORD SERVER CONTEXT MENU + SUBMENU (1:1 ẢNH 8 & 11) ==================== -->
+  <div id="dc-server-context-menu" onclick="event.stopPropagation()"
+    class="hidden fixed z-[88] w-[240px] rounded-[8px] bg-[#111214] border border-white/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.75)] p-1.5 text-[13.5px] text-[#DBDEE1] select-none">
+    <div id="dc-server-menu-items" class="space-y-0.5"></div>
+    <div id="dc-server-settings-submenu" onmouseenter="window._keepServerSubmenu=true"
+      onmouseleave="window._keepServerSubmenu=false"
+      class="hidden fixed z-[89] w-[225px] max-h-[70vh] overflow-y-auto dc-scrollbar rounded-[8px] bg-[#111214] border border-white/[0.08] shadow-[0_12px_36px_rgba(0,0,0,0.75)] p-1.5 space-y-0.5 text-[13.5px] text-[#DBDEE1]">
+    </div>
+  </div>
+
+  <!-- ==================== 5E-2. FULL 1:1 DISCORD SERVER SETTINGS MODAL (ẢNH 9 & 10) ==================== -->
+  <div id="dc-guild-settings-modal" onclick="if(event.target===this) closeGuildSettingsModal()"
+    class="fixed inset-0 z-[72] hidden flex items-center justify-center bg-[#313338] text-[#DBDEE1]">
+    <div class="w-full h-full max-w-[1260px] mx-auto flex overflow-hidden">
+      <!-- Left Categorized Sidebar (#2B2D31) -->
+      <aside
+        class="w-[230px] sm:w-[250px] shrink-0 bg-[#2B2D31] border-r border-white/[0.06] py-6 px-3 flex flex-col gap-1 overflow-y-auto dc-scrollbar text-[13.5px]">
+        <div id="gs-sidebar-title"
+          class="px-2.5 pb-1.5 text-[12px] font-bold uppercase tracking-wider text-[#949BA4] truncate">MÁY CHỦ</div>
+        <button type="button" data-gtab="profile" onclick="setGuildSettingsTab('profile')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 bg-[#404249] text-white font-medium"><i
+            data-lucide="user-square-2" class="w-4 h-4 shrink-0"></i><span>Hồ Sơ Máy Chủ</span></button>
+        <button type="button" data-gtab="engagement" onclick="setGuildSettingsTab('engagement')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="activity" class="w-4 h-4 shrink-0"></i><span>Tương Tác</span></button>
+        <button type="button" data-gtab="boosts" onclick="setGuildSettingsTab('boosts')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="gem" class="w-4 h-4 shrink-0"></i><span>Đặc Quyền Nâng Cấp</span></button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <div class="px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wider text-[#949BA4]">Biểu Cảm</div>
+        <button type="button" data-gtab="emojis" onclick="setGuildSettingsTab('emojis')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="smile" class="w-4 h-4 shrink-0"></i><span>Emoji</span></button>
+        <button type="button" data-gtab="stickers" onclick="setGuildSettingsTab('stickers')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="sticker" class="w-4 h-4 shrink-0"></i><span>Sticker</span></button>
+        <button type="button" data-gtab="soundboard" onclick="setGuildSettingsTab('soundboard')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="volume-2" class="w-4 h-4 shrink-0"></i><span>Biểu Cảm Tiếng</span></button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <div class="px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wider text-[#949BA4]">Mọi người</div>
+        <button type="button" data-gtab="members" onclick="setGuildSettingsTab('members')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Thành viên</span></button>
+        <button type="button" data-gtab="roles" onclick="setGuildSettingsTab('roles')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="shield" class="w-4 h-4 shrink-0"></i><span>Vai trò</span></button>
+        <button type="button" data-gtab="invites" onclick="setGuildSettingsTab('invites')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="user-plus" class="w-4 h-4 shrink-0"></i><span>Lời mời</span></button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <div class="px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-wider text-[#949BA4]">Điều chỉnh</div>
+        <button type="button" data-gtab="safety" onclick="setGuildSettingsTab('safety')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i><span>Thiết lập An toàn</span></button>
+        <button type="button" data-gtab="audit" onclick="setGuildSettingsTab('audit')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span>Nhật Ký Chỉnh Sửa</span></button>
+        <button type="button" data-gtab="bans" onclick="setGuildSettingsTab('bans')"
+          class="gs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white"><i
+            data-lucide="ban" class="w-4 h-4 shrink-0"></i><span>Chặn</span></button>
+      </aside>
+
+      <!-- Center Content + Live Preview Card + ESC Close -->
+      <div class="flex-1 min-w-0 bg-[#313338] flex flex-col overflow-hidden relative">
+        <button type="button" onclick="closeGuildSettingsModal()" title="Đóng Cài Đặt Máy Chủ (ESC)"
+          class="absolute top-5 right-6 z-20 flex flex-col items-center gap-1 text-[#B5BAC1] hover:text-white group">
+          <span
+            class="w-9 h-9 rounded-full border-2 border-[#B5BAC1] group-hover:border-white flex items-center justify-center"><i
+              data-lucide="x" class="w-4 h-4"></i></span>
+          <span class="text-[11px] font-semibold">ESC</span>
+        </button>
+
+        <div id="gs-admin-banner"
+          class="hidden mx-8 mt-5 p-3 rounded-lg bg-[#DA373C]/15 border border-[#DA373C]/40 text-[12.5px] text-[#FCA5A5] shrink-0">
+          Bạn không có quyền Quản trị viên (Administrator / Manage Guild) trên máy chủ này — chỉ xem thông tin, không
+          thể lưu thay đổi.
+        </div>
+
+        <div class="flex-1 overflow-y-auto dc-scrollbar px-8 py-7 pr-20">
+          <div id="gs-tab-body" class="max-w-3xl space-y-6"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E-3. FULL 2-COLUMN DISCORD CHANNEL SETTINGS MODAL ==================== -->
+  <div id="dc-channel-settings-modal" onclick="if(event.target===this) closeChannelSettingsModal()"
+    class="fixed inset-0 z-[74] hidden flex items-center justify-center bg-[#313338] text-[#DBDEE1]">
+    <div class="w-full h-full max-w-[1260px] mx-auto flex overflow-hidden">
+      <!-- Left Sidebar (#2B2D31) -->
+      <aside
+        class="w-[230px] sm:w-[250px] shrink-0 bg-[#2B2D31] border-r border-white/[0.06] py-6 px-3 flex flex-col gap-1 overflow-y-auto dc-scrollbar text-[13.5px]">
+        <div id="cs-sidebar-title"
+          class="px-2.5 pb-1.5 text-[12px] font-bold uppercase tracking-wider text-[#949BA4] truncate"># CHANNEL</div>
+        <button type="button" data-ctab="overview" onclick="setChannelSettingsTab('overview')"
+          class="cs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 bg-[#404249] text-white font-medium">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i><span>Tổng Quan</span>
+        </button>
+        <button type="button" data-ctab="permissions" onclick="setChannelSettingsTab('permissions')"
+          class="cs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">
+          <i data-lucide="lock" class="w-4 h-4 shrink-0"></i><span>Quyền Hạn</span>
+        </button>
+        <button type="button" data-ctab="invites" onclick="setChannelSettingsTab('invites')"
+          class="cs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">
+          <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i><span>Lời Mời</span>
+        </button>
+        <button type="button" data-ctab="integrations" onclick="setChannelSettingsTab('integrations')"
+          class="cs-tab-btn w-full px-2.5 h-8 rounded-[5px] text-left flex items-center gap-2 text-[#B5BAC1] hover:bg-[#35373C] hover:text-white">
+          <i data-lucide="webhook" class="w-4 h-4 shrink-0"></i><span>Tích Hợp</span>
+        </button>
+
+        <div class="my-2 border-t border-white/[0.06]"></div>
+        <button id="cs-delete-btn" type="button" onclick="deleteChannelConfirm()"
+          class="w-full px-2.5 h-8 rounded-[5px] text-left flex items-center justify-between text-[#F23F43] hover:bg-[#DA373C]/15 disabled:opacity-40 font-medium">
+          <span>Xoá Kênh</span><i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i>
+        </button>
+      </aside>
+
+      <!-- Right Content Area (#313338) -->
+      <div class="flex-1 min-w-0 bg-[#313338] flex flex-col overflow-hidden relative">
+        <button type="button" onclick="closeChannelSettingsModal()" title="Đóng Cài Đặt Kênh (ESC)"
+          class="absolute top-5 right-6 z-20 flex flex-col items-center gap-1 text-[#B5BAC1] hover:text-white group">
+          <span
+            class="w-9 h-9 rounded-full border-2 border-[#B5BAC1] group-hover:border-white flex items-center justify-center"><i
+              data-lucide="x" class="w-4 h-4"></i></span>
+          <span class="text-[11px] font-semibold">ESC</span>
+        </button>
+
+        <div id="cs-perm-notice"
+          class="hidden mx-8 mt-5 p-3 rounded-lg bg-[#DA373C]/15 border border-[#DA373C]/40 text-[12.5px] text-[#FCA5A5] shrink-0 flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+          <span>Tài khoản không có quyền Quản Lý Kênh (Manage Channels / Manage Roles) trên máy chủ này — đang hiển thị ở chế độ chỉ xem.</span>
+        </div>
+
+        <div class="flex-1 overflow-y-auto dc-scrollbar px-8 py-7 pr-20">
+          <!-- TAB: TỔNG QUAN -->
+          <div id="cs-panel-overview" class="cs-panel max-w-2xl space-y-6 text-[13.5px]">
+            <div>
+              <h3 id="cs-modal-title" class="text-[20px] font-bold text-white">Tổng Quan</h3>
+              <p class="text-[12.5px] text-[#949BA4] mt-0.5">Tuỳ chỉnh tên kênh, chủ đề và chế độ chậm.</p>
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-bold uppercase text-[#B5BAC1] mb-1.5">Tên Kênh</label>
+              <input id="cs-name-input" type="text"
+                class="w-full h-10 px-3 rounded-[6px] bg-[#1E1F22] border border-white/10 text-white focus:outline-none focus:border-[#5865F2] disabled:opacity-60" />
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-bold uppercase text-[#B5BAC1] mb-1.5">Chủ Đề Kênh (Topic)</label>
+              <textarea id="cs-topic-input" rows="3"
+                class="w-full p-3 rounded-[6px] bg-[#1E1F22] border border-white/10 text-white focus:outline-none focus:border-[#5865F2] resize-none disabled:opacity-60"></textarea>
+            </div>
+            <div class="p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-3">
+              <div class="flex justify-between text-[13px]"><span class="text-white font-semibold">Chế độ Chậm (Slowmode)</span><span id="cs-slowmode-val" class="text-[#00A8FC] font-mono font-semibold">Tắt</span></div>
+              <input id="cs-slowmode-input" type="range" min="0" max="13" step="1" value="0"
+                oninput="updateChannelSlowmodeLabel(this.value)"
+                class="w-full accent-[#5865F2] disabled:opacity-50" />
+              <div class="flex justify-between text-[11px] text-[#949BA4] font-mono">
+                <span>Tắt</span><span>5s</span><span>1m</span><span>15m</span><span>6h</span>
+              </div>
+              <p class="text-[11.5px] text-[#949BA4]">Thành viên sẽ bị giới hạn chỉ gửi 1 tin nhắn mỗi khoảng thời gian này, trừ khi có quyền Quản lý Kênh hoặc Quản lý Tin nhắn.</p>
+            </div>
+            <label class="flex items-center justify-between p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] cursor-pointer">
+              <div>
+                <div class="font-semibold text-white">Kênh Giới Hạn Độ Tuổi (NSFW)</div>
+                <div class="text-[12px] text-[#949BA4]">Người dùng sẽ cần xác nhận trên 18 tuổi trước khi xem kênh này.</div>
+              </div>
+              <input id="cs-nsfw-input" type="checkbox" class="w-4 h-4 accent-[#DA373C] disabled:opacity-50" />
+            </label>
+            <div class="pt-2 flex items-center gap-3">
+              <button id="cs-save-btn" type="button" onclick="saveChannelSettings()"
+                class="px-5 h-9 rounded-[6px] bg-[#248046] hover:bg-[#1A6334] disabled:opacity-45 text-white text-[13px] font-semibold">Lưu Thay Đổi</button>
+              <button type="button" onclick="closeChannelSettingsModal()"
+                class="px-4 h-9 text-[#B5BAC1] hover:underline text-[13px]">Đóng</button>
+            </div>
+          </div>
+
+          <!-- TAB: QUYỀN HẠN (PERMISSIONS MATRIX 3 TRẠNG THÁI) -->
+          <div id="cs-panel-permissions" class="cs-panel hidden max-w-4xl space-y-5 text-[13.5px]">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-[20px] font-bold text-white">Quyền Hạn Kênh</h3>
+                <p id="cs-sync-status" class="text-[12.5px] text-[#B5BAC1] mt-0.5"></p>
+              </div>
+              <div id="cs-overwrites-summary" class="px-3 py-1.5 rounded-full bg-[#2B2D31] border border-white/[0.06] text-[12px] text-[#DBDEE1]"></div>
+            </div>
+
+            <!-- 2-Column Overwrite Editor -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+              <!-- Roles / Members List -->
+              <div class="md:col-span-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] p-3 space-y-2">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-[#949BA4]">Vai Trò / Thành Viên</span>
+                  <button id="cs-add-ow-btn" type="button" onclick="toggleAddOverwriteSelect()"
+                    class="w-6 h-6 rounded hover:bg-[#35373C] flex items-center justify-center text-[#B5BAC1] hover:text-white disabled:opacity-40" title="Thêm vai trò ghi đè">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <select id="cs-add-ow-select" onchange="addChannelOverwriteRole(this.value)"
+                  class="hidden w-full h-8 px-2 rounded bg-[#1E1F22] border border-white/10 text-[12px] text-white"></select>
+                <div id="cs-ow-target-list" class="space-y-1 max-h-[420px] overflow-y-auto dc-scrollbar"></div>
+              </div>
+
+              <!-- 3-State Permission Matrix -->
+              <div class="md:col-span-8 rounded-xl bg-[#2B2D31] border border-white/[0.06] p-4 space-y-4">
+                <div class="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                  <div>
+                    <div id="cs-ow-active-title" class="text-[15px] font-bold text-white">@everyone</div>
+                    <div class="text-[11.5px] text-[#949BA4]">✕ Từ chối &nbsp;•&nbsp; / Kế thừa &nbsp;•&nbsp; ✓ Cho phép</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="cs-ow-remove-btn" type="button" onclick="removeActiveChannelOverwrite()"
+                      class="hidden px-2.5 h-7 rounded bg-[#DA373C]/15 hover:bg-[#DA373C]/30 text-[#FCA5A5] text-[11.5px] font-medium">Gỡ ghi đè</button>
+                    <button id="cs-ow-save-btn" type="button" onclick="saveActiveChannelOverwrite()"
+                      class="px-3.5 h-7 rounded bg-[#248046] hover:bg-[#1A6334] disabled:opacity-45 text-white text-[12px] font-semibold">Lưu Quyền</button>
+                  </div>
+                </div>
+                <div id="cs-perm-matrix" class="space-y-4 max-h-[400px] overflow-y-auto dc-scrollbar pr-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: LỜI MỜI -->
+          <div id="cs-panel-invites" class="cs-panel hidden max-w-2xl space-y-4 text-[13.5px]">
+            <h3 class="text-[20px] font-bold text-white">Lời Mời Kênh</h3>
+            <div class="p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] flex items-center justify-between gap-3">
+              <div>
+                <div class="font-semibold text-white">Tạo liên kết mời trực tiếp vào kênh này</div>
+                <div class="text-[12px] text-[#949BA4]">Thành viên mới nhấn link sẽ được đưa thẳng tới kênh này.</div>
+              </div>
+              <button type="button" onclick="openVoiceInviteModal(_csChannelId)"
+                class="px-4 h-9 rounded-[6px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-semibold shrink-0">Tạo Lời Mời</button>
+            </div>
+          </div>
+
+          <!-- TAB: TÍCH HỢP -->
+          <div id="cs-panel-integrations" class="cs-panel hidden max-w-2xl space-y-4 text-[13.5px]">
+            <h3 class="text-[20px] font-bold text-white">Tích Hợp &amp; Webhooks</h3>
+            <div class="p-4 rounded-xl bg-[#2B2D31] border border-white/[0.06] space-y-2">
+              <div class="font-semibold text-white">Webhooks &amp; Kênh Đang Theo Dõi</div>
+              <p class="text-[12.5px] text-[#949BA4]">Quản lý webhook nhận thông báo tự động hoặc theo dõi Kênh Thông Báo từ máy chủ khác.</p>
+              <div id="cs-integrations-info" class="text-[12px] text-[#DBDEE1] pt-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E-4. CREATE CHANNEL / CATEGORY MODAL ==================== -->
+  <div id="dc-create-channel-modal" onclick="if(event.target===this) closeCreateChannelModal()"
+    class="fixed inset-0 z-[75] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div
+      class="rounded-[12px] bg-[#313338] border border-white/10 max-w-[440px] w-full overflow-hidden shadow-2xl text-[#DBDEE1]">
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="cc-modal-title" class="text-[18px] font-bold text-white">Tạo Kênh Mới</h3>
+          <button type="button" onclick="closeCreateChannelModal()" class="text-[#949BA4] hover:text-white"><i
+              data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="space-y-2 text-[13px]">
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer"><input type="radio"
+              name="cc-type" value="0" checked /><span># Kênh Văn Bản (Text)</span></label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer"><input type="radio"
+              name="cc-type" value="2" /><span>🔊 Kênh Thoại (Voice)</span></label>
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-[#2B2D31] cursor-pointer"><input type="radio"
+              name="cc-type" value="4" /><span>📁 Danh Mục (Category)</span></label>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-[#B5BAC1] mb-1">Tên Kênh / Danh Mục</label>
+          <input id="cc-name-input" type="text" placeholder="kênh-mới"
+            class="w-full h-9 px-3 rounded-[6px] bg-[#1E1F22] border border-white/10 text-white focus:outline-none focus:border-[#5865F2]" />
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-[#2B2D31] border-t border-white/[0.06] flex justify-end gap-2">
+        <button type="button" onclick="closeCreateChannelModal()"
+          class="px-3 h-8 text-[#B5BAC1] text-[13px]">Huỷ</button>
+        <button type="button" onclick="submitCreateChannel()"
+          class="px-4 h-8 rounded-[5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-[13px] font-semibold">Tạo
+          Kênh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5E. INTERACTIVE USER CAPTCHA CHALLENGE MODAL ==================== -->
+  <div id="dc-captcha-modal"
+    class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="frosted-glass-popover rounded-2xl p-5 max-w-sm w-full space-y-3 text-ink text-center">
+      <h3 class="font-display text-[15px] font-semibold text-amber">Xác Minh Bảo Mật Discord</h3>
+      <p id="dc-captcha-info" class="text-[11.5px] text-muted leading-relaxed">Vui lòng hoàn thành xác minh bên dưới để
+        tiếp tục lưu hồ sơ.</p>
+      <div id="dc-captcha-widget" class="min-h-[85px] flex items-center justify-center"></div>
+      <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
+        <a href="https://discord.com/channels/@me" target="_blank" rel="noopener" class="text-teal hover:underline">Mở
+          Discord Web trực tiếp</a>
+        <button onclick="closeDiscordCaptchaModal()" class="btn-secondary h-7 px-3 rounded-full">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5F. CREATE DISCORD SERVER MODAL ==================== -->
+  <div id="dc-create-guild-modal" onclick="if(event.target===this) closeCreateGuildModal()"
+    class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div
+      class="dc-gpu-pop rounded-2xl bg-[#313338] border border-white/10 max-w-[440px] w-full overflow-hidden shadow-2xl text-ink">
+      <!-- STEP 1: Choose Template -->
+      <div id="cg-step-1" class="p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[20px] font-bold text-white">Tạo Máy Chủ Của Bạn</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1 leading-relaxed">Máy chủ của bạn là nơi bạn giao lưu với bạn bè của
+            mình. Hãy tạo máy chủ của riêng bạn và bắt đầu trò chuyện.</p>
+          <button type="button" onclick="closeCreateGuildModal()"
+            class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i
+              data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-2 max-h-[280px] overflow-y-auto dc-scrollbar pr-0.5">
+          <button type="button" onclick="chooseGuildTemplate('Riêng')"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">🖍️</span><span>Tạo Mẫu Riêng</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <div class="pt-2 text-[10.5px] font-bold uppercase tracking-wider text-zinc-400">Bắt đầu từ mẫu</div>
+          <button type="button" onclick="chooseGuildTemplate('Gaming')"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">🎮</span><span>Gaming</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="chooseGuildTemplate('Bạn bè')"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">💖</span><span>Bạn bè</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="chooseGuildTemplate('Nhóm Học Tập')"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">🍎</span><span>Nhóm Học Tập</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="chooseGuildTemplate('Câu Lạc Bộ')"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">📘</span><span>Câu Lạc Bộ Trường Học</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+        </div>
+        <div class="pt-3 border-t border-white/10 text-center space-y-2 bg-[#2B2D31] -mx-5 -mb-5 p-4">
+          <div class="text-[14px] font-bold text-white">Bạn đã nhận được lời mời rồi?</div>
+          <button type="button" onclick="setCreateGuildStep('join')"
+            class="w-full h-9 rounded-lg bg-[#4E5058] hover:bg-[#6D6F78] text-[13px] font-medium text-white transition-colors">Tham
+            gia máy chủ</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Purpose -->
+      <div id="cg-step-2" class="hidden p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[19px] font-bold text-white leading-snug">Cho chúng tôi biết thêm về máy chủ của bạn</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1">Để giúp bạn thiết lập, máy chủ mới của bạn chỉ dành cho một vài
+            người bạn hay cho một cộng đồng lớn hơn?</p>
+          <button type="button" onclick="closeCreateGuildModal()"
+            class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i
+              data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-2.5">
+          <button type="button" onclick="setCreateGuildStep(3)"
+            class="w-full px-3.5 py-3 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">🛋️</span><span>Dành cho tôi và bạn bè tôi</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+          <button type="button" onclick="setCreateGuildStep(3)"
+            class="w-full px-3.5 py-3 rounded-xl bg-[#2B2D31] hover:bg-[#383A40] border border-white/10 flex items-center justify-between transition-colors">
+            <span class="flex items-center gap-3 text-[13.5px] font-semibold text-white"><span
+                class="text-xl">🌐</span><span>Dành cho một câu lạc bộ hoặc cộng đồng</span></span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+          </button>
+        </div>
+        <div class="text-center text-[11.5px] text-zinc-400">Bạn không chắc? Bạn có thể tạm thời <button type="button"
+            onclick="setCreateGuildStep(3)" class="text-[#00A8FC] hover:underline">bỏ qua câu hỏi này</button>.</div>
+        <div
+          class="flex items-center justify-between pt-3 border-t border-white/10 bg-[#2B2D31] -mx-5 -mb-5 px-5 py-3.5">
+          <button type="button" onclick="setCreateGuildStep(1)"
+            class="text-[13px] font-medium text-zinc-300 hover:text-white">Trở lại</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Customize Icon & Name -->
+      <div id="cg-step-3" class="hidden p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[20px] font-bold text-white">Tùy chỉnh máy chủ của bạn</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1">Hãy cá nhân hóa máy chủ bằng cách đặt tên và thêm biểu tượng đại
+            diện. Bạn có thể đổi bất cứ lúc nào.</p>
+          <button type="button" onclick="closeCreateGuildModal()"
+            class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i
+              data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="flex justify-center py-1">
+          <input id="dc-new-guild-icon-file" type="file" accept="image/*" class="hidden"
+            onchange="handleNewGuildIconFile(this)" />
+          <button type="button" onclick="document.getElementById('dc-new-guild-icon-file').click()"
+            class="relative w-20 h-20 rounded-full border-2 border-dashed border-zinc-400/70 hover:border-white flex flex-col items-center justify-center bg-[#2B2D31] overflow-visible group transition-colors">
+            <img id="dc-new-guild-icon-preview" src="" class="hidden w-full h-full rounded-full object-cover" />
+            <div id="dc-new-guild-icon-ph" class="flex flex-col items-center text-zinc-300 group-hover:text-white">
+              <i data-lucide="camera" class="w-5 h-5"></i>
+              <span class="text-[10px] font-bold uppercase mt-0.5">Tải lên</span>
+            </div>
+            <span
+              class="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#5865F2] text-white flex items-center justify-center shadow">+</span>
+          </button>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Tên máy chủ <span
+              class="text-rose">*</span></label>
+          <input id="dc-new-guild-name" type="text" placeholder="Máy chủ của Minh"
+            class="w-full h-10 px-3 rounded-lg bg-[#1E1F22] border border-white/10 text-[13.5px] text-white focus:outline-none focus:border-[#5865F2]" />
+        </div>
+        <div
+          class="flex items-center justify-between pt-3 border-t border-white/10 bg-[#2B2D31] -mx-5 -mb-5 px-5 py-3.5">
+          <button type="button" onclick="setCreateGuildStep(2)"
+            class="text-[13px] font-medium text-zinc-300 hover:text-white">Trở lại</button>
+          <button type="button" onclick="submitCreateGuild()"
+            class="px-6 h-9 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-[13px] font-semibold text-white">Tạo</button>
+        </div>
+      </div>
+
+      <!-- STEP JOIN: Join via Invite -->
+      <div id="cg-step-join" class="hidden p-5 space-y-4">
+        <div class="relative text-center pt-1">
+          <h3 class="text-[20px] font-bold text-white">Tham gia một máy chủ</h3>
+          <p class="text-[12.5px] text-zinc-300 mt-1">Nhập đường dẫn lời mời bên dưới để tham gia một máy chủ có sẵn.
+          </p>
+          <button type="button" onclick="closeCreateGuildModal()"
+            class="absolute -top-1 -right-1 w-7 h-7 rounded-full hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"><i
+              data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-zinc-300 mb-1.5">Liên Kết Mời <span
+              class="text-rose">*</span></label>
+          <input id="dc-join-invite-input" type="text" placeholder="https://discord.gg/hTKzmak"
+            class="w-full h-10 px-3 rounded-lg bg-[#1E1F22] border border-white/10 text-[13.5px] text-white font-mono focus:outline-none focus:border-[#5865F2]" />
+        </div>
+        <div
+          class="flex items-center justify-between pt-3 border-t border-white/10 bg-[#2B2D31] -mx-5 -mb-5 px-5 py-3.5">
+          <button type="button" onclick="setCreateGuildStep(1)"
+            class="text-[13px] font-medium text-zinc-300 hover:text-white">Trở lại</button>
+          <button type="button" onclick="submitJoinGuildInvite()"
+            class="px-5 h-9 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-[13px] font-semibold text-white">Tham gia
+            máy chủ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
