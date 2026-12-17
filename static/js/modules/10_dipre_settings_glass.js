@@ -209,6 +209,7 @@
 
     let _pendingWallpaperVideoFile = null;
     let _pendingWallpaperVideoUrl = '';
+    let _compressedWallpaperResultUrl = '';
 
     function updateWallpaperTrimPreview() {
       const startEl = document.getElementById('wallpaper-trim-start');
@@ -227,8 +228,21 @@
       }
     }
 
+    function _setWallpaperTrimProgress(pct, label) {
+      const wrap = document.getElementById('wallpaper-trim-progress-wrap');
+      const bar = document.getElementById('wallpaper-trim-progress-bar');
+      const pctEl = document.getElementById('wallpaper-trim-pct');
+      const stEl = document.getElementById('wallpaper-trim-status');
+      if (wrap) wrap.classList.remove('hidden');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (bar) bar.style.width = `${clamped}%`;
+      if (pctEl) pctEl.textContent = `${clamped}%`;
+      if (stEl && label) stEl.textContent = label;
+    }
+
     function cancelWallpaperVideoTrim() {
       _pendingWallpaperVideoFile = null;
+      _compressedWallpaperResultUrl = '';
       if (_pendingWallpaperVideoUrl) {
         URL.revokeObjectURL(_pendingWallpaperVideoUrl);
         _pendingWallpaperVideoUrl = '';
@@ -236,35 +250,87 @@
       const pv = document.getElementById('wallpaper-trim-preview');
       if (pv) { pv.pause(); pv.removeAttribute('src'); pv.load(); }
       document.getElementById('wallpaper-video-trimmer')?.classList.add('hidden');
+      document.getElementById('wallpaper-trim-progress-wrap')?.classList.add('hidden');
+      document.getElementById('wallpaper-trim-apply-btn')?.classList.add('hidden');
       const inp = document.getElementById('settings-wallpaper-file');
       if (inp) inp.value = '';
+    }
+
+    function applyCompressedWallpaperVideo() {
+      if (!_compressedWallpaperResultUrl) return;
+      applyUiCustomVars({ wallpaper: _compressedWallpaperResultUrl, wallpaperPreset: 'none' });
+      showToast('Đã áp dụng video nền!');
+      cancelWallpaperVideoTrim();
     }
 
     async function submitWallpaperVideoTrim() {
       if (!_pendingWallpaperVideoFile) return;
       const btn = document.getElementById('wallpaper-trim-submit');
-      const statusEl = document.getElementById('wallpaper-trim-status');
+      const applyBtn = document.getElementById('wallpaper-trim-apply-btn');
       const startVal = Number(document.getElementById('wallpaper-trim-start')?.value || 0);
       const durVal = Number(document.getElementById('wallpaper-trim-dur')?.value || 15);
+      _compressedWallpaperResultUrl = '';
+      if (applyBtn) applyBtn.classList.add('hidden');
       if (btn) btn.disabled = true;
-      if (statusEl) statusEl.textContent = 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...';
+      _setWallpaperTrimProgress(2, 'Đang tải video lên máy chủ...');
+
+      let compressTimer = null;
       try {
         const formData = new FormData();
         formData.append('video', _pendingWallpaperVideoFile);
         formData.append('trim_start', String(startVal));
         formData.append('trim_duration', String(durVal));
-        const response = await fetch('/api/wallpaper/video', { method: 'POST', body: formData });
-        const result = await response.json().catch(() => null);
-        if (!response.ok || !result || !result.success) {
-          throw new Error((result && result.message) || `Lỗi máy chủ (HTTP ${response.status})`);
-        }
-        applyUiCustomVars({ wallpaper: result.url, wallpaperPreset: 'none' });
+
+        const result = await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', '/api/wallpaper/video');
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              const upPct = Math.round((ev.loaded / ev.total) * 45);
+              _setWallpaperTrimProgress(upPct, `Đang tải lên (${Math.round((ev.loaded / ev.total) * 100)}%)...`);
+            }
+          };
+          xhr.upload.onload = () => {
+            let fakePct = 48;
+            _setWallpaperTrimProgress(fakePct, 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...');
+            compressTimer = setInterval(() => {
+              fakePct = Math.min(94, fakePct + (fakePct < 80 ? 4 : 1));
+              _setWallpaperTrimProgress(fakePct, 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...');
+            }, 350);
+          };
+          xhr.onload = () => {
+            clearInterval(compressTimer);
+            try {
+              const json = JSON.parse(xhr.responseText || '{}');
+              if (xhr.status >= 200 && xhr.status < 300 && json && json.success) resolve(json);
+              else reject(new Error((json && json.message) || `Lỗi máy chủ (HTTP ${xhr.status})`));
+            } catch (err) {
+              reject(new Error(`Phản hồi không hợp lệ (HTTP ${xhr.status})`));
+            }
+          };
+          xhr.onerror = () => {
+            clearInterval(compressTimer);
+            reject(new Error('Lỗi kết nối khi tải video lên.'));
+          };
+          xhr.send(formData);
+        });
+
+        _compressedWallpaperResultUrl = result.url;
         const origMb = ((result.original_size || _pendingWallpaperVideoFile.size) / (1024 * 1024)).toFixed(1);
         const compMb = ((result.compressed_size || _pendingWallpaperVideoFile.size) / (1024 * 1024)).toFixed(2);
-        showToast(result.compressed ? `Đã tỉa & nén video: ${origMb} MB → ${compMb} MB!` : 'Đã áp dụng video nền!');
-        cancelWallpaperVideoTrim();
+        _setWallpaperTrimProgress(100, result.compressed ? `Hoàn tất! Đã nén ${origMb} MB → ${compMb} MB` : `Hoàn tất (${compMb} MB)`);
+
+        const pv = document.getElementById('wallpaper-trim-preview');
+        if (pv && result.url) {
+          pv.src = result.url;
+          pv.load();
+          pv.play().catch(() => {});
+        }
+        if (applyBtn) applyBtn.classList.remove('hidden');
+        showToast('Nén video xong! Bấm "Áp Dụng Làm Nền" để sử dụng.');
       } catch (err) {
-        if (statusEl) statusEl.textContent = err.message || 'Nén video thất bại';
+        clearInterval(compressTimer);
+        _setWallpaperTrimProgress(0, err.message || 'Nén video thất bại');
         showToast(err.message || 'Không thể nén video nền');
       } finally {
         if (btn) btn.disabled = false;
