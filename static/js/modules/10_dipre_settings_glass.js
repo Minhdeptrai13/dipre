@@ -274,32 +274,22 @@
       if (btn) btn.disabled = true;
       _setWallpaperTrimProgress(2, 'Đang tải video lên máy chủ...');
 
-      let compressTimer = null;
       try {
         const formData = new FormData();
         formData.append('video', _pendingWallpaperVideoFile);
         formData.append('trim_start', String(startVal));
         formData.append('trim_duration', String(durVal));
 
-        const result = await new Promise((resolve, reject) => {
+        const initJson = await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open('POST', '/api/wallpaper/video');
           xhr.upload.onprogress = (ev) => {
             if (ev.lengthComputable && ev.total > 0) {
-              const upPct = Math.round((ev.loaded / ev.total) * 45);
+              const upPct = Math.round((ev.loaded / ev.total) * 40);
               _setWallpaperTrimProgress(upPct, `Đang tải lên (${Math.round((ev.loaded / ev.total) * 100)}%)...`);
             }
           };
-          xhr.upload.onload = () => {
-            let fakePct = 48;
-            _setWallpaperTrimProgress(fakePct, 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...');
-            compressTimer = setInterval(() => {
-              fakePct = Math.min(94, fakePct + (fakePct < 80 ? 4 : 1));
-              _setWallpaperTrimProgress(fakePct, 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...');
-            }, 350);
-          };
           xhr.onload = () => {
-            clearInterval(compressTimer);
             try {
               const json = JSON.parse(xhr.responseText || '{}');
               if (xhr.status >= 200 && xhr.status < 300 && json && json.success) resolve(json);
@@ -308,12 +298,28 @@
               reject(new Error(`Phản hồi không hợp lệ (HTTP ${xhr.status})`));
             }
           };
-          xhr.onerror = () => {
-            clearInterval(compressTimer);
-            reject(new Error('Lỗi kết nối khi tải video lên.'));
-          };
+          xhr.onerror = () => reject(new Error('Lỗi kết nối khi tải video lên.'));
           xhr.send(formData);
         });
+
+        let result = initJson;
+        if (initJson.job_id) {
+          _setWallpaperTrimProgress(42, 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...');
+          while (true) {
+            await new Promise(r => setTimeout(r, 400));
+            const stRes = await fetch(`/api/wallpaper/video/status/${encodeURIComponent(initJson.job_id)}`);
+            const stJson = await stRes.json().catch(() => null);
+            if (!stRes.ok || !stJson || stJson.status === 'error') {
+              throw new Error((stJson && stJson.message) || 'Nén video thất bại');
+            }
+            const realPct = 40 + Math.round((Number(stJson.progress || 0) / 100) * 60);
+            _setWallpaperTrimProgress(realPct, `Đang tỉa & nén bằng FFmpeg (${Number(stJson.progress || 0)}%)...`);
+            if (stJson.status === 'done') {
+              result = stJson;
+              break;
+            }
+          }
+        }
 
         _compressedWallpaperResultUrl = result.url;
         const origMb = ((result.original_size || _pendingWallpaperVideoFile.size) / (1024 * 1024)).toFixed(1);
@@ -329,7 +335,6 @@
         if (applyBtn) applyBtn.classList.remove('hidden');
         showToast('Nén video xong! Bấm "Áp Dụng Làm Nền" để sử dụng.');
       } catch (err) {
-        clearInterval(compressTimer);
         _setWallpaperTrimProgress(0, err.message || 'Nén video thất bại');
         showToast(err.message || 'Không thể nén video nền');
       } finally {
@@ -379,8 +384,8 @@
             const total = Math.max(1, pv.duration || 20);
             if (startEl) { startEl.max = String(Math.max(0, total - 2).toFixed(1)); startEl.value = '0'; }
             if (durEl) {
-              const defDur = Math.min(20, total);
-              durEl.max = String(Math.min(20, total).toFixed(1));
+              const defDur = Math.min(30, total);
+              durEl.max = String(Math.min(30, total).toFixed(1));
               durEl.value = String(defDur.toFixed(1));
             }
             if (meta) meta.textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB • ${total.toFixed(1)}s • ${pv.videoWidth}x${pv.videoHeight}`;

@@ -412,10 +412,90 @@ def api_upload():
         return jsonify({'success': True, 'filename': unique_name, 'url': local_url})
     return (jsonify({'success': False, 'message': 'Định dạng file không được hỗ trợ (chỉ chấp nhận PNG, JPG, GIF, WEBP)'}), 400)
 
+_VIDEO_COMPRESS_JOBS = {}
+
+
+def _run_ffmpeg_compress_job(job_id, raw_path, out_path, out_name, file_size, trim_start, trim_duration, extension):
+    import subprocess
+    job = _VIDEO_COMPRESS_JOBS[job_id]
+    try:
+        cmd = [
+            'ffmpeg', '-y',
+            '-ss', f'{trim_start:.2f}',
+            '-t', f'{trim_duration:.2f}',
+            '-i', raw_path,
+            '-an',
+            '-r', '30',
+            '-vf', "scale='min(1280,iw)':-2:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2",
+            '-c:v', 'libx264',
+            '-preset', 'ultrafast',
+            '-crf', '30',
+            '-maxrate', '900k',
+            '-bufsize', '1800k',
+            '-pix_fmt', 'yuv420p',
+            '-threads', '0',
+            '-movflags', '+faststart',
+            '-progress', 'pipe:1',
+            '-nostats',
+            out_path
+        ]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace')
+        total_us = max(1.0, trim_duration * 1_000_000.0)
+        for line in proc.stdout:
+            line = line.strip()
+            if line.startswith('out_time_us='):
+                try:
+                    us = float(line.split('=', 1)[1])
+                    pct = min(99, max(1, int((us / total_us) * 100)))
+                    job['progress'] = pct
+                except ValueError:
+                    pass
+            elif line == 'progress=end':
+                job['progress'] = 100
+        proc.wait(timeout=180)
+        if proc.returncode != 0 or not os.path.exists(out_path) or os.path.getsize(out_path) == 0:
+            if extension in {'mp4', 'webm'} and file_size <= 15 * 1024 * 1024:
+                fallback_name = f'{uuid.uuid4().hex}.{extension}'
+                os.replace(raw_path, os.path.join(UPLOAD_FOLDER, fallback_name))
+                job.update({
+                    'status': 'done',
+                    'progress': 100,
+                    'url': f'/static/uploads/{fallback_name}',
+                    'original_size': file_size,
+                    'compressed_size': file_size,
+                    'compressed': False,
+                })
+                return
+            job.update({'status': 'error', 'message': 'FFmpeg không thể nén video này.'})
+            return
+
+        compressed_size = os.path.getsize(out_path)
+        try:
+            if os.path.exists(raw_path):
+                os.remove(raw_path)
+        except OSError:
+            pass
+        job.update({
+            'status': 'done',
+            'progress': 100,
+            'url': f'/static/uploads/{out_name}',
+            'original_size': file_size,
+            'compressed_size': compressed_size,
+            'compressed': True,
+        })
+    except Exception as e:
+        try:
+            if os.path.exists(raw_path):
+                os.remove(raw_path)
+        except OSError:
+            pass
+        job.update({'status': 'error', 'message': f'Lỗi nén video: {e}'})
+
+
 @rpc_bp.route('/api/wallpaper/video', methods=['POST'])
 @login_required
 def api_upload_wallpaper_video():
-    import subprocess
+    import threading
     file = request.files.get('video')
     if not file or not file.filename:
         return jsonify({'success': False, 'message': 'Chưa chọn video nền'}), 400
@@ -438,8 +518,8 @@ def api_upload_wallpaper_video():
         trim_duration = float(request.form.get('trim_duration', 0) or 0)
     except (TypeError, ValueError):
         trim_duration = 0.0
-    if trim_duration <= 0 or trim_duration > 20.0:
-        trim_duration = 20.0
+    if trim_duration <= 0 or trim_duration > 30.0:
+        trim_duration = 30.0
 
     raw_name = f'{uuid.uuid4().hex}_raw.{extension}'
     raw_path = os.path.join(UPLOAD_FOLDER, raw_name)
@@ -447,70 +527,24 @@ def api_upload_wallpaper_video():
     out_path = os.path.join(UPLOAD_FOLDER, out_name)
     file.save(raw_path)
 
-    try:
-        cmd = [
-            'ffmpeg', '-y',
-            '-ss', f'{trim_start:.2f}',
-            '-t', f'{trim_duration:.2f}',
-            '-i', raw_path,
-            '-an',
-            '-vf', "scale='min(1280,iw)':-2:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2",
-            '-c:v', 'libx264',
-            '-preset', 'veryfast',
-            '-crf', '30',
-            '-maxrate', '900k',
-            '-bufsize', '1800k',
-            '-pix_fmt', 'yuv420p',
-            '-movflags', '+faststart',
-            out_path
-        ]
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)
-        if proc.returncode != 0 or not os.path.exists(out_path) or os.path.getsize(out_path) == 0:
-            # Fallback: nếu ffmpeg lỗi trên file nhỏ <= 12MB mp4/webm thì giữ file gốc
-            if extension in {'mp4', 'webm'} and file_size <= 12 * 1024 * 1024:
-                fallback_name = f'{uuid.uuid4().hex}.{extension}'
-                os.replace(raw_path, os.path.join(UPLOAD_FOLDER, fallback_name))
-                return jsonify({
-                    'success': True,
-                    'filename': fallback_name,
-                    'url': f'/static/uploads/{fallback_name}',
-                    'original_size': file_size,
-                    'compressed_size': file_size,
-                    'compressed': False
-                })
-            return jsonify({'success': False, 'message': 'Không thể nén video này bằng FFmpeg.'}), 400
+    job_id = uuid.uuid4().hex
+    _VIDEO_COMPRESS_JOBS[job_id] = {'status': 'processing', 'progress': 0}
+    t = threading.Thread(
+        target=_run_ffmpeg_compress_job,
+        args=(job_id, raw_path, out_path, out_name, file_size, trim_start, trim_duration, extension),
+        daemon=True,
+    )
+    t.start()
+    return jsonify({'success': True, 'job_id': job_id})
 
-        compressed_size = os.path.getsize(out_path)
-        try:
-            if os.path.exists(raw_path):
-                os.remove(raw_path)
-        except OSError:
-            pass
 
-        return jsonify({
-            'success': True,
-            'filename': out_name,
-            'url': f'/static/uploads/{out_name}',
-            'original_size': file_size,
-            'compressed_size': compressed_size,
-            'compressed': True
-        })
-    except subprocess.TimeoutExpired:
-        try:
-            if os.path.exists(raw_path):
-                os.remove(raw_path)
-            if os.path.exists(out_path):
-                os.remove(out_path)
-        except OSError:
-            pass
-        return jsonify({'success': False, 'message': 'Nén video quá thời gian cho phép (90s). Hãy chọn đoạn ngắn hơn.'}), 408
-    except Exception as e:
-        try:
-            if os.path.exists(raw_path):
-                os.remove(raw_path)
-        except OSError:
-            pass
-        return jsonify({'success': False, 'message': f'Lỗi xử lý video: {e}'}), 500
+@rpc_bp.route('/api/wallpaper/video/status/<job_id>', methods=['GET'])
+@login_required
+def api_wallpaper_video_status(job_id):
+    job = _VIDEO_COMPRESS_JOBS.get(job_id)
+    if not job:
+        return jsonify({'success': False, 'status': 'error', 'message': 'Không tìm thấy tiến trình nén'}), 404
+    return jsonify({'success': True, **job})
 
 @rpc_bp.route('/api/presets', methods=['GET', 'POST'])
 @login_required

@@ -213,7 +213,7 @@
             <section class="dipre-settings-card p-4 sm:p-6 rounded-2xl space-y-4">
               <div>
                 <h4 class="font-semibold text-[14px]">Ảnh &amp; Video nền</h4>
-                <p class="text-[11px] text-muted mt-1">Dùng ảnh, GIF/WebP hoặc video (MP4/WebM/MOV/MKV tối đa 150 MB). Video dài/nặng sẽ có trình tỉa đoạn (tối đa 20s) và tự động nén siêu nhẹ (720p CRF 30, không âm thanh) trước khi áp dụng.</p>
+                <p class="text-[11px] text-muted mt-1">Dùng ảnh, GIF/WebP hoặc video (MP4/WebM/MOV/MKV tối đa 150 MB). Video dài/nặng sẽ có trình tỉa đoạn (tối đa 30s) và tự động nén siêu nhẹ (720p CRF 30, không âm thanh) trước khi áp dụng.</p>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" onclick="setUiWallpaperPreset('none')" class="settings-wallpaper-preset h-16 rounded-xl border border-white/15" data-preset="none" style="background:linear-gradient(135deg,#15181e,#25333b)">Mặc định</button>
@@ -255,8 +255,8 @@
                     <input id="wallpaper-trim-start" type="range" min="0" max="60" step="0.5" value="0" oninput="updateWallpaperTrimPreview()" class="w-full accent-teal" />
                   </div>
                   <div>
-                    <div class="flex justify-between mb-1"><span class="text-muted">Độ dài đoạn (tối đa 20s)</span><span id="wallpaper-trim-dur-lbl" class="font-mono text-white">15.0s</span></div>
-                    <input id="wallpaper-trim-dur" type="range" min="2" max="20" step="0.5" value="15" oninput="updateWallpaperTrimPreview()" class="w-full accent-teal" />
+                    <div class="flex justify-between mb-1"><span class="text-muted">Độ dài đoạn (tối đa 30s)</span><span id="wallpaper-trim-dur-lbl" class="font-mono text-white">30.0s</span></div>
+                    <input id="wallpaper-trim-dur" type="range" min="2" max="30" step="0.5" value="30" oninput="updateWallpaperTrimPreview()" class="w-full accent-teal" />
                   </div>
                 </div>
                 <div id="wallpaper-trim-progress-wrap" class="hidden space-y-1.5 pt-1">
