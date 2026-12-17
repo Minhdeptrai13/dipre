@@ -251,6 +251,68 @@
       to { opacity: 1; transform: translate(-50%, 0); }
     }
 
+    /* Arc / iOS Liquid Glass for Buttons, Dropdowns, Workspaces & Discord Lite */
+    html.dark #presence-mode-menu,
+    html.dark #dc-server-context-menu,
+    html.dark #dc-channel-context-menu,
+    html.dark #studio-footer,
+    html.dark #ws-overview button.surface-carbon,
+    html.dark #ws-presence .bg-carbon,
+    html.dark #ws-presence .bg-panel,
+    html.dark #ws-userbot .bg-carbon,
+    html.dark #ws-voice .bg-carbon,
+    html.dark #ws-automation .bg-carbon,
+    html.dark #ws-overview .bg-panel,
+    html.dark .dipre-settings-secondary-btn,
+    html.dark #presence-mode-trigger,
+    html.dark #header-token-btn {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 100%),
+        rgba(22, 24, 32, 0.56) !important;
+      backdrop-filter: blur(20px) saturate(175%);
+      -webkit-backdrop-filter: blur(20px) saturate(175%);
+      border-color: rgba(255, 255, 255, 0.14) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    html.dark #presence-mode-trigger:hover,
+    html.dark #header-token-btn:hover,
+    html.dark #ws-overview button.surface-carbon:hover,
+    html.dark .dipre-settings-secondary-btn:hover {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 100%),
+        rgba(32, 35, 46, 0.66) !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
+    }
+
+    /* Liquid Glass tint for Discord Lite (#ws-vault) surfaces */
+    html.dark #ws-vault .bg-\[\#1E1F22\],
+    html.dark #ws-vault .bg-\[\#2B2D31\],
+    html.dark #ws-vault .bg-\[\#313338\],
+    html.dark #ws-vault .bg-\[\#232428\],
+    html.dark #ws-vault .bg-\[\#383A40\] {
+      backdrop-filter: blur(22px) saturate(175%);
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+    }
+
+    html.dark #ws-vault .bg-\[\#1E1F22\] {
+      background-color: rgba(20, 22, 28, 0.62) !important;
+    }
+
+    html.dark #ws-vault .bg-\[\#2B2D31\],
+    html.dark #ws-vault .bg-\[\#232428\] {
+      background-color: rgba(28, 30, 38, 0.58) !important;
+    }
+
+    html.dark #ws-vault .bg-\[\#313338\] {
+      background-color: rgba(34, 37, 46, 0.54) !important;
+    }
+
+    html.dark #ws-vault .bg-\[\#383A40\] {
+      background-color: rgba(48, 52, 64, 0.62) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
     /* iOS 26 Liquid Glass Floating Pills (Clean Subtle Edge, Zero White Rim Glare) */
     .liquid-glass-nav {
       background:
