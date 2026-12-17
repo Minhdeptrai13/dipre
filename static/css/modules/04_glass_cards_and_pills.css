@@ -266,9 +266,9 @@
     html.dark #studio-main button.bg-carbon,
     html.dark #studio-main button.bg-panel,
     html.dark #ws-voice #soundboard-grid button,
-    html.dark #studio-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+    html.dark #studio-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.bg-transparent),
     html.dark #studio-main select,
-    html.dark #studio-main textarea,
+    html.dark #studio-main textarea:not(.bg-transparent),
     html.dark .dipre-settings-secondary-btn,
     html.dark #presence-mode-trigger,
     html.dark #header-token-btn {
