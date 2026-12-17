@@ -134,6 +134,8 @@ class _DiscordGatewayHub:
         self._ephemeral_msgs: Dict[str, Dict[str, deque]] = {}
         self._pending_modals: Dict[str, deque] = {}
         self._interact_events: Dict[str, threading.Event] = {}
+        self._streams: Dict[str, Dict[str, Dict[str, Any]]] = {}
+        self._stream_events: Dict[str, Dict[str, threading.Event]] = {}
         self._events: Dict[str, deque] = {}
         self._subscribers: Dict[str, Set[queue.Queue]] = {}
 
@@ -451,6 +453,50 @@ class _DiscordGatewayHub:
                                         self._broadcast(th, 'typing_start', {'channel_id': cid, 'user_id': uid, 'username': uname or 'Ai đó'})
                                 elif t_evt == 'VOICE_STATE_UPDATE' and isinstance(d, dict):
                                     self._update_voice_state(th, str(d.get('guild_id') or ''), d, broadcast=True)
+                                elif t_evt == 'STREAM_CREATE' and isinstance(d, dict):
+                                    skey = str(d.get('stream_key') or '')
+                                    if skey:
+                                        with self._lock:
+                                            st = self._streams.setdefault(th, {}).setdefault(skey, {})
+                                            st.update({
+                                                'stream_key': skey,
+                                                'rtc_server_id': str(d.get('rtc_server_id') or ''),
+                                                'region': str(d.get('region') or ''),
+                                                'paused': bool(d.get('paused')),
+                                                'viewer_ids': d.get('viewer_ids') or [],
+                                            })
+                                        self._broadcast(th, 'stream_create', st)
+                                elif t_evt == 'STREAM_UPDATE' and isinstance(d, dict):
+                                    skey = str(d.get('stream_key') or '')
+                                    if skey:
+                                        with self._lock:
+                                            st = self._streams.setdefault(th, {}).setdefault(skey, {})
+                                            st.update({
+                                                'stream_key': skey,
+                                                'paused': bool(d.get('paused')),
+                                                'viewer_ids': d.get('viewer_ids') or [],
+                                            })
+                                        self._broadcast(th, 'stream_update', st)
+                                elif t_evt == 'STREAM_SERVER_UPDATE' and isinstance(d, dict):
+                                    skey = str(d.get('stream_key') or '')
+                                    if skey:
+                                        with self._lock:
+                                            st = self._streams.setdefault(th, {}).setdefault(skey, {})
+                                            st.update({
+                                                'stream_key': skey,
+                                                'endpoint': str(d.get('endpoint') or ''),
+                                                'token': str(d.get('token') or ''),
+                                            })
+                                            ev_obj = self._stream_events.get(th, {}).get(skey)
+                                            if ev_obj:
+                                                ev_obj.set()
+                                        self._broadcast(th, 'stream_server_update', {'stream_key': skey, 'endpoint': st.get('endpoint')})
+                                elif t_evt == 'STREAM_DELETE' and isinstance(d, dict):
+                                    skey = str(d.get('stream_key') or '')
+                                    if skey:
+                                        with self._lock:
+                                            self._streams.get(th, {}).pop(skey, None)
+                                        self._broadcast(th, 'stream_delete', {'stream_key': skey, 'reason': d.get('reason')})
                                 elif t_evt == 'CHANNEL_CREATE' and isinstance(d, dict):
                                     self._broadcast(th, 'channel_create', d)
                                 elif t_evt == 'CHANNEL_UPDATE' and isinstance(d, dict):
@@ -556,6 +602,63 @@ class _DiscordGatewayHub:
         except Exception:
             return False
 
+    def _send_gateway_op(self, token: str, op: int, d: dict) -> bool:
+        th = _tok_hash(token)
+        with self._lock:
+            ws = self._ws.get(th)
+        if not ws or not self._loop or self._loop.is_closed():
+            return False
+        try:
+            fut = asyncio.run_coroutine_threadsafe(ws.send_json({'op': op, 'd': d}), self._loop)
+            fut.result(timeout=1.5)
+            return True
+        except Exception:
+            return False
+
+    def send_stream_watch(self, token: str, stream_key: str) -> bool:
+        th = _tok_hash(token)
+        with self._lock:
+            ev = threading.Event()
+            self._stream_events.setdefault(th, {})[stream_key] = ev
+            st = self._streams.get(th, {}).get(stream_key)
+            if st:
+                st.pop('endpoint', None)
+                st.pop('token', None)
+        return self._send_gateway_op(token, 20, {'stream_key': stream_key})
+
+    def send_stream_create(self, token: str, guild_id: str, channel_id: str) -> bool:
+        th = _tok_hash(token)
+        uid = self.get_self_user_id(token)
+        skey = f'guild:{guild_id}:{channel_id}:{uid}' if guild_id else f'call:{channel_id}:{uid}'
+        with self._lock:
+            self._stream_events.setdefault(th, {})[skey] = threading.Event()
+        return self._send_gateway_op(token, 18, {
+            'type': 'guild' if guild_id else 'call',
+            'guild_id': str(guild_id) if guild_id else None,
+            'channel_id': str(channel_id),
+            'preferred_region': None,
+        })
+
+    def send_stream_delete(self, token: str, stream_key: str) -> bool:
+        th = _tok_hash(token)
+        with self._lock:
+            self._streams.get(th, {}).pop(stream_key, None)
+        return self._send_gateway_op(token, 19, {'stream_key': stream_key})
+
+    def wait_stream_server(self, token: str, stream_key: str, timeout: float = 6.0) -> Optional[Dict[str, Any]]:
+        th = _tok_hash(token)
+        with self._lock:
+            st = self._streams.get(th, {}).get(stream_key)
+            if st and st.get('endpoint') and st.get('token') and st.get('rtc_server_id'):
+                return dict(st)
+            ev = self._stream_events.setdefault(th, {}).setdefault(stream_key, threading.Event())
+        ev.wait(timeout=timeout)
+        with self._lock:
+            st = self._streams.get(th, {}).get(stream_key)
+            if st and st.get('endpoint') and st.get('token'):
+                return dict(st)
+            return None
+
     def clear_interact_signal(self, token: str) -> None:
         th = _tok_hash(token)
         with self._lock:
@@ -649,6 +752,7 @@ class _DiscordGatewayHub:
                     'clan_badge_url': f"https://cdn.discordapp.com/clan-badges/{pg_gid}/{pg_b}.png?size=16" if (pg_gid and pg_b) else '',
                     'mute': bool(vs.get('self_mute') or vs.get('mute')),
                     'deaf': bool(vs.get('self_deaf') or vs.get('deaf')),
+                    'stream': bool(vs.get('self_stream')),
                     'speaking': False,
                 }
                 th_vs.setdefault(cid, {})[uid] = member_info
@@ -833,6 +937,22 @@ def get_self_user_id(token: str) -> str:
 
 def get_self_voice_channel(token: str) -> str:
     return _HUB.get_self_voice_channel(token)
+
+
+def send_stream_watch(token: str, stream_key: str) -> bool:
+    return _HUB.send_stream_watch(token, stream_key)
+
+
+def send_stream_create(token: str, guild_id: str, channel_id: str) -> bool:
+    return _HUB.send_stream_create(token, guild_id, channel_id)
+
+
+def send_stream_delete(token: str, stream_key: str) -> bool:
+    return _HUB.send_stream_delete(token, stream_key)
+
+
+def wait_stream_server(token: str, stream_key: str, timeout: float = 6.0) -> Optional[Dict[str, Any]]:
+    return _HUB.wait_stream_server(token, stream_key, timeout=timeout)
 
 
 def get_guild_roles(token: str, guild_id: str) -> List[Dict[str, Any]]:

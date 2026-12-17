@@ -405,12 +405,119 @@
       }
     }
 
+    let _watchStreamPc = null;
+    let _watchRelayId = '';
+    let _watchStreamKey = '';
+    let _goLivePc = null;
+    let _goLiveRelayId = '';
+    let _goLiveStreamKey = '';
+
+    async function watchDiscordStream(targetUid, targetName) {
+      const theater = document.getElementById('voice-stream-theater');
+      const vid = document.getElementById('vs-stream-video');
+      const hostLbl = document.getElementById('vs-stream-host-label');
+      const loading = document.getElementById('vs-stream-loading');
+      if (!theater || !vid) return;
+
+      await stopWatchingDiscordStream(false);
+      theater.classList.remove('hidden');
+      if (hostLbl) hostLbl.textContent = targetName || 'Stream';
+      if (loading) loading.classList.remove('hidden');
+
+      const mainAcc = getMainAccount() || {};
+      const accParam = mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id || 'main');
+      try {
+        const res = await fetch('/api/voice/stream/watch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            guild_id: state.activeGuildId || '',
+            channel_id: state.activeVoiceChannelId || '',
+            target_user_id: String(targetUid),
+            account_id: accParam,
+          }),
+        });
+        const data = await res.json();
+        if (!data || !data.success || !data.offer) {
+          throw new Error((data && data.message) || 'Không thể kết nối luồng Stream');
+        }
+        _watchRelayId = data.relay_id;
+        _watchStreamKey = data.stream_key;
+
+        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+        _watchStreamPc = pc;
+        const remoteStream = new MediaStream();
+        vid.srcObject = remoteStream;
+        const volEl = document.getElementById('vs-stream-volume');
+        if (volEl) vid.volume = Number(volEl.value || 80) / 100;
+
+        pc.ontrack = (ev) => {
+          remoteStream.addTrack(ev.track);
+          if (loading) loading.classList.add('hidden');
+          vid.play().catch(() => {});
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        await fetch('/api/voice/stream/answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            relay_id: _watchRelayId,
+            sdp: pc.localDescription.sdp,
+            type: pc.localDescription.type,
+          }),
+        });
+        showToast(`Đang xem luồng trực tiếp của ${targetName}`);
+      } catch (err) {
+        if (loading) loading.classList.add('hidden');
+        theater.classList.add('hidden');
+        showToast(err.message || 'Không xem được stream');
+      }
+      refreshIcons();
+    }
+
+    async function stopWatchingDiscordStream(notify = true) {
+      const theater = document.getElementById('voice-stream-theater');
+      const vid = document.getElementById('vs-stream-video');
+      if (vid) { vid.pause(); vid.srcObject = null; }
+      if (theater) theater.classList.add('hidden');
+      if (_watchStreamPc) {
+        try { _watchStreamPc.close(); } catch (e) { }
+        _watchStreamPc = null;
+      }
+      if (_watchRelayId || _watchStreamKey) {
+        const rid = _watchRelayId;
+        const sk = _watchStreamKey;
+        _watchRelayId = '';
+        _watchStreamKey = '';
+        fetch('/api/voice/stream/stop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ relay_id: rid, stream_key: sk }),
+        }).catch(() => {});
+      }
+      if (notify) showToast('Đã dừng xem luồng trực tiếp');
+    }
+
     async function toggleVoiceScreenShare() {
       const stage = document.getElementById('voice-stage-members');
       const sBtn = document.getElementById('vs-screen-btn');
       if (voiceScreenStream) {
         voiceScreenStream.getTracks().forEach(t => t.stop());
         voiceScreenStream = null;
+        if (_goLivePc) { try { _goLivePc.close(); } catch (e) { } _goLivePc = null; }
+        if (_goLiveRelayId || _goLiveStreamKey) {
+          fetch('/api/voice/stream/stop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ relay_id: _goLiveRelayId, stream_key: _goLiveStreamKey }),
+          }).catch(() => {});
+          _goLiveRelayId = '';
+          _goLiveStreamKey = '';
+        }
         const tile = document.getElementById('voice-screen-tile');
         if (tile) tile.remove();
         if (sBtn) sBtn.classList.remove('bg-[#23A55A]', 'text-white');
@@ -418,7 +525,7 @@
         return;
       }
       try {
-        voiceScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: true });
+        voiceScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
         if (sBtn) sBtn.classList.add('bg-[#23A55A]', 'text-white');
         if (stage) {
           const tile = document.createElement('div');
@@ -434,11 +541,37 @@
           tile.appendChild(v);
           stage.prepend(tile);
         }
+        // Kết nối Go Live WebRTC lên Discord
+        if (state.activeVoiceChannelId) {
+          try {
+            const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+            _goLivePc = pc;
+            voiceScreenStream.getTracks().forEach(tr => pc.addTrack(tr, voiceScreenStream));
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            const mainAcc = getMainAccount() || {};
+            const accParam = mainAcc.main ? 'main' : (mainAcc.db_id || mainAcc.id || 'main');
+            const res = await fetch('/api/voice/stream/golive', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                guild_id: state.activeGuildId || '',
+                channel_id: state.activeVoiceChannelId || '',
+                sdp: pc.localDescription.sdp,
+                account_id: accParam,
+              }),
+            });
+            const d = await res.json();
+            if (d && d.success && d.answer) {
+              _goLiveRelayId = d.relay_id || '';
+              _goLiveStreamKey = d.stream_key || '';
+              await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+              showToast('Đang phát Go Live lên phòng Voice Discord!');
+            }
+          } catch (ge) { }
+        }
         voiceScreenStream.getVideoTracks()[0].onended = () => {
-          voiceScreenStream = null;
-          const tile = document.getElementById('voice-screen-tile');
-          if (tile) tile.remove();
-          if (sBtn) sBtn.classList.remove('bg-[#23A55A]', 'text-white');
+          if (voiceScreenStream) toggleVoiceScreenShare();
         };
       } catch (e) {
         showToast('Đã huỷ Chia sẻ màn hình.');
@@ -724,6 +857,14 @@
               ${m.decoration ? `<img src="${m.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24]" />` : ''}
             </div>
             ${m.other_device ? `<div class="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/70 text-[10.5px] font-medium text-zinc-200 z-10">Đang ở thiết bị khác</div>` : ''}
+            ${m.stream ? `
+              <div class="absolute top-3 right-3 px-2 py-0.5 rounded bg-[#DA373C] text-white text-[10px] font-bold tracking-wider uppercase z-10 flex items-center gap-1 shadow">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>TRỰC TIẾP
+              </div>
+              <button type="button" onclick="watchDiscordStream('${escapeHtmlAi(m.id)}', '${escapeHtmlAi(m.name)}')"
+                class="mt-3 px-4 h-8 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white text-[12.5px] font-semibold z-10 shadow-lg flex items-center gap-1.5 transition-transform active:scale-95">
+                <i data-lucide="tv" class="w-3.5 h-3.5"></i><span>Xem Luồng</span>
+              </button>` : ''}
             <div class="absolute bottom-3 left-3 px-2.5 py-1 rounded-[6px] bg-black/75 text-[13px] font-semibold text-white flex items-center gap-1.5 z-10">
               ${m.muted ? '<i data-lucide="mic-off" class="w-3.5 h-3.5 text-[#F23F43] shrink-0"></i>' : ''}
               <span class="truncate">${escapeHtmlAi(m.name)}</span>

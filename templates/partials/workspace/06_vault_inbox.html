@@ -520,6 +520,39 @@
                       <div id="voice-activity-canvas"
                         class="hidden w-full max-w-2xl mx-auto rounded-2xl bg-[#18191C] border border-white/15 p-3 shadow-2xl">
                       </div>
+                      <!-- Live Stream Theater Player (1:1 Discord Watch Stream) -->
+                      <div id="voice-stream-theater"
+                        class="hidden relative w-full max-w-[1060px] mx-auto aspect-video max-h-[58vh] rounded-2xl bg-black border border-white/15 overflow-hidden shadow-2xl group">
+                        <video id="vs-stream-video" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
+                        <div class="absolute top-3 left-3 flex items-center gap-2 z-20">
+                          <span class="px-2 py-0.5 rounded bg-[#DA373C] text-white text-[10.5px] font-bold tracking-wider uppercase flex items-center gap-1 shadow">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>TRỰC TIẾP
+                          </span>
+                          <span id="vs-stream-host-label" class="px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-[12px] font-semibold text-white"></span>
+                        </div>
+                        <div id="vs-stream-loading" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/75 z-10 gap-2 text-zinc-200 text-[13px]">
+                          <div class="w-7 h-7 border-2 border-white/25 border-t-[#1FCAAD] rounded-full animate-spin"></div>
+                          <span>Đang kết nối luồng Stream WebRTC...</span>
+                        </div>
+                        <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between gap-3 z-20">
+                          <div class="flex items-center gap-2 text-white">
+                            <i data-lucide="volume-2" class="w-4 h-4 text-[#B5BAC1]"></i>
+                            <input id="vs-stream-volume" type="range" min="0" max="100" value="80"
+                              oninput="const v=document.getElementById('vs-stream-video'); if(v) v.volume=this.value/100;"
+                              class="w-24 accent-[#5865F2] cursor-pointer" title="Âm lượng Stream" />
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <button type="button" onclick="document.getElementById('voice-stream-theater')?.requestFullscreen?.()"
+                              class="px-2.5 h-7 rounded bg-white/15 hover:bg-white/25 text-white text-[11.5px] font-medium flex items-center gap-1">
+                              <i data-lucide="maximize" class="w-3.5 h-3.5"></i><span>Toàn màn hình</span>
+                            </button>
+                            <button type="button" onclick="stopWatchingDiscordStream()"
+                              class="px-3 h-7 rounded bg-[#DA373C] hover:bg-[#A12828] text-white text-[11.5px] font-semibold">
+                              Dừng Xem
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                       <!-- Video / Avatar Tiles Grid -->
                       <div id="voice-stage-members"
                         class="w-full max-w-[1060px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 items-center px-2">

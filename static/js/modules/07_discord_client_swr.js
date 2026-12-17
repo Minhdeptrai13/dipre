@@ -613,6 +613,7 @@
                   ${vm.other_device ? `<span class="px-1 rounded bg-white/10 text-[9px] text-zinc-400 shrink-0">Thiết bị khác</span>` : ''}
                   ${vm.clan_tag ? `<span class="px-1 py-0.2 rounded bg-white/10 text-[9.5px] font-mono text-zinc-200 inline-flex items-center gap-0.5 shrink-0">${vm.clan_badge_url ? `<img src="${vm.clan_badge_url}" class="w-2.5 h-2.5 object-contain" />` : ''}${escapeHtmlAi(vm.clan_tag)}</span>` : ''}
                 </div>
+                ${vm.stream ? '<span class="px-1.5 py-[1px] rounded bg-[#DA373C] text-white text-[9px] font-bold tracking-wider shrink-0">TRỰC TIẾP</span>' : ''}
                 ${vm.mute ? '<i data-lucide="mic-off" class="w-3.5 h-3.5 text-[#F23F43] shrink-0"></i>' : ''}
               </div>`).join('')}</div>`
           : '';

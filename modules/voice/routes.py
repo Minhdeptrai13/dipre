@@ -699,6 +699,7 @@ def api_voice_members(guild_id, channel_id):
                     'decoration': item['decoration'],
                     'muted': item.get('mute', False),
                     'deafened': item.get('deaf', False),
+                    'stream': bool(item.get('stream')),
                 })
         except Exception:
             pass
@@ -822,6 +823,132 @@ def api_voice_speak():
             'fallback_discord': True,
             'message': f'Server chưa hỗ trợ truyền thoại trực tiếp ({e}) — dùng nút Mở Discord Voice để nói trực tiếp.'
         }), 200
+
+
+@voice_bp.route('/api/voice/stream/watch', methods=['POST'])
+@login_required
+def api_voice_stream_watch():
+    """Bắt đầu xem Stream (Go Live) của một thành viên trong phòng Voice."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    guild_id = str(data.get('guild_id') or '').strip()
+    channel_id = str(data.get('channel_id') or '').strip()
+    target_user_id = str(data.get('target_user_id') or '').strip()
+    if not channel_id or not target_user_id:
+        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc target_user_id'}), 400
+
+    token, _, _, _ = _resolve_voice_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    from modules.account import gateway_presence
+    from modules.voice.stream_relay import stream_relay_manager
+
+    gateway_presence.ensure_gateway(token)
+    gw_sid = gateway_presence.wait_ready(token, timeout=3.0)
+    self_uid = gateway_presence.get_self_user_id(token)
+    if not gw_sid or not self_uid:
+        return jsonify({'success': False, 'message': 'Gateway chưa sẵn sàng, vui lòng thử lại sau 2 giây.'}), 503
+
+    stream_key = f'guild:{guild_id}:{channel_id}:{target_user_id}' if guild_id else f'call:{channel_id}:{target_user_id}'
+    gateway_presence.send_stream_watch(token, stream_key)
+    st_info = gateway_presence.wait_stream_server(token, stream_key, timeout=6.0)
+    if not st_info:
+        return jsonify({'success': False, 'message': 'Không nhận được máy chủ Stream từ Discord (người này có thể vừa tắt stream).'}), 404
+
+    try:
+        relay_res = stream_relay_manager.start_watch(
+            token=token,
+            user_id=self_uid,
+            gw_session_id=gw_sid,
+            stream_key=stream_key,
+            rtc_server_id=st_info.get('rtc_server_id') or '',
+            endpoint=st_info.get('endpoint') or '',
+            stream_token=st_info.get('token') or '',
+        )
+        return jsonify({'success': True, 'stream_key': stream_key, **relay_res})
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Lỗi kết nối WebRTC Stream: {e}'}), 500
+
+
+@voice_bp.route('/api/voice/stream/answer', methods=['POST'])
+@login_required
+def api_voice_stream_answer():
+    """Nhận SDP Answer từ trình duyệt để hoàn tất bắt tay WebRTC xem Stream."""
+    data = request.get_json(silent=True) or {}
+    relay_id = str(data.get('relay_id') or '').strip()
+    sdp = str(data.get('sdp') or '')
+    sdp_type = str(data.get('type') or 'answer')
+    if not relay_id or not sdp:
+        return jsonify({'success': False, 'message': 'Thiếu relay_id hoặc SDP answer'}), 400
+    from modules.voice.stream_relay import stream_relay_manager
+    ok = stream_relay_manager.complete_browser_answer(relay_id, sdp, sdp_type)
+    return jsonify({'success': ok})
+
+
+@voice_bp.route('/api/voice/stream/golive', methods=['POST'])
+@login_required
+def api_voice_stream_golive():
+    """Bắt đầu chia sẻ màn hình (Go Live) từ trình duyệt lên phòng Voice Discord."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    guild_id = str(data.get('guild_id') or '').strip()
+    channel_id = str(data.get('channel_id') or '').strip()
+    offer_sdp = str(data.get('sdp') or '')
+    if not channel_id or not offer_sdp:
+        return jsonify({'success': False, 'message': 'Thiếu channel_id hoặc SDP offer'}), 400
+
+    token, _, _, _ = _resolve_voice_token(user_id, data.get('account_id'))
+    if not token:
+        return jsonify({'success': False, 'message': 'Chưa liên kết token Discord'}), 400
+
+    from modules.account import gateway_presence
+    from modules.voice.stream_relay import stream_relay_manager
+
+    gateway_presence.ensure_gateway(token)
+    gw_sid = gateway_presence.wait_ready(token, timeout=3.0)
+    self_uid = gateway_presence.get_self_user_id(token)
+    if not gw_sid or not self_uid:
+        return jsonify({'success': False, 'message': 'Gateway chưa sẵn sàng.'}), 503
+
+    stream_key = f'guild:{guild_id}:{channel_id}:{self_uid}' if guild_id else f'call:{channel_id}:{self_uid}'
+    gateway_presence.send_stream_create(token, guild_id, channel_id)
+    st_info = gateway_presence.wait_stream_server(token, stream_key, timeout=6.0)
+    if not st_info:
+        return jsonify({'success': False, 'message': 'Discord không cấp máy chủ Go Live (kiểm tra quyền Stream).'}), 403
+
+    try:
+        relay_res = stream_relay_manager.start_golive(
+            token=token,
+            user_id=self_uid,
+            gw_session_id=gw_sid,
+            stream_key=stream_key,
+            rtc_server_id=st_info.get('rtc_server_id') or '',
+            endpoint=st_info.get('endpoint') or '',
+            stream_token=st_info.get('token') or '',
+            browser_offer_sdp=offer_sdp,
+        )
+        return jsonify({'success': True, 'stream_key': stream_key, **relay_res})
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Lỗi khởi tạo Go Live: {e}'}), 500
+
+
+@voice_bp.route('/api/voice/stream/stop', methods=['POST'])
+@login_required
+def api_voice_stream_stop():
+    """Dừng xem Stream hoặc tắt Go Live."""
+    user_id = session['user_id']
+    data = request.get_json(silent=True) or {}
+    relay_id = str(data.get('relay_id') or '').strip()
+    stream_key = str(data.get('stream_key') or '').strip()
+    from modules.voice.stream_relay import stream_relay_manager
+    stream_relay_manager.stop_session(relay_id=relay_id, stream_key=stream_key)
+    if stream_key:
+        token, _, _, _ = _resolve_voice_token(user_id, data.get('account_id'))
+        if token:
+            from modules.account import gateway_presence
+            gateway_presence.send_stream_delete(token, stream_key)
+    return jsonify({'success': True})
 
 
 registry.register_module(SubModule(
