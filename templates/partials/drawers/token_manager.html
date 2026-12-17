@@ -46,9 +46,16 @@
         </div>
       </div>
 
-      <div class="p-4 border-t border-hairline flex items-center justify-between gap-2 bg-obsidian/70">
-        <button onclick="openTokenDrawer()" class="btn-secondary h-9 px-3 rounded-md text-[12px] font-medium">Làm Mới
-          Vault</button>
+      <div class="p-4 border-t border-hairline flex flex-wrap items-center justify-between gap-2 bg-obsidian/70">
+        <div class="flex items-center gap-2">
+          <button onclick="openTokenDrawer()" class="btn-secondary h-9 px-3 rounded-md text-[12px] font-medium">Làm Mới
+            Vault</button>
+          <a href="/api/extension/dipretoken.zip" download="DipreToken.zip"
+            onclick="showToast('Đang tải DipreToken.zip! Giải nén rồi Load unpacked trong chrome://extensions.')"
+            class="btn-secondary h-9 px-3 rounded-md text-[12px] font-medium text-teal border-teal/35 flex items-center gap-1.5 hover:bg-teal/10">
+            <i data-lucide="puzzle" class="w-3.5 h-3.5"></i><span>DipreToken</span>
+          </a>
+        </div>
         <div class="flex items-center gap-2">
           <button onclick="clearAllTokens()" class="btn-danger h-9 px-3 rounded-md text-[12px] font-medium">Ngắt Tất
             Cả</button>

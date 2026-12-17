@@ -221,6 +221,17 @@
       border-color: rgba(6, 6, 7, 0.1) !important;
     }
 
+    html[data-theme="light"] .ai-user-bubble {
+      background: #EEF2FF !important;
+      color: #111827 !important;
+      border-color: rgba(88, 101, 242, 0.25) !important;
+    }
+
+    html[data-theme="light"] .ai-typing-bubble {
+      background: #F3F4F6 !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+
     html[data-theme="light"] .bg-carbon,
     html[data-theme="light"] [class*="bg-carbon/"] {
       background-color: #EEF0F4 !important;

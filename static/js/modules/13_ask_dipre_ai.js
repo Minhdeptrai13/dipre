@@ -532,7 +532,7 @@
         if (m.role === 'user') {
           return `
             <div class="flex justify-end">
-              <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#1E1E24] border border-white/10 text-[13px] text-ink leading-relaxed whitespace-pre-wrap">${escapeHtmlAi(m.content)}</div>
+              <div class="ai-user-bubble max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#1E1E24] border border-white/10 text-[13px] text-ink leading-relaxed whitespace-pre-wrap">${escapeHtmlAi(m.content)}</div>
             </div>
           `;
         }
@@ -578,7 +578,7 @@
             <div class="w-7 h-7 rounded-full bg-[#09090D] border border-teal/40 flex items-center justify-center p-1 shrink-0 mt-0.5 overflow-hidden">
               ${DIPRE_CHAT_LOGO_SVG}
             </div>
-            <div class="px-3.5 py-2.5 rounded-xl bg-[#141418] border border-hairline flex items-center gap-2.5">
+            <div class="ai-typing-bubble px-3.5 py-2.5 rounded-xl bg-[#141418] border border-hairline flex items-center gap-2.5">
               <div class="flex items-center gap-1">
                 <span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span>
               </div>

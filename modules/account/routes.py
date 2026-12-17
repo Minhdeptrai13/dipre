@@ -4512,6 +4512,27 @@ def api_discord_guild_member_manage(guild_id, member_id):
         return jsonify({'success': False, 'message': str(e)}), 500
 
 
+@account_bp.route('/api/extension/dipretoken.zip', methods=['GET'])
+@login_required
+def api_download_dipretoken_extension():
+    """Đóng gói và tải xuống Chrome/Edge Extension DipreToken (Liquid Glass)."""
+    import io
+    import zipfile
+    from flask import send_file
+    ext_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'extensions', 'dipretoken'))
+    if not os.path.isdir(ext_dir):
+        return jsonify({'success': False, 'message': 'Không tìm thấy thư mục extension DipreToken'}), 404
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for root, _, files in os.walk(ext_dir):
+            for fn in files:
+                fp = os.path.join(root, fn)
+                arcname = os.path.relpath(fp, ext_dir)
+                zf.write(fp, arcname=os.path.join('DipreToken', arcname))
+    buf.seek(0)
+    return send_file(buf, mimetype='application/zip', as_attachment=True, download_name='DipreToken.zip')
+
+
 @account_bp.route('/api/discord/channel_follow/<channel_id>', methods=['POST'])
 @login_required
 def api_discord_channel_follow(channel_id):

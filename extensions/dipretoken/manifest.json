@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "DipreToken",
+  "version": "1.0.0",
+  "description": "Tiện ích Liquid Glass hỗ trợ người dùng sao chép nhanh Discord Token của chính mình để kết nối DIPRE Studio.",
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "host_permissions": ["https://discord.com/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DipreToken — DIPRE Studio"
+  }
+}
