@@ -756,7 +756,7 @@
     }
 
     let _activeInviteUrl = '';
-    async function openVoiceInviteModal() {
+    async function openVoiceInviteModal(channelId = '') {
       const modal = document.getElementById('dc-invite-modal');
       const title = document.getElementById('dc-invite-modal-title');
       const sub = document.getElementById('dc-invite-modal-sub');
@@ -765,12 +765,15 @@
       if (!modal) return;
       const gObj = (state.guilds || []).find(g => String(g.id) === String(state.activeGuildId || ''));
       const gName = (gObj && gObj.name) || 'Máy chủ Discord';
-      const targetCid = String(state.activeVoiceChannelId || state.activeInboxId || '');
-      const chName = state.activeVoiceChannelId ? (state.activeVoiceChannelName || 'Kênh thoại') : (state.activeGuildChannelName || 'kênh');
+      const explicitCid = channelId ? String(channelId) : '';
+      const targetCid = explicitCid || String(state.activeVoiceChannelId || state.activeInboxId || '');
+      const chObj = (state.guildChannels || []).find(c => String(c.id) === targetCid);
+      const isVoiceCh = chObj ? Boolean(chObj.is_voice || chObj.type === 2 || chObj.type === 13) : Boolean(state.activeVoiceChannelId && !explicitCid);
+      const chName = (chObj && chObj.name) || (isVoiceCh ? (state.activeVoiceChannelName || 'Kênh thoại') : (state.activeGuildChannelName || 'kênh'));
       if (title) title.textContent = `Mời bạn bè vào ${gName}`;
-      if (sub) sub.innerHTML = `<span>Người nhận sẽ đến</span> <i data-lucide="volume-2" class="w-3.5 h-3.5 text-[#949BA4]"></i> <strong class="text-white">${escapeHtmlAi(chName)}</strong>`;
+      if (sub) sub.innerHTML = `<span>Người nhận sẽ đến</span> <i data-lucide="${isVoiceCh ? 'volume-2' : 'hash'}" class="w-3.5 h-3.5 text-[#949BA4]"></i> <strong class="text-white">${escapeHtmlAi(chName)}</strong>`;
       if (searchInp) searchInp.value = '';
-      if (inp) inp.value = 'Đang tạo link mời thật...';
+      if (inp) inp.value = targetCid ? 'Đang tạo link mời thật...' : 'Hãy chọn một kênh trong máy chủ trước.';
       _activeInviteUrl = '';
       modal.classList.remove('hidden');
       filterVoiceInviteList('');
@@ -785,14 +788,21 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ channel_id: targetCid, max_age: 2592000, account_id: accParam })
           });
-          const d = await res.json();
+          const d = await res.json().catch(() => null);
           if (d && d.success && d.url) {
             _activeInviteUrl = d.url;
             if (inp) inp.value = d.url;
           } else {
-            if (inp) inp.value = `https://discord.com/channels/${state.activeGuildId || '@me'}/${targetCid}`;
+            const fallbackUrl = `https://discord.com/channels/${state.activeGuildId || '@me'}/${targetCid}`;
+            _activeInviteUrl = fallbackUrl;
+            if (inp) inp.value = fallbackUrl;
+            if (d && d.message) showToast(`${d.message} — Đã dùng link kênh thay thế.`);
           }
-        } catch (e) { }
+        } catch (e) {
+          const fallbackUrl = `https://discord.com/channels/${state.activeGuildId || '@me'}/${targetCid}`;
+          _activeInviteUrl = fallbackUrl;
+          if (inp) inp.value = fallbackUrl;
+        }
       }
       if (!Array.isArray(state.friends) || !state.friends.length) {
         try {

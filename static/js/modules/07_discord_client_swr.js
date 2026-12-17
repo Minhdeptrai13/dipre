@@ -115,7 +115,7 @@
       if (!effData) return '';
       const url = effData.intro || effData.loop || effData.reduced || effData.thumbnail || '';
       if (!url) return '';
-      return `<img src="${url}" alt="Profile Effect" class="dc-dm-profile-effect absolute inset-0 w-full h-full object-contain object-top pointer-events-none select-none z-[12] ${cls}" loading="lazy" />`;
+      return `<img src="${url}" alt="Profile Effect" class="dc-dm-profile-effect absolute inset-0 w-full h-full object-cover object-top pointer-events-none select-none z-[12] ${cls}" loading="lazy" />`;
     }
 
     function _renderProfileFrameHtml(frameData) {
@@ -207,11 +207,11 @@
           const c1 = '#' + Number(p.theme_colors[1]).toString(16).padStart(6, '0');
           popOuter.style.background = `linear-gradient(180deg, ${c0} 0%, ${c1} 100%)`;
           if (cardTint) cardTint.style.background = `linear-gradient(180deg, ${c0}38 0%, ${c1}26 100%)`;
-        } else if (p.profile_frame_data) {
+        } else if (p.profile_frame_data || p.profile_effect_data) {
           popOuter.style.background = 'linear-gradient(180deg, rgba(139,92,246,0.85) 0%, rgba(56,189,248,0.75) 100%)';
           if (cardTint) cardTint.style.background = '';
         } else {
-          popOuter.style.background = '#2B2D31';
+          popOuter.style.background = '#3F4147';
           if (cardTint) cardTint.style.background = '';
         }
       }
@@ -1851,13 +1851,20 @@
                 class="dc-shift-only w-7 h-7 rounded-[6px] hover:bg-white/10 text-[#B5BAC1] hover:text-white items-center justify-center"><i data-lucide="pin" class="w-4 h-4"></i></button>
 
               <!-- Normal Hover Quick Reactions (Dynamic Top-3 Frequently Used) -->
-              ${topRecentReactions.map(rc => `
-                <button type="button" data-msg-id="${escapeHtmlAi(m.id)}" data-emoji="${escapeHtmlAi(rc.key)}" data-emoji-url="${escapeHtmlAi(rc.url || '')}" data-emoji-name="${escapeHtmlAi(rc.name || rc.emoji)}"
+              ${topRecentReactions.map(rc => {
+                let rUrl = rc.url || '';
+                const rawEmoji = String(rc.emoji || rc.key || '');
+                const customMatch = !rUrl && rawEmoji.match(/^([a-zA-Z0-9_]+):(\d{15,22})$/);
+                if (customMatch) rUrl = `https://cdn.discordapp.com/emojis/${customMatch[2]}.webp?size=44&quality=lossless`;
+                const rLabel = rc.name || (customMatch ? customMatch[1] : rawEmoji);
+                return `
+                <button type="button" data-msg-id="${escapeHtmlAi(m.id)}" data-emoji="${escapeHtmlAi(rc.key)}" data-emoji-url="${escapeHtmlAi(rUrl)}" data-emoji-name="${escapeHtmlAi(rLabel)}"
                   onclick="reactInboxMessage(this.dataset.msgId, this.dataset.emoji, false, {emoji:this.textContent.trim(), name:this.dataset.emojiName, url:this.dataset.emojiUrl})"
-                  title="Thả ${escapeHtmlAi(rc.name || rc.emoji)}" aria-label="Thả ${escapeHtmlAi(rc.name || rc.emoji)}"
-                  class="dc-normal-only w-7 h-7 rounded-[6px] hover:bg-white/10 inline-flex items-center justify-center">
-                  ${rc.url ? `<img src="${escapeHtmlAi(rc.url)}" alt="${escapeHtmlAi(rc.name)}" class="w-4 h-4 object-contain" />` : escapeHtmlAi(rc.emoji)}
-                </button>`).join('')}
+                  title="Thả ${escapeHtmlAi(rLabel)}" aria-label="Thả ${escapeHtmlAi(rLabel)}"
+                  class="dc-normal-only w-7 h-7 rounded-[6px] overflow-hidden hover:bg-white/10 inline-flex items-center justify-center shrink-0">
+                  ${rUrl ? `<img src="${escapeHtmlAi(rUrl)}" alt="${escapeHtmlAi(rLabel)}" class="w-4 h-4 object-contain" />` : `<span class="truncate max-w-full">${escapeHtmlAi(rawEmoji)}</span>`}
+                </button>`;
+              }).join('')}
 
               <!-- Full Discord Emoji Reaction Picker Trigger -->
               <div class="relative inline-flex">

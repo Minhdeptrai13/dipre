@@ -266,17 +266,16 @@
 
             <!-- Discord Rich Floating User Profile & Status Popover Card (Exact 300px, 4px Nitro Border, 105px Banner, Frame + Effect) -->
             <div id="inbox-status-popover" onclick="event.stopPropagation()"
-              class="hidden fixed z-[95] w-[300px] p-[4px] rounded-[12px] shadow-[0_12px_36px_rgba(0,0,0,0.72)] text-[12px] overflow-visible"
-              style="background: #2B2D31;">
+              class="hidden fixed z-[95] w-[300px] p-[4px] rounded-[14px] shadow-[0_12px_36px_rgba(0,0,0,0.78)] ring-1 ring-white/15 text-[12px] overflow-visible"
+              style="background: #3F4147;">
               <div id="dock-card-frame-layers" class="pointer-events-none select-none"></div>
-              <div id="dock-card-inner" class="relative rounded-[8px] overflow-visible bg-[#111214]">
-                <!-- Live Animated Profile Effect APNG Overlay (Full Card, Non-blocking) -->
+              <div id="dock-card-inner" class="relative rounded-[10px] overflow-hidden bg-[#111214]">
+                <!-- Live Animated Profile Effect APNG Overlay (Full Card Fit, Non-blocking) -->
                 <img id="dock-card-effect-img"
                   src="{{ (profile_effect_data.intro or profile_effect_data.loop) if profile_effect_data else '' }}"
                   alt=""
-                  style="left:50%;top:50%;width:calc(100% + 76px);height:calc(100% + 88px);transform:translate(-50%,-50%);"
-                  class="{% if not profile_effect_data %}hidden{% endif %} absolute object-contain object-center pointer-events-none select-none z-[12] opacity-85" />
-                <div id="dock-card-tint" class="relative z-[15] rounded-[8px] overflow-hidden">
+                  class="{% if not profile_effect_data %}hidden{% endif %} absolute inset-0 w-full h-full object-cover object-top pointer-events-none select-none z-[18] opacity-90" />
+                <div id="dock-card-tint" class="relative z-[15] rounded-[10px] overflow-hidden">
                   <!-- Banner (Exact 105px) -->
                   <div id="dock-card-banner" class="h-[105px] w-full bg-cover bg-center relative"
                     style="{% if banner %}background-image:url('{{ banner }}');{% else %}background:linear-gradient(135deg,#222638,#142b2a);{% endif %}">
