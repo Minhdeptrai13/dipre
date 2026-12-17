@@ -301,7 +301,35 @@
       border-color: rgba(255, 255, 255, 0.24) !important;
     }
 
-    /* Liquid Glass tint for Discord Lite (#ws-vault) surfaces */
+    /* Liquid Glass tint for Discord Lite (#ws-vault / #inbox-shell) surfaces */
+    html.dark #inbox-shell {
+      background: rgba(18, 20, 28, 0.42) !important;
+      backdrop-filter: blur(24px) saturate(175%);
+      -webkit-backdrop-filter: blur(24px) saturate(175%);
+    }
+
+    html.dark #inbox-shell .dc-rail-bg {
+      background: rgba(14, 16, 22, 0.56) !important;
+      backdrop-filter: blur(22px) saturate(175%);
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+    }
+
+    html.dark #inbox-shell .dc-sidebar-bg {
+      background: rgba(24, 26, 34, 0.52) !important;
+      backdrop-filter: blur(22px) saturate(175%);
+      -webkit-backdrop-filter: blur(22px) saturate(175%);
+    }
+
+    html.dark #inbox-shell .dc-chat-bg {
+      background: rgba(28, 30, 40, 0.42) !important;
+    }
+
+    html.dark #inbox-shell .dc-topbar-bg {
+      background: rgba(24, 26, 34, 0.58) !important;
+      backdrop-filter: blur(20px) saturate(175%);
+      -webkit-backdrop-filter: blur(20px) saturate(175%);
+    }
+
     html.dark #ws-vault .bg-\[\#1E1F22\],
     html.dark #ws-vault .bg-\[\#2B2D31\],
     html.dark #ws-vault .bg-\[\#313338\],
@@ -312,21 +340,21 @@
     }
 
     html.dark #ws-vault .bg-\[\#1E1F22\] {
-      background-color: rgba(20, 22, 28, 0.62) !important;
+      background-color: rgba(18, 20, 28, 0.56) !important;
     }
 
     html.dark #ws-vault .bg-\[\#2B2D31\],
     html.dark #ws-vault .bg-\[\#232428\] {
-      background-color: rgba(28, 30, 38, 0.58) !important;
+      background-color: rgba(26, 28, 38, 0.52) !important;
     }
 
     html.dark #ws-vault .bg-\[\#313338\] {
-      background-color: rgba(34, 37, 46, 0.54) !important;
+      background-color: rgba(32, 35, 46, 0.46) !important;
     }
 
     html.dark #ws-vault .bg-\[\#383A40\] {
-      background-color: rgba(48, 52, 64, 0.62) !important;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: rgba(48, 52, 64, 0.58) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     /* iOS 26 Liquid Glass Floating Pills (Clean Subtle Edge, Zero White Rim Glare) */
