@@ -631,6 +631,24 @@ def api_voice_stop():
 @login_required
 def api_voice_status():
     p = voice_manager._primary()
+    if p and p.is_running and p.token:
+        try:
+            from modules.account import gateway_presence
+            real_cid = gateway_presence.get_self_voice_channel(p.token)
+            if real_cid and str(real_cid) != str(p.channel_id):
+                p.channel_id = str(real_cid)
+                try:
+                    rg = requests.get(
+                        f'https://discord.com/api/v9/channels/{real_cid}',
+                        headers={'Authorization': p.token, 'User-Agent': 'Mozilla/5.0'},
+                        timeout=4,
+                    )
+                    if rg.status_code == 200:
+                        p.channel_name = (rg.json() or {}).get('name') or p.channel_name
+                except Exception:
+                    pass
+        except Exception:
+            pass
     elapsed = int(time.time() - p.connected_at) if (p and p.is_running and p.connected_at) else 0
     sessions = voice_manager.get_sessions()
     return jsonify({

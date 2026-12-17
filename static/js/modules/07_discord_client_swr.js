@@ -1542,6 +1542,11 @@
         try {
           const ch = JSON.parse(ev.data);
           if (ch && ch.id && String(ch.guild_id) === String(state.activeGuildId || '')) {
+            const ctype = Number(ch.type || 0);
+            ch.is_voice = ctype === 2 || ctype === 13;
+            ch.is_announcement = ctype === 5;
+            ch.is_forum = ctype === 15 || ctype === 16;
+            ch.voice_members = ch.voice_members || [];
             if (!state.guildChannels.some(x => String(x.id) === String(ch.id))) {
               state.guildChannels = [...state.guildChannels, ch];
               renderGuildChannelsList();
@@ -1566,10 +1571,29 @@
           if (!vs) return;
           if (vs.channels && Array.isArray(state.guildChannels)) {
             state.guildChannels.forEach(ch => {
-              if (ch.is_voice && vs.channels[String(ch.id)]) {
-                ch.voice_members = vs.channels[String(ch.id)];
+              if (ch.is_voice) {
+                ch.voice_members = vs.channels[String(ch.id)] || [];
               }
             });
+          }
+          const myProf = state.myDiscordProfile || {};
+          const mainAcc = getMainAccount() || {};
+          const selfId = String(myProf.id || mainAcc.discord_id || SERVER_CONTEXT.discordId || '');
+          if (selfId && String(vs.user_id || '') === selfId) {
+            const newCid = vs.channel_id ? String(vs.channel_id) : '';
+            if (newCid && String(state.activeVoiceChannelId || '') !== newCid) {
+              const movedCh = (state.guildChannels || []).find(c => String(c.id) === newCid);
+              const movedName = (movedCh && movedCh.name) || state.activeVoiceChannelName || 'Phòng thoại';
+              const gObj = (state.guilds || []).find(g => String(g.id) === String(vs.guild_id || state.activeGuildId || ''));
+              updateDiscordLiteVoiceDock({
+                is_running: true,
+                channel_id: newCid,
+                channel_name: movedName,
+                guild_name: gObj ? gObj.name : '',
+                self_mute: state.voiceMute,
+                self_deaf: state.voiceDeaf,
+              });
+            }
           }
           if (state.activeGuildId) renderGuildChannelsList();
           const stEl = document.getElementById('inbox-voice-stage');

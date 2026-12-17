@@ -741,6 +741,18 @@ class _DiscordGatewayHub:
         with self._lock:
             return self._self_user_ids.get(th, '')
 
+    def get_self_voice_channel(self, token: str) -> str:
+        th = _tok_hash(token)
+        with self._lock:
+            uid = str(self._self_user_ids.get(th) or '')
+            if not uid:
+                return ''
+            th_vs = self._voice_states.get(th, {})
+            for cid, mmap in th_vs.items():
+                if uid in mmap:
+                    return str(cid)
+            return ''
+
     def get_guild_roles(self, token: str, guild_id: str) -> List[Dict[str, Any]]:
         th = _tok_hash(token)
         gid = str(guild_id or '').strip()
@@ -817,6 +829,10 @@ def get_guild_voice_map(token: str) -> Dict[str, List[Dict[str, Any]]]:
 
 def get_self_user_id(token: str) -> str:
     return _HUB.get_self_user_id(token)
+
+
+def get_self_voice_channel(token: str) -> str:
+    return _HUB.get_self_voice_channel(token)
 
 
 def get_guild_roles(token: str, guild_id: str) -> List[Dict[str, Any]]:
