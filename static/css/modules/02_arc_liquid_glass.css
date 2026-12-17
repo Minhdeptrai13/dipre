@@ -232,6 +232,15 @@
       border-color: rgba(0, 0, 0, 0.08) !important;
     }
 
+    html[data-theme="light"] .ai-tier-welcome-card {
+      background: #FFFFFF !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    html[data-theme="light"] .ai-tier-welcome-card:hover {
+      background: #F8FAFC !important;
+    }
+
     html[data-theme="light"] .bg-carbon,
     html[data-theme="light"] [class*="bg-carbon/"] {
       background-color: #EEF0F4 !important;

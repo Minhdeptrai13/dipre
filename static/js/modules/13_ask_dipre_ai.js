@@ -509,15 +509,15 @@
               </p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-left max-w-lg mx-auto pt-1">
-              <button onclick="setAiTier('flash')" class="p-3 rounded-xl bg-[#151519] hover:bg-[#1B1B21] border ${aiState.tier === 'flash' ? 'border-teal/55' : 'border-hairline'} transition-colors">
+              <button onclick="setAiTier('flash')" class="ai-tier-welcome-card p-3 rounded-xl bg-[#151519] hover:bg-[#1B1B21] border ${aiState.tier === 'flash' ? 'border-teal/55' : 'border-hairline'} transition-colors">
                 <div class="text-[12px] font-semibold text-teal flex items-center gap-1.5">${DIPRE_FLASH_SVG}<span>DIPRE Flash</span></div>
                 <div class="text-[10.5px] text-muted mt-1 leading-snug">Siêu tốc để hỏi nhanh, tra lệnh &amp; chỉnh cấu hình.</div>
               </button>
-              <button onclick="setAiTier('standard')" class="p-3 rounded-xl bg-[#151519] hover:bg-[#1B1B21] border ${aiState.tier === 'standard' ? 'border-sky-400/55' : 'border-hairline'} transition-colors">
+              <button onclick="setAiTier('standard')" class="ai-tier-welcome-card p-3 rounded-xl bg-[#151519] hover:bg-[#1B1B21] border ${aiState.tier === 'standard' ? 'border-sky-400/55' : 'border-hairline'} transition-colors">
                 <div class="text-[12px] font-semibold text-sky-400 flex items-center gap-1.5">${DIPRE_STD_SVG}<span>DIPRE Standard</span></div>
                 <div class="text-[10.5px] text-muted mt-1 leading-snug">Cân bằng, ổn định cao cho mọi tác vụ hằng ngày.</div>
               </button>
-              <button onclick="setAiTier('pro')" class="p-3 rounded-xl bg-[#151519] hover:bg-[#1B1B21] border ${aiState.tier === 'pro' ? 'border-amber/55' : 'border-hairline'} transition-colors">
+              <button onclick="setAiTier('pro')" class="ai-tier-welcome-card p-3 rounded-xl bg-[#151519] hover:bg-[#1B1B21] border ${aiState.tier === 'pro' ? 'border-amber/55' : 'border-hairline'} transition-colors">
                 <div class="text-[12px] font-semibold text-amber flex items-center gap-1.5">${DIPRE_PRO_SVG}<span>DIPRE Pro</span></div>
                 <div class="text-[10.5px] text-muted mt-1 leading-snug">Chuyên sâu cho RPC, JSON &amp; tối ưu Anti-Ban khó.</div>
               </button>
