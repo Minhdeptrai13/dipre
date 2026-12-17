@@ -1,6 +1,6 @@
     /* ---------- DIPRE SETTINGS & LIQUID GLASS ---------- */
     const DEFAULT_UI_VARS = {
-      blur: 22, alpha: 0.68, radius: 16, accent: 'teal', customHex: '',
+      blur: 22, alpha: 0.68, dcLiteAlpha: 0.38, radius: 16, accent: 'teal', customHex: '',
       wallpaper: '', wallpaperPreset: 'none'
     };
     const UI_WALLPAPER_PRESETS = {
@@ -62,6 +62,7 @@
         ...source,
         blur: Math.max(8, Math.min(36, Number(source.blur) || DEFAULT_UI_VARS.blur)),
         alpha: Math.max(0.35, Math.min(0.9, Number(source.alpha) || DEFAULT_UI_VARS.alpha)),
+        dcLiteAlpha: Math.max(0.10, Math.min(0.90, Number(source.dcLiteAlpha ?? DEFAULT_UI_VARS.dcLiteAlpha))),
         radius: Math.max(8, Math.min(24, Number(source.radius) || DEFAULT_UI_VARS.radius)),
         accent: UI_ACCENT_COLORS[source.accent] ? source.accent : DEFAULT_UI_VARS.accent,
         customHex: /^#[0-9a-f]{6}$/i.test(String(source.customHex || '')) ? source.customHex : '',
@@ -71,7 +72,12 @@
       const root = document.documentElement;
       root.style.setProperty('--glass-blur', `${vars.blur}px`);
       root.style.setProperty('--glass-alpha', String(vars.alpha));
+      root.style.setProperty('--dc-lite-alpha', String(vars.dcLiteAlpha));
       root.style.setProperty('--glass-radius', `${vars.radius}px`);
+      const dcLiteInp = document.getElementById('custom-dc-lite-alpha');
+      const dcLiteLbl = document.getElementById('custom-dc-lite-alpha-val');
+      if (dcLiteInp) dcLiteInp.value = String(Math.round(vars.dcLiteAlpha * 100));
+      if (dcLiteLbl) dcLiteLbl.textContent = `${Math.round(vars.dcLiteAlpha * 100)}%`;
       const wallpaperCss = getSafeWallpaperCss(vars);
       const videoUrl = getSafeWallpaperVideoUrl(vars.wallpaper);
       const wallpaperVideo = document.getElementById('studio-wallpaper-video');

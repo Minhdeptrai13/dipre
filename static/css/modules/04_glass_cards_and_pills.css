@@ -301,50 +301,58 @@
       border-color: rgba(255, 255, 255, 0.24) !important;
     }
 
-    /* Liquid Glass tint for Discord Lite (#ws-vault / #inbox-shell) - BetterDiscord/Vencord Mod Style */
+    /* Liquid Glass tint for Discord Lite (#ws-vault / #inbox-shell) - Adjustable via --dc-lite-alpha */
     html.dark #inbox-shell {
-      background: rgba(12, 14, 20, 0.22) !important;
-      backdrop-filter: blur(14px) saturate(165%);
-      -webkit-backdrop-filter: blur(14px) saturate(165%);
+      background: rgba(12, 14, 20, calc(var(--dc-lite-alpha, 0.38) * 0.72)) !important;
+      backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
+      -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
     }
 
     html.dark #inbox-shell .dc-rail-bg {
-      background: rgba(10, 12, 18, 0.36) !important;
-      backdrop-filter: blur(16px) saturate(165%);
-      -webkit-backdrop-filter: blur(16px) saturate(165%);
+      background: rgba(10, 12, 18, calc(var(--dc-lite-alpha, 0.38) + 0.10)) !important;
+      backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
+      -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
     }
 
     html.dark #inbox-shell .dc-sidebar-bg {
-      background: rgba(16, 18, 26, 0.30) !important;
-      backdrop-filter: blur(16px) saturate(165%);
-      -webkit-backdrop-filter: blur(16px) saturate(165%);
+      background: rgba(16, 18, 26, var(--dc-lite-alpha, 0.38)) !important;
+      backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
+      -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
     }
 
     html.dark #inbox-shell .dc-chat-bg {
-      background: rgba(18, 20, 28, 0.18) !important;
+      background: rgba(18, 20, 28, calc(var(--dc-lite-alpha, 0.38) * 0.65)) !important;
     }
 
     html.dark #inbox-shell .dc-topbar-bg {
-      background: rgba(16, 18, 26, 0.34) !important;
-      backdrop-filter: blur(16px) saturate(165%);
-      -webkit-backdrop-filter: blur(16px) saturate(165%);
+      background: rgba(16, 18, 26, calc(var(--dc-lite-alpha, 0.38) + 0.08)) !important;
+      backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
+      -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
     }
 
     html.dark #ws-vault .bg-\[\#1E1F22\] {
-      background-color: rgba(12, 14, 20, 0.36) !important;
+      background-color: rgba(12, 14, 20, calc(var(--dc-lite-alpha, 0.38) + 0.10)) !important;
     }
 
     html.dark #ws-vault .bg-\[\#2B2D31\],
     html.dark #ws-vault .bg-\[\#232428\] {
-      background-color: rgba(18, 20, 28, 0.32) !important;
+      background-color: rgba(18, 20, 28, calc(var(--dc-lite-alpha, 0.38) + 0.04)) !important;
+    }
+
+    /* Giữ thanh Hồ sơ góc dưới trái (#inbox-user-dock) kính mờ dày để không bị chữ kênh xuyên qua */
+    html.dark #ws-vault #inbox-user-dock {
+      background-color: rgba(17, 19, 26, 0.86) !important;
+      backdrop-filter: blur(24px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
     }
 
     html.dark #ws-vault .bg-\[\#313338\] {
-      background-color: rgba(20, 22, 32, 0.24) !important;
+      background-color: rgba(20, 22, 32, calc(var(--dc-lite-alpha, 0.38) * 0.78)) !important;
     }
 
     html.dark #ws-vault .bg-\[\#383A40\] {
-      background-color: rgba(34, 38, 50, 0.44) !important;
+      background-color: rgba(34, 38, 50, calc(var(--dc-lite-alpha, 0.38) + 0.16)) !important;
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
