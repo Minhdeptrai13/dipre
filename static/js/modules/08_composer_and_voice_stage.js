@@ -291,12 +291,28 @@
       box.innerHTML = msgs.slice(-50).map(m => {
         _cacheMessageMentions(m);
         const invHtml = renderInviteCardsPlaceholder(m.content || '');
+        const attsHtml = (m.attachments || []).map(a => {
+          const isImg = (a.content_type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(a.url || '');
+          const isVid = (a.content_type || '').startsWith('video/') || /\.(mp4|webm|mov)(\?|$)/i.test(a.url || '');
+          if (isImg) {
+            return `<button type="button" data-lb-url="${escapeHtmlAi(a.url)}" data-lb-author="${escapeHtmlAi(m.author_name)}" data-lb-avatar="${escapeHtmlAi(m.author_avatar || '')}" data-lb-time="${escapeHtmlAi(formatDiscordTimestamp(m.timestamp || ''))}" onclick="openImageLightbox(this.dataset.lbUrl, this.dataset.lbAuthor, this.dataset.lbAvatar, this.dataset.lbTime)" class="block mt-1.5 text-left"><img src="${a.proxy_url || a.url}" class="max-h-52 max-w-full rounded-xl border border-white/10 object-cover hover:brightness-110 transition-all cursor-zoom-in" loading="lazy" /></button>`;
+          }
+          if (isVid) {
+            return `<video src="${a.url}" controls class="mt-1.5 max-h-48 rounded-xl border border-white/10 w-full"></video>`;
+          }
+          return `<a href="${a.url}" target="_blank" rel="noopener" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/40 border border-white/10 text-[11px] text-sky-400 hover:underline"><i data-lucide="file" class="w-3 h-3"></i><span>${escapeHtmlAi(a.filename || 'file')}</span></a>`;
+        }).join('');
+        const embHtml = (typeof _buildRichEmbedHtml === 'function')
+          ? (m.embeds || []).map(e => _buildRichEmbedHtml(e, m)).join('')
+          : '';
         return `
           <div class="flex items-start gap-2.5 ${m.pending ? 'opacity-65' : ''}">
             <img src="${m.author_avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="w-7 h-7 rounded-full object-cover shrink-0 mt-0.5" />
             <div class="min-w-0 flex-1">
               <div class="text-[12.5px] font-semibold text-white">${escapeHtmlAi(m.author_name)} <span class="text-[10px] text-[#949BA4] font-normal ml-1">${escapeHtmlAi(formatDiscordTimestamp(m.timestamp || ''))}</span></div>
-              <div class="text-[13px] text-[#DBDEE1] break-words">${formatDiscordMarkdown(m.content || '', false, m.mentions_map || null)}</div>
+              ${m.content ? `<div class="text-[13px] text-[#DBDEE1] break-words">${formatDiscordMarkdown(m.content || '', false, m.mentions_map || null)}</div>` : ''}
+              ${attsHtml}
+              ${embHtml}
               ${invHtml}
             </div>
           </div>`;
