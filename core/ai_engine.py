@@ -4,6 +4,7 @@ Hỗ trợ 3 bậc model (DIPRE Flash / DIPRE Standard / DIPRE Pro) × 3 mức �
 Ẩn hoàn toàn tên model/nhà cung cấp thứ ba ra ngoài client.
 """
 import json
+import os
 import ssl
 import time
 import threading
@@ -72,12 +73,12 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
                 "timeout": 10.0,
             },
             {
-                "endpoint": KILO_GATEWAY_URL,
-                "model_id": "reflection/beam-contributor",
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "openai-fast",
                 "base_max_tokens": 2048,
                 "temperature": 0.45,
                 "supports_effort": False,
-                "timeout": 11.0,
+                "timeout": 10.0,
             },
         ],
     },
@@ -93,7 +94,15 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
                 "base_max_tokens": 2200,
                 "temperature": 0.4,
                 "supports_effort": False,
-                "timeout": 11.0,
+                "timeout": 10.0,
+            },
+            {
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "openai",
+                "base_max_tokens": 2200,
+                "temperature": 0.4,
+                "supports_effort": False,
+                "timeout": 12.0,
             },
             {
                 "endpoint": KILO_GATEWAY_URL,
@@ -104,8 +113,8 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
                 "timeout": 12.0,
             },
             {
-                "endpoint": KILO_GATEWAY_URL,
-                "model_id": "reflection/beam-contributor",
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "mistral",
                 "base_max_tokens": 2200,
                 "temperature": 0.4,
                 "supports_effort": False,
@@ -126,23 +135,31 @@ DIPRE_TIERS: Dict[str, Dict[str, Any]] = {
                 "temperature": 0.35,
                 "supports_effort": True,
                 "cap_effort_medium": True,
-                "timeout": 16.0,
+                "timeout": 14.0,
             },
             {
-                "endpoint": KILO_GATEWAY_URL,
-                "model_id": "openrouter/free",
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "deepseek",
+                "base_max_tokens": 2600,
+                "temperature": 0.35,
+                "supports_effort": False,
+                "timeout": 15.0,
+            },
+            {
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "openai",
                 "base_max_tokens": 2600,
                 "temperature": 0.35,
                 "supports_effort": False,
                 "timeout": 14.0,
             },
             {
-                "endpoint": KILO_GATEWAY_URL,
-                "model_id": "nvidia/nemotron-3.5-lightning:free",
-                "base_max_tokens": 2400,
+                "endpoint": POLLINATIONS_GATEWAY_URL,
+                "model_id": "qwen-coder",
+                "base_max_tokens": 2600,
                 "temperature": 0.35,
-                "supports_effort": True,
-                "timeout": 12.0,
+                "supports_effort": False,
+                "timeout": 14.0,
             },
         ],
     },
@@ -347,8 +364,12 @@ def call_dipre_ai(
     level_cfg = REASONING_LEVELS[norm_level]
     t_start = time.perf_counter()
     last_err = ""
+    blocked_endpoints = set()
 
     for cand in tier_cfg["candidates"]:
+        req_url = cand.get("endpoint") or KILO_GATEWAY_URL
+        if req_url in blocked_endpoints:
+            continue
         eff_tok = max_tokens_override or max(int(cand["base_max_tokens"]), int(level_cfg["max_tokens"]))
         payload: Dict[str, Any] = {
             "model": cand["model_id"],
@@ -362,14 +383,17 @@ def call_dipre_ai(
                 eff_str = "medium"
             payload["reasoning"] = {"effort": eff_str}
 
-        req_url = cand.get("endpoint") or KILO_GATEWAY_URL
+        req_headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        }
+        if req_url == KILO_GATEWAY_URL and os.environ.get("KILO_API_KEY"):
+            req_headers["Authorization"] = f"Bearer {os.environ['KILO_API_KEY'].strip()}"
         req = urllib.request.Request(
             req_url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "User-Agent": "DIPRE-Studio/5.0",
-            },
+            headers=req_headers,
             method="POST",
         )
         timeout_sec = float(cand.get("timeout", 22.0)) + float(level_cfg.get("timeout_bonus", 0.0))
@@ -395,6 +419,8 @@ def call_dipre_ai(
                     last_err = "Empty model output"
         except urllib.error.HTTPError as e:
             last_err = f"HTTP {e.code}"
+            if e.code in (401, 403, 429):
+                blocked_endpoints.add(req_url)
             continue
         except Exception as e:
             last_err = str(e)[:120]
