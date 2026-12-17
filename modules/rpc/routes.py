@@ -415,31 +415,102 @@ def api_upload():
 @rpc_bp.route('/api/wallpaper/video', methods=['POST'])
 @login_required
 def api_upload_wallpaper_video():
+    import subprocess
     file = request.files.get('video')
     if not file or not file.filename:
         return jsonify({'success': False, 'message': 'Chưa chọn video nền'}), 400
 
     extension = file.filename.rsplit('.', 1)[-1].lower()
-    if extension not in {'mp4', 'webm'}:
-        return jsonify({'success': False, 'message': 'Chỉ hỗ trợ video MP4 hoặc WebM'}), 400
+    if extension not in {'mp4', 'webm', 'mov', 'mkv'}:
+        return jsonify({'success': False, 'message': 'Chỉ hỗ trợ video MP4, WebM, MOV hoặc MKV'}), 400
 
     file.stream.seek(0, os.SEEK_END)
     file_size = file.stream.tell()
     file.stream.seek(0)
-    if file_size <= 0 or file_size > 12 * 1024 * 1024:
-        return jsonify({'success': False, 'message': 'Video phải nhỏ hơn hoặc bằng 12 MB'}), 413
+    if file_size <= 0 or file_size > 150 * 1024 * 1024:
+        return jsonify({'success': False, 'message': 'Video gốc tối đa 150 MB'}), 413
 
-    signature = file.stream.read(12)
-    file.stream.seek(0)
-    is_mp4 = extension == 'mp4' and len(signature) >= 8 and signature[4:8] == b'ftyp'
-    is_webm = extension == 'webm' and signature.startswith(b'\x1a\x45\xdf\xa3')
-    if not (is_mp4 or is_webm):
-        return jsonify({'success': False, 'message': 'Tệp không có định dạng MP4/WebM hợp lệ'}), 400
+    try:
+        trim_start = max(0.0, float(request.form.get('trim_start', 0) or 0))
+    except (TypeError, ValueError):
+        trim_start = 0.0
+    try:
+        trim_duration = float(request.form.get('trim_duration', 0) or 0)
+    except (TypeError, ValueError):
+        trim_duration = 0.0
+    if trim_duration <= 0 or trim_duration > 20.0:
+        trim_duration = 20.0
 
-    unique_name = f'{uuid.uuid4().hex}.{extension}'
-    filepath = os.path.join(UPLOAD_FOLDER, unique_name)
-    file.save(filepath)
-    return jsonify({'success': True, 'filename': unique_name, 'url': f'/static/uploads/{unique_name}'})
+    raw_name = f'{uuid.uuid4().hex}_raw.{extension}'
+    raw_path = os.path.join(UPLOAD_FOLDER, raw_name)
+    out_name = f'{uuid.uuid4().hex}.mp4'
+    out_path = os.path.join(UPLOAD_FOLDER, out_name)
+    file.save(raw_path)
+
+    try:
+        cmd = [
+            'ffmpeg', '-y',
+            '-ss', f'{trim_start:.2f}',
+            '-t', f'{trim_duration:.2f}',
+            '-i', raw_path,
+            '-an',
+            '-vf', "scale='min(1280,iw)':-2:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2",
+            '-c:v', 'libx264',
+            '-preset', 'veryfast',
+            '-crf', '30',
+            '-maxrate', '900k',
+            '-bufsize', '1800k',
+            '-pix_fmt', 'yuv420p',
+            '-movflags', '+faststart',
+            out_path
+        ]
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)
+        if proc.returncode != 0 or not os.path.exists(out_path) or os.path.getsize(out_path) == 0:
+            # Fallback: nếu ffmpeg lỗi trên file nhỏ <= 12MB mp4/webm thì giữ file gốc
+            if extension in {'mp4', 'webm'} and file_size <= 12 * 1024 * 1024:
+                fallback_name = f'{uuid.uuid4().hex}.{extension}'
+                os.replace(raw_path, os.path.join(UPLOAD_FOLDER, fallback_name))
+                return jsonify({
+                    'success': True,
+                    'filename': fallback_name,
+                    'url': f'/static/uploads/{fallback_name}',
+                    'original_size': file_size,
+                    'compressed_size': file_size,
+                    'compressed': False
+                })
+            return jsonify({'success': False, 'message': 'Không thể nén video này bằng FFmpeg.'}), 400
+
+        compressed_size = os.path.getsize(out_path)
+        try:
+            if os.path.exists(raw_path):
+                os.remove(raw_path)
+        except OSError:
+            pass
+
+        return jsonify({
+            'success': True,
+            'filename': out_name,
+            'url': f'/static/uploads/{out_name}',
+            'original_size': file_size,
+            'compressed_size': compressed_size,
+            'compressed': True
+        })
+    except subprocess.TimeoutExpired:
+        try:
+            if os.path.exists(raw_path):
+                os.remove(raw_path)
+            if os.path.exists(out_path):
+                os.remove(out_path)
+        except OSError:
+            pass
+        return jsonify({'success': False, 'message': 'Nén video quá thời gian cho phép (90s). Hãy chọn đoạn ngắn hơn.'}), 408
+    except Exception as e:
+        try:
+            if os.path.exists(raw_path):
+                os.remove(raw_path)
+        except OSError:
+            pass
+        return jsonify({'success': False, 'message': f'Lỗi xử lý video: {e}'}), 500
 
 @rpc_bp.route('/api/presets', methods=['GET', 'POST'])
 @login_required

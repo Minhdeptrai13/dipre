@@ -186,9 +186,9 @@
         class="flex-1 min-w-0 p-5 border-l border-white/[0.06] flex flex-col overflow-y-auto dc-scrollbar bg-[#2B2D31]">
         <div class="flex items-center justify-between border-b border-white/[0.08] pb-3 shrink-0">
           <div class="flex items-center gap-6 text-[14px] font-semibold">
-            <span class="text-white border-b-2 border-white pb-3 -mb-[13px]">Bảng</span>
-            <span class="text-[#949BA4] hover:text-white cursor-pointer pb-3 -mb-[13px]">Hoạt động</span>
-            <span class="text-[#949BA4] hover:text-white cursor-pointer pb-3 -mb-[13px]">Danh Sách Mong Muốn</span>
+            <button type="button" data-prtab="board" onclick="setProfileEditorTab('board')" class="dc-prof-rtab text-white border-b-2 border-white pb-3 -mb-[13px]">Bảng</button>
+            <button type="button" data-prtab="activity" onclick="setProfileEditorTab('activity')" class="dc-prof-rtab text-[#949BA4] hover:text-white cursor-pointer pb-3 -mb-[13px]">Hoạt động</button>
+            <button type="button" data-prtab="wishlist" onclick="setProfileEditorTab('wishlist')" class="dc-prof-rtab text-[#949BA4] hover:text-white cursor-pointer pb-3 -mb-[13px]">Danh Sách Mong Muốn</button>
           </div>
           <button type="button" onclick="closeDiscordProfileEditorModal()" title="Đóng trình sửa hồ sơ"
             class="w-7 h-7 rounded-full hover:bg-white/10 text-[#B5BAC1] hover:text-white flex items-center justify-center">
@@ -196,51 +196,53 @@
           </button>
         </div>
 
-        <div class="flex-1 flex flex-col items-center justify-center py-6 space-y-5">
+        <div id="dc-prof-rtab-board" class="dc-prof-rpanel flex-1 flex flex-col items-center justify-center py-6 space-y-5">
           <div class="text-center max-w-md space-y-1">
             <h4 class="text-[16px] font-bold text-white">Tùy chỉnh hồ sơ của bạn với Widget</h4>
-            <p class="text-[12.5px] text-[#949BA4]">Chọn từ thư viện Widget của chúng tôi để chia sẻ thêm về bản thân và
-              sở thích của bạn</p>
+            <p class="text-[12.5px] text-[#949BA4]">Chọn Widget để gắn vào hồ sơ DIPRE &amp; xem trước trực tiếp (bấm để bật/tắt)</p>
           </div>
-          <div class="grid grid-cols-2 gap-3 w-full max-w-lg">
-            <div
-              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-[#313338] cursor-pointer">
-              <div class="w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+
-              </div>
+          <div id="dc-prof-widget-grid" class="grid grid-cols-2 gap-3 w-full max-w-lg">
+            <button type="button" data-widget="favorite_game" onclick="toggleProfileWidget(this)"
+              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-[#313338] transition-colors">
+              <div class="dc-w-badge w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+</div>
               <span class="text-[13px] font-semibold text-white">Trò chơi ưa thích</span>
-            </div>
-            <div
-              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-[#313338] cursor-pointer">
-              <div class="w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+
-              </div>
+            </button>
+            <button type="button" data-widget="liked_games" onclick="toggleProfileWidget(this)"
+              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-[#313338] transition-colors">
+              <div class="dc-w-badge w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+</div>
               <span class="text-[13px] font-semibold text-white">Trò Chơi Tôi Thích</span>
-            </div>
-            <div
-              class="h-20 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex items-center justify-center gap-2 hover:bg-[#313338] cursor-pointer">
+            </button>
+            <button type="button" data-widget="marvel_rivals" onclick="toggleProfileWidget(this)"
+              class="h-20 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex items-center justify-center gap-2 hover:bg-[#313338] transition-colors">
               <i data-lucide="link" class="w-4 h-4 text-[#B5BAC1]"></i>
               <span class="text-[13px] font-semibold text-white">Marvel Rivals</span>
-            </div>
-            <div
-              class="h-20 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1 hover:bg-[#313338] cursor-pointer">
-              <div class="w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+
-              </div>
+            </button>
+            <button type="button" data-widget="rotation_games" onclick="toggleProfileWidget(this)"
+              class="h-20 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1 hover:bg-[#313338] transition-colors">
+              <div class="dc-w-badge w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+</div>
               <span class="text-[13px] font-semibold text-white">Trò Chơi Luân Phiên</span>
-            </div>
-            <div
-              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-[#313338] cursor-pointer">
-              <div class="w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+
-              </div>
+            </button>
+            <button type="button" data-widget="want_to_play" onclick="toggleProfileWidget(this)"
+              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-[#313338] transition-colors">
+              <div class="dc-w-badge w-6 h-6 rounded-full bg-white text-[#1E1F22] flex items-center justify-center font-bold">+</div>
               <span class="text-[13px] font-semibold text-white">Muốn Chơi</span>
-            </div>
-            <div
-              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex items-center justify-center gap-2 hover:bg-[#313338] cursor-pointer">
+            </button>
+            <button type="button" data-widget="wuthering_waves" onclick="toggleProfileWidget(this)"
+              class="h-24 rounded-[10px] bg-[#232428] border border-white/[0.07] p-3 flex items-center justify-center gap-2 hover:bg-[#313338] transition-colors">
               <i data-lucide="link" class="w-4 h-4 text-[#B5BAC1]"></i>
               <span class="text-[13px] font-semibold text-white">Wuthering Waves</span>
-            </div>
+            </button>
           </div>
-          <button type="button" onclick="showToast('Đồng bộ Widget hồ sơ từ tài khoản Discord')"
-            class="px-4 h-8 rounded-[6px] bg-[#3E4147] hover:bg-[#4E5058] text-white text-[12.5px] font-medium">Duyệt
-            tất cả Widget</button>
+        </div>
+
+        <div id="dc-prof-rtab-activity" class="dc-prof-rpanel hidden flex-1 py-6 space-y-4">
+          <h4 class="text-[15px] font-bold text-white">Hoạt Động &amp; Rich Presence Hiện Tại</h4>
+          <div id="dc-prof-activity-list" class="space-y-2.5 text-[13px] text-[#B5BAC1]"></div>
+        </div>
+
+        <div id="dc-prof-rtab-wishlist" class="dc-prof-rpanel hidden flex-1 py-6 space-y-4">
+          <h4 class="text-[15px] font-bold text-white">Bộ Sưu Tập Hiệu Ứng &amp; Collectibles</h4>
+          <div id="dc-prof-wishlist-list" class="grid grid-cols-2 gap-2.5 text-[12.5px]"></div>
         </div>
       </div>
     </div>

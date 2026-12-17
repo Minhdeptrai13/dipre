@@ -403,8 +403,9 @@
       if (card) {
         card.style.background = `linear-gradient(160deg, ${c1} 0%, #111214 68%)`;
       }
+      const liveTheme = (c1 && c2) ? [parseInt(c1.replace('#', ''), 16) || 0x1E1F22, parseInt(c2.replace('#', ''), 16) || 0x1FCAAD] : myProf.theme_colors;
       if (outer) {
-        outer.setAttribute('style', _getProfileBorderStyle(myProf.theme_colors, myProf.profile_frame_data));
+        outer.setAttribute('style', _getProfileBorderStyle(liveTheme, myProf.profile_frame_data));
       }
       if (frameWrap) {
         frameWrap.innerHTML = _renderProfileFrameHtml(myProf.profile_frame_data);
@@ -615,6 +616,63 @@
       }
       refreshIcons();
       await _fetchAndHydrateMyProfile();
+    }
+
+    function setProfileEditorTab(tab) {
+      document.querySelectorAll('.dc-prof-rtab').forEach(btn => {
+        const on = btn.dataset.prtab === tab;
+        btn.classList.toggle('text-white', on);
+        btn.classList.toggle('border-b-2', on);
+        btn.classList.toggle('border-white', on);
+        btn.classList.toggle('text-[#949BA4]', !on);
+      });
+      document.querySelectorAll('.dc-prof-rpanel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `dc-prof-rtab-${tab}`);
+      });
+      if (tab === 'activity') {
+        const list = document.getElementById('dc-prof-activity-list');
+        if (list) {
+          const p = state.myDiscordProfile || {};
+          const conns = Array.isArray(p.connected_accounts) ? p.connected_accounts : [];
+          list.innerHTML = conns.length
+            ? conns.map(c => `<div class="p-3 rounded-lg bg-[#232428] border border-white/[0.06] flex items-center justify-between"><span class="text-white font-medium">${escapeHtmlAi(c.name)}</span><span class="text-[11px] uppercase text-[#949BA4]">${escapeHtmlAi(c.type)}</span></div>`).join('')
+            : '<div class="p-4 rounded-lg bg-[#232428] text-[#949BA4]">Chưa có hoạt động hay kết nối gần đây.</div>';
+        }
+      } else if (tab === 'wishlist') {
+        const wl = document.getElementById('dc-prof-wishlist-list');
+        if (wl) {
+          wl.innerHTML = (availableDiscordEffects || []).slice(0, 12).map(ef => `
+            <button type="button" onclick="selectProfileEffectFromGrid('${escapeHtmlAi(ef.id)}')"
+              class="p-2.5 rounded-lg bg-[#232428] hover:bg-[#313338] border border-white/[0.06] flex items-center gap-2.5 text-left">
+              ${ef.thumbnail || ef.intro || ef.loop ? `<img src="${escapeHtmlAi(ef.thumbnail || ef.intro || ef.loop)}" class="w-9 h-9 rounded object-cover shrink-0" />` : '<div class="w-9 h-9 rounded bg-black/40 shrink-0"></div>'}
+              <span class="text-white font-medium truncate">${escapeHtmlAi(ef.title || ef.id)}</span>
+            </button>`).join('') || '<div class="col-span-2 text-[#949BA4]">Chưa có hiệu ứng nào khả dụng.</div>';
+        }
+      }
+      refreshIcons();
+    }
+
+    function toggleProfileWidget(btn) {
+      if (!btn) return;
+      const wid = btn.dataset.widget || '';
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('dipre_prof_widgets') || '[]'); } catch (e) { saved = []; }
+      const idx = saved.indexOf(wid);
+      if (idx >= 0) saved.splice(idx, 1);
+      else saved.push(wid);
+      try { localStorage.setItem('dipre_prof_widgets', JSON.stringify(saved)); } catch (e) { }
+      const active = saved.includes(wid);
+      btn.classList.toggle('border-[#5865F2]', active);
+      btn.classList.toggle('bg-[#5865F2]/15', active);
+      const badge = btn.querySelector('.dc-w-badge');
+      if (badge) {
+        badge.textContent = active ? '✓' : '+';
+        badge.classList.toggle('bg-[#23A55A]', active);
+        badge.classList.toggle('text-white', active);
+        badge.classList.toggle('bg-white', !active);
+        badge.classList.toggle('text-[#1E1F22]', !active);
+      }
+      showToast(active ? 'Đã gắn Widget vào hồ sơ.' : 'Đã gỡ Widget khỏi hồ sơ.');
     }
 
     function closeDiscordProfileEditorModal() {

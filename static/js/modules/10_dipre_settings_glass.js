@@ -207,6 +207,70 @@
       }
     }
 
+    let _pendingWallpaperVideoFile = null;
+    let _pendingWallpaperVideoUrl = '';
+
+    function updateWallpaperTrimPreview() {
+      const startEl = document.getElementById('wallpaper-trim-start');
+      const durEl = document.getElementById('wallpaper-trim-dur');
+      const startLbl = document.getElementById('wallpaper-trim-start-lbl');
+      const durLbl = document.getElementById('wallpaper-trim-dur-lbl');
+      const pv = document.getElementById('wallpaper-trim-preview');
+      const st = Number(startEl?.value || 0);
+      const du = Number(durEl?.value || 15);
+      if (startLbl) startLbl.textContent = `${st.toFixed(1)}s`;
+      if (durLbl) durLbl.textContent = `${du.toFixed(1)}s`;
+      if (pv && Number.isFinite(pv.duration) && pv.duration > 0) {
+        if (Math.abs((pv.currentTime || 0) - st) > 0.4) {
+          try { pv.currentTime = Math.min(pv.duration, st); } catch (e) { }
+        }
+      }
+    }
+
+    function cancelWallpaperVideoTrim() {
+      _pendingWallpaperVideoFile = null;
+      if (_pendingWallpaperVideoUrl) {
+        URL.revokeObjectURL(_pendingWallpaperVideoUrl);
+        _pendingWallpaperVideoUrl = '';
+      }
+      const pv = document.getElementById('wallpaper-trim-preview');
+      if (pv) { pv.pause(); pv.removeAttribute('src'); pv.load(); }
+      document.getElementById('wallpaper-video-trimmer')?.classList.add('hidden');
+      const inp = document.getElementById('settings-wallpaper-file');
+      if (inp) inp.value = '';
+    }
+
+    async function submitWallpaperVideoTrim() {
+      if (!_pendingWallpaperVideoFile) return;
+      const btn = document.getElementById('wallpaper-trim-submit');
+      const statusEl = document.getElementById('wallpaper-trim-status');
+      const startVal = Number(document.getElementById('wallpaper-trim-start')?.value || 0);
+      const durVal = Number(document.getElementById('wallpaper-trim-dur')?.value || 15);
+      if (btn) btn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Đang tỉa & nén siêu nhẹ bằng FFmpeg...';
+      try {
+        const formData = new FormData();
+        formData.append('video', _pendingWallpaperVideoFile);
+        formData.append('trim_start', String(startVal));
+        formData.append('trim_duration', String(durVal));
+        const response = await fetch('/api/wallpaper/video', { method: 'POST', body: formData });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result || !result.success) {
+          throw new Error((result && result.message) || `Lỗi máy chủ (HTTP ${response.status})`);
+        }
+        applyUiCustomVars({ wallpaper: result.url, wallpaperPreset: 'none' });
+        const origMb = ((result.original_size || _pendingWallpaperVideoFile.size) / (1024 * 1024)).toFixed(1);
+        const compMb = ((result.compressed_size || _pendingWallpaperVideoFile.size) / (1024 * 1024)).toFixed(2);
+        showToast(result.compressed ? `Đã tỉa & nén video: ${origMb} MB → ${compMb} MB!` : 'Đã áp dụng video nền!');
+        cancelWallpaperVideoTrim();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err.message || 'Nén video thất bại';
+        showToast(err.message || 'Không thể nén video nền');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function handleSettingsWallpaperFile(input) {
       const file = input && input.files && input.files[0];
       if (!file) return;
@@ -216,33 +280,54 @@
         'image/gif': ['gif'],
         'image/webp': ['webp'],
         'video/mp4': ['mp4'],
-        'video/webm': ['webm']
+        'video/webm': ['webm'],
+        'video/quicktime': ['mov'],
+        'video/x-matroska': ['mkv']
       };
       const fileType = String(file.type || '').toLowerCase();
       const extension = String(file.name || '').split('.').pop().toLowerCase();
-      const isVideo = fileType === 'video/mp4' || fileType === 'video/webm';
-      const maxFileSize = isVideo ? 12 * 1024 * 1024 : 8 * 1024 * 1024;
-      if (!allowedTypes[fileType] || !allowedTypes[fileType].includes(extension) || file.size > maxFileSize) {
+      const isVideo = fileType.startsWith('video/') || ['mp4', 'webm', 'mov', 'mkv'].includes(extension);
+      const maxFileSize = isVideo ? 150 * 1024 * 1024 : 8 * 1024 * 1024;
+      if ((!isVideo && (!allowedTypes[fileType] || !allowedTypes[fileType].includes(extension))) || file.size > maxFileSize) {
         showToast(isVideo
-          ? 'Chọn video MP4/WebM đúng định dạng, tối đa 12 MB.'
+          ? 'Chọn video MP4/WebM/MOV/MKV tối đa 150 MB.'
           : 'Chọn ảnh JPG, PNG, GIF hoặc WebP đúng định dạng, tối đa 8 MB.');
         input.value = '';
         return;
       }
+      if (isVideo) {
+        cancelWallpaperVideoTrim();
+        _pendingWallpaperVideoFile = file;
+        _pendingWallpaperVideoUrl = URL.createObjectURL(file);
+        const box = document.getElementById('wallpaper-video-trimmer');
+        const pv = document.getElementById('wallpaper-trim-preview');
+        const meta = document.getElementById('wallpaper-trim-meta');
+        const startEl = document.getElementById('wallpaper-trim-start');
+        const durEl = document.getElementById('wallpaper-trim-dur');
+        const statusEl = document.getElementById('wallpaper-trim-status');
+        if (statusEl) statusEl.textContent = '';
+        if (meta) meta.textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB gốc`;
+        if (pv) {
+          pv.src = _pendingWallpaperVideoUrl;
+          pv.onloadedmetadata = () => {
+            const total = Math.max(1, pv.duration || 20);
+            if (startEl) { startEl.max = String(Math.max(0, total - 2).toFixed(1)); startEl.value = '0'; }
+            if (durEl) {
+              const defDur = Math.min(20, total);
+              durEl.max = String(Math.min(20, total).toFixed(1));
+              durEl.value = String(defDur.toFixed(1));
+            }
+            if (meta) meta.textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB • ${total.toFixed(1)}s • ${pv.videoWidth}x${pv.videoHeight}`;
+            updateWallpaperTrimPreview();
+            pv.play().catch(() => {});
+          };
+        }
+        box?.classList.remove('hidden');
+        refreshIcons();
+        return;
+      }
       const objectUrl = URL.createObjectURL(file);
       try {
-        if (isVideo) {
-          await inspectWallpaperVideo(objectUrl);
-          const uploadedWallpaper = await uploadWallpaperAsset(
-            file,
-            '/api/wallpaper/video',
-            'video',
-            /^\/static\/uploads\/[a-f0-9]{32}\.(?:mp4|webm)$/i
-          );
-          applyUiCustomVars({ wallpaper: uploadedWallpaper, wallpaperPreset: 'none' });
-          showToast('Đã tải và áp dụng video nền. Video sẽ tạm dừng khi chuyển tab.');
-          return;
-        }
         const image = new Image();
         await new Promise((resolve, reject) => {
           image.onload = resolve;
