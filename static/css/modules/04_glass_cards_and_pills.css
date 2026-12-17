@@ -324,6 +324,12 @@
       background: rgba(18, 20, 28, calc(var(--dc-lite-alpha, 0.38) * 0.65)) !important;
     }
 
+    html.dark #inbox-shell #inbox-voice-stage {
+      background: rgba(10, 12, 18, calc(var(--dc-lite-alpha, 0.38) * 0.85)) !important;
+      backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
+      -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
+    }
+
     html.dark #inbox-shell .dc-topbar-bg {
       background: rgba(16, 18, 26, calc(var(--dc-lite-alpha, 0.38) + 0.08)) !important;
       backdrop-filter: blur(var(--glass-blur, 18px)) saturate(170%);
