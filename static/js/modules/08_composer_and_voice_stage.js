@@ -849,11 +849,17 @@
         if (!state.voiceShowNoVideo) {
           list = list.filter((m, i) => m.self || i === 0);
         }
-        const cardsHtml = list.map((m, idx) => `
+        const cardsHtml = list.map((m, idx) => {
+          const isSpeakingRing = Boolean(!m.muted && (m.speaking || m.self));
+          const tileBg = list.length === 1
+            ? 'linear-gradient(145deg, #2D3039 0%, #1F2128 100%)'
+            : 'linear-gradient(145deg, #262830 0%, #191B20 100%)';
+          return `
           <div data-voice-uid="${escapeHtmlAi(m.id)}" ${m.self || idx === 0 ? 'data-voice-self="1"' : ''} data-other-device="${m.other_device ? '1' : '0'}"
-            class="relative aspect-video w-full rounded-[12px] ${list.length === 1 ? 'bg-[#9E9E9E]' : 'bg-[#2B2D31]'} ${m.other_device ? 'opacity-55 ring-1 ring-white/15' : ''} flex flex-col items-center justify-center p-4 shadow-xl overflow-hidden transition-opacity">
+            style="background:${tileBg};"
+            class="relative aspect-video w-full rounded-[14px] border ${isSpeakingRing ? 'border-[#23A55A] ring-2 ring-[#23A55A]/70 shadow-[0_0_24px_rgba(35,165,90,0.28)]' : 'border-white/15 shadow-xl'} ${m.other_device ? 'opacity-65' : ''} flex flex-col items-center justify-center p-4 overflow-hidden transition-all">
             <div class="relative w-24 h-24 z-10">
-              <img src="${m.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="voice-av w-24 h-24 rounded-full object-cover shadow-lg" />
+              <img src="${m.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}" class="voice-av w-24 h-24 rounded-full object-cover shadow-lg ring-[3px] ${isSpeakingRing ? 'ring-[#23A55A]' : 'ring-white/20'}" />
               ${m.decoration ? `<img src="${m.decoration}" class="absolute inset-0 w-full h-full object-contain pointer-events-none scale-[1.24]" />` : ''}
             </div>
             ${m.other_device ? `<div class="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/70 text-[10.5px] font-medium text-zinc-200 z-10">Đang ở thiết bị khác</div>` : ''}
@@ -869,7 +875,8 @@
               ${m.muted ? '<i data-lucide="mic-off" class="w-3.5 h-3.5 text-[#F23F43] shrink-0"></i>' : ''}
               <span class="truncate">${escapeHtmlAi(m.name)}</span>
             </div>
-          </div>`).join('');
+          </div>`;
+        }).join('');
         const soloInviteCard = list.length === 1 ? `
           <div class="relative aspect-video w-full rounded-[12px] bg-gradient-to-br from-[#4C1359] via-[#1B0924] to-[#0B0A10] flex flex-col items-center justify-center p-5 gap-4 shadow-xl overflow-hidden">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" fill="none" class="w-28 h-20 drop-shadow-2xl">

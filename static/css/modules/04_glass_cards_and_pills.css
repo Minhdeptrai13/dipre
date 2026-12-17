@@ -339,8 +339,9 @@
       background-color: rgba(18, 20, 28, calc(var(--dc-lite-alpha, 0.38) + 0.04)) !important;
     }
 
-    /* Giữ thanh Hồ sơ góc dưới trái (#inbox-user-dock) & các floating popovers kính mờ dày để không bị chữ phía sau xuyên qua */
+    /* Giữ thanh Hồ sơ góc dưới trái (#inbox-user-dock), Voice Dock & các floating popovers kính mờ dày để không bị chữ phía sau xuyên qua */
     html.dark #ws-vault #inbox-user-dock,
+    html.dark #ws-vault #inbox-voice-dock,
     html.dark #ws-vault #inbox-mention-popover,
     html.dark #ws-vault #dc-media-picker,
     html.dark #ws-vault #inbox-plus-menu,
