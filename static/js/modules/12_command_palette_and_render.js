@@ -1018,3 +1018,122 @@
       }, 2600);
     }
 
+    /* ---------- GLOBAL ROUNDED LIQUID GLASS SELECT ENHANCER ---------- */
+    (function initGlobalGlassSelects() {
+      let openMenuEl = null;
+
+      function closeGlassSelectMenu() {
+        if (openMenuEl) {
+          openMenuEl.remove();
+          openMenuEl = null;
+        }
+      }
+
+      function syncSelectWrapper(sel) {
+        const wrap = sel._glassWrap;
+        if (!wrap) return;
+        wrap.classList.toggle('hidden', sel.classList.contains('hidden'));
+        const trig = wrap.querySelector('.dipre-glass-select-trigger');
+        if (!trig) return;
+        trig.disabled = sel.disabled;
+        const lbl = trig.querySelector('.dipre-gs-label');
+        const selectedOpt = sel.options[sel.selectedIndex];
+        if (lbl) lbl.textContent = selectedOpt ? selectedOpt.textContent : 'Chọn...';
+      }
+
+      function enhanceSelect(sel) {
+        if (!sel || sel.dataset.glassSelectEnhanced === '1' || sel.multiple) return;
+        sel.dataset.glassSelectEnhanced = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'dipre-glass-select-wrap';
+        if (sel.classList.contains('hidden')) wrap.classList.add('hidden');
+
+        const trig = document.createElement('button');
+        trig.type = 'button';
+        trig.className = 'dipre-glass-select-trigger';
+        trig.innerHTML = `<span class="dipre-gs-label truncate"></span><svg class="w-3.5 h-3.5 opacity-70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>`;
+
+        sel.style.display = 'none';
+        sel.parentNode.insertBefore(wrap, sel);
+        wrap.appendChild(trig);
+        wrap.appendChild(sel);
+        sel._glassWrap = wrap;
+        syncSelectWrapper(sel);
+
+        const obs = new MutationObserver(() => syncSelectWrapper(sel));
+        obs.observe(sel, { attributes: true, attributeFilter: ['class', 'disabled'], childList: true, subtree: true });
+        sel.addEventListener('change', () => syncSelectWrapper(sel));
+
+        trig.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (sel.disabled) return;
+          if (openMenuEl && openMenuEl._forSelect === sel) {
+            closeGlassSelectMenu();
+            return;
+          }
+          closeGlassSelectMenu();
+
+          const rect = trig.getBoundingClientRect();
+          const menu = document.createElement('div');
+          menu.className = 'dipre-glass-select-menu dc-scrollbar';
+          menu._forSelect = sel;
+          menu.style.minWidth = `${Math.max(rect.width, 180)}px`;
+          menu.style.maxWidth = `${Math.min(window.innerWidth - 20, Math.max(rect.width, 320))}px`;
+          menu.style.left = `${Math.min(window.innerWidth - Math.max(rect.width, 180) - 10, Math.max(10, rect.left))}px`;
+          const spaceBelow = window.innerHeight - rect.bottom - 12;
+          if (spaceBelow >= 160 || spaceBelow >= rect.top) {
+            menu.style.top = `${rect.bottom + 6}px`;
+          } else {
+            menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+          }
+
+          Array.from(sel.options).forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isSel = idx === sel.selectedIndex;
+            btn.className = `dipre-glass-select-option${isSel ? ' is-selected' : ''}`;
+            btn.innerHTML = `<span class="truncate">${escapeHtmlAi(opt.textContent)}</span>${isSel ? '<span class="text-[11px]">✓</span>' : ''}`;
+            if (opt.disabled) {
+              btn.disabled = true;
+              btn.style.opacity = '0.45';
+            }
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              sel.selectedIndex = idx;
+              sel.value = opt.value;
+              syncSelectWrapper(sel);
+              closeGlassSelectMenu();
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            menu.appendChild(btn);
+          });
+
+          document.body.appendChild(menu);
+          openMenuEl = menu;
+        });
+      }
+
+      function scanAndEnhance() {
+        document.querySelectorAll('select').forEach(enhanceSelect);
+      }
+
+      document.addEventListener('click', closeGlassSelectMenu);
+      window.addEventListener('resize', closeGlassSelectMenu);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', scanAndEnhance);
+      } else {
+        scanAndEnhance();
+      }
+      const domObs = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          for (const n of m.addedNodes) {
+            if (n.nodeType !== 1) continue;
+            if (n.tagName === 'SELECT') enhanceSelect(n);
+            else if (n.querySelectorAll) n.querySelectorAll('select').forEach(enhanceSelect);
+          }
+        }
+      });
+      domObs.observe(document.documentElement, { childList: true, subtree: true });
+    })();
+
